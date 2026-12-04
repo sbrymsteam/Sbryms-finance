@@ -8,37 +8,69 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SBRYMS Finance - Income</title>
     <style>
-        body { margin: 0; font-family: 'Segoe UI', sans-serif; background: #f3f4f6; color: #1f2937; }
-        .page-header { background: #df146e; color: white; padding: 22px 20px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
-        .page-header a { color: white; text-decoration: none; font-size: 22px; }
-        .page-title { margin: 0; font-size: 20px; font-weight: 700; }
-        .subtitle { font-size: 13px; opacity: 0.85; margin-top: 4px; }
-        .content { padding: 20px; }
-        .summary-card { background: white; border-radius: 18px; padding: 18px 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); margin-bottom: 18px; }
-        .summary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-        .stat-box { background: #f8fafc; border-radius: 15px; padding: 16px; }
-        .stat-title { font-size: 12px; color: #6b7280; margin-bottom: 8px; }
-        .stat-value { font-size: 20px; font-weight: 700; color: #111827; }
-        .action-bar { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 16px; }
-        .action-bar button { border: none; border-radius: 14px; padding: 12px 16px; font-weight: 700; cursor: pointer; }
-        .btn-add { background: #10b981; color: white; }
-        .btn-refresh { background: #3b82f6; color: white; }
-        .table-card { background: white; border-radius: 18px; padding: 18px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); }
-        table { width: 100%; border-collapse: collapse; }
-        th, td { padding: 12px 10px; text-align: left; }
-        th { font-size: 11px; color: #6b7280; text-transform: uppercase; letter-spacing: .1em; border-bottom: 1px solid #e5e7eb; background: #f8fafc; position: sticky; top: 0; z-index: 1; }
-        tbody tr:nth-child(even) { background: #fafafa; }
-        tbody tr:hover { background: #f3f4f6; }
-        td { border-bottom: 1px solid #e5e7eb; vertical-align: middle; }
-        .tag { display: inline-flex; padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
-        .tag-income { background: #d1fae5; color: #065f46; }
-        .row-action button { margin-right: 6px; padding: 7px 10px; border: none; border-radius: 12px; cursor: pointer; font-size: 12px; }
-        .btn-edit { background: #f59e0b; color: white; }
-        .btn-save { background: #10b981; color: white; }
-        .btn-cancel { background: #9ca3af; color: white; }
-        .btn-delete { background: #ef4444; color: white; }
-        input, select { width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid #d1d5db; font-size: 14px; }
-        .empty-state { text-align: center; padding: 32px 0; color: #6b7280; }
+        :root { --income-bg:#080b10; --income-panel:rgba(17,26,41,.82); --income-border:rgba(188,205,225,.15); --income-text:#f2f6fc; --income-muted:#9aabc0; --income-accent:#58d7b3; --income-accent2:#88e5cf; }
+        * { box-sizing:border-box; }
+        html,body { min-height:100%; }
+        body { margin:0; background:radial-gradient(ellipse at 50% -18%,rgba(54,110,97,.18),transparent 52%),var(--income-bg)!important; color:var(--income-text)!important; font:14px/1.5 'Segoe UI',sans-serif; }
+        button,input,select { font:inherit; }
+        .income-shell { width:min(940px,100%); margin:0 auto; padding:18px 18px 42px; }
+        .topbar { display:flex; align-items:center; gap:13px; margin-bottom:20px; }
+        .topbar-title { min-width:0; }
+        .topbar .primary-button { flex:0 0 auto; }
+        .back-link,.icon-button { display:grid;width:42px;height:42px;flex:0 0 42px;place-items:center;border:1px solid var(--income-border)!important;border-radius:14px!important;background:rgba(255,255,255,.045)!important;color:var(--income-text)!important;text-decoration:none;cursor:pointer; }
+        .back-link { font-size:22px; }
+        .topbar-title { flex:1;min-width:0; }
+        .topbar h1 { margin:0;color:var(--income-text)!important;font-size:21px;line-height:1.2; }
+        .topbar p { margin:4px 0 0;color:var(--income-muted)!important;font-size:12px; }
+        .primary-button,.secondary-button,.small-button,.filter-select,.search-input,.form-control { font:inherit; }
+        .primary-button { display:inline-flex;min-height:44px;align-items:center;justify-content:center;gap:8px;padding:0 16px;border:1px solid rgba(88,215,179,.42)!important;border-radius:14px!important;background:linear-gradient(135deg,#58d7b3,#38b89b)!important;color:#07100d!important;font-weight:800;cursor:pointer;white-space:nowrap; }
+        .hero { position:relative;overflow:hidden;margin-bottom:14px;padding:22px;border:1px solid rgba(88,215,179,.22);border-radius:22px;background:linear-gradient(115deg,rgba(33,67,62,.82),rgba(22,35,54,.92) 65%,rgba(16,45,57,.82));box-shadow:inset 0 1px 0 rgba(255,255,255,.07); }
+        .hero::after { position:absolute;top:-60px;right:-25px;width:210px;height:210px;border:1px solid rgba(255,255,255,.08);border-radius:50%;box-shadow:0 0 0 25px rgba(255,255,255,.025),0 0 0 50px rgba(255,255,255,.018);content:'';pointer-events:none; }
+        .hero-content { position:relative;z-index:1;max-width:590px; }
+        .eyebrow { margin:0 0 7px;color:#88e5cf!important;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase; }
+        .hero h2 { margin:0;color:#fff!important;font-size:clamp(20px,4vw,27px);line-height:1.25; }
+        .hero-copy { max-width:500px;margin:8px 0 16px;color:#c4cfdd!important;font-size:13px; }
+        .summary-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-bottom:22px; }
+        .summary-card { display:flex;min-width:0;align-items:center;gap:12px;padding:15px;border:1px solid var(--income-border);border-radius:17px;background:var(--income-panel);box-shadow:inset 0 1px 0 rgba(255,255,255,.045); }
+        .summary-icon,.income-icon { display:grid;width:42px;height:42px;flex:0 0 42px;place-items:center;border:1px solid rgba(88,215,179,.18);border-radius:14px;background:rgba(88,215,179,.1);color:#88e5cf;font-size:20px; }
+        .summary-label { display:block;color:var(--income-muted)!important;font-size:11px; }
+        .summary-value { display:block;overflow:hidden;margin-top:2px;color:var(--income-text)!important;font-size:clamp(16px,3vw,20px);font-weight:800;text-overflow:ellipsis;white-space:nowrap; }
+        .section-heading { display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 1px 11px; }
+        .section-heading h2 { margin:0;color:var(--income-text)!important;font-size:17px; }
+        .section-heading p { margin:3px 0 0;color:var(--income-muted)!important;font-size:11px; }
+        .toolbar { display:flex;gap:9px;margin-bottom:11px; }
+        .search-wrap { position:relative;flex:1;min-width:0; }
+        .search-input,.filter-select,.form-control { width:100%;min-height:43px;border:1px solid var(--income-border)!important;border-radius:12px!important;outline:0;background:rgba(17,26,41,.82)!important;color:var(--income-text)!important;padding:0 12px; }
+        .search-input { padding-left:12px; }
+        .filter-select { width:auto;min-width:142px; }
+        .search-input:focus,.filter-select:focus,.form-control:focus { border-color:rgba(88,215,179,.65)!important;box-shadow:0 0 0 3px rgba(88,215,179,.1); }
+        .income-list { display:grid;gap:9px; }
+        .income-card { display:flex;align-items:flex-start;gap:12px;padding:14px;border:1px solid var(--income-border);border-radius:16px;background:linear-gradient(145deg,rgba(27,30,43,.95),rgba(13,21,34,.97));box-shadow:0 7px 18px rgba(0,0,0,.13); }
+        .income-main { flex:1;min-width:0; }
+        .income-heading { display:flex;align-items:flex-start;justify-content:space-between;gap:12px; }
+        .income-description { overflow-wrap:anywhere;margin:0;color:#f4f7fb!important;font-size:14px;font-weight:750; }
+        .income-amount { flex:0 0 auto;color:#72dfbd!important;font-size:15px;font-weight:850;white-space:nowrap; }
+        .income-meta { display:flex;flex-wrap:wrap;align-items:center;gap:6px 9px;margin-top:6px;color:var(--income-muted)!important;font-size:11px; }
+        .income-tag { padding:3px 8px;border:1px solid rgba(88,215,179,.22);border-radius:999px;background:rgba(88,215,179,.09);color:#88e5cf!important; }
+        .income-note { margin:8px 0 0;color:#bbc8d8!important;font-size:12px;overflow-wrap:anywhere; }
+        .card-actions { display:flex;gap:6px; }
+        .small-button { display:grid;width:34px;height:34px;flex:0 0 34px;place-items:center;border:1px solid var(--income-border)!important;border-radius:10px!important;background:rgba(255,255,255,.035)!important;color:#c6d3e2!important;cursor:pointer; }
+        .empty-state { display:grid;min-height:220px;place-items:center;border:1px dashed var(--income-border);border-radius:18px;background:rgba(17,26,41,.42);text-align:center;color:var(--income-muted)!important; }
+        .modal { position:fixed;inset:0;z-index:100;display:grid;place-items:end center;padding:18px 12px;background:rgba(2,6,12,.68);backdrop-filter:blur(7px); }
+        .modal[hidden] { display:none; }
+        .modal-panel { width:min(620px,100%);max-height:calc(100vh - 36px);overflow:auto;border:1px solid var(--income-border);border-radius:20px;background:#111927;box-shadow:0 24px 70px rgba(0,0,0,.45); }
+        .modal-header { display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px;border-bottom:1px solid var(--income-border); }
+        .modal-header h2 { margin:0;font-size:18px; }
+        .modal-header p { margin:4px 0 0;color:var(--income-muted)!important;font-size:12px; }
+        .modal-close { flex:0 0 38px;width:38px;height:38px;border-radius:10px!important;font-size:20px; }
+        .income-form { display:grid;grid-template-columns:1fr 1fr;gap:13px;padding:18px; }
+        .form-field { display:grid;gap:6px; }
+        .form-field.full { grid-column:1/-1; }
+        .form-field label { color:#cbd7e6;font-size:12px;font-weight:700; }
+        .form-field label span { color:#6fe0c0; }
+        .form-actions { grid-column:1/-1;display:flex;justify-content:flex-end;gap:9px;padding-top:4px; }
+        .secondary-button { min-height:44px;padding:0 16px;border:1px solid var(--income-border)!important;border-radius:12px!important;background:rgba(255,255,255,.04)!important;color:var(--income-text)!important;cursor:pointer; }
+        @media(max-width:680px){.income-shell{padding:14px 12px 30px}.topbar{align-items:center}.topbar p{display:none}.topbar-title{flex:1}.topbar .primary-button{width:42px;min-width:42px;height:42px;padding:0;font-size:0}.summary-grid{grid-template-columns:1fr}.summary-card{padding:12px}.toolbar{flex-direction:column}.filter-select{width:100%}.income-form{grid-template-columns:1fr}.form-field.full{grid-column:auto}.hero{padding:18px}.hero-copy{font-size:12px}.card-actions{flex-direction:column}}
     </style>
 <style>
 /* Global dark/translucent theme overrides applied by Copilot */
@@ -79,224 +111,177 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
 <link rel="stylesheet" href="assets/bg.css?v=29">
 </head>
 <body>
-    <div class="page-header">
-        <div>
-            <a href="FACE APP.html">←</a>
-            <div style="display:inline-block; vertical-align: middle; margin-left: 12px;">
-                <h1 class="page-title">Income</h1>
-                <p class="subtitle">আয়ের তথ্য এডিট এবং দেখুন</p>
-            </div>
-        </div>
-        <button class="btn-add" onclick="addRow()">নতুন আয় যোগ করুন</button>
-    </div>
+  <main class="income-shell">
+    <header class="topbar">
+      <a class="back-link" href="FACE APP.html" aria-label="হোমে ফিরে যান">←</a>
+      <div class="topbar-title"><h1>Income</h1><p>ব্যক্তিগত আয়ের হিসাব ও ইতিহাস</p></div>
+      <button class="primary-button" id="addIncomeButton" type="button">＋ আয় যোগ করুন</button>
+    </header>
 
-    <div class="content">
-        <div class="summary-card">
-            <div class="summary-grid">
-                <div class="stat-box">
-                    <div class="stat-title">মোট আয়</div>
-                    <div class="stat-value" id="totalIncome">৳ ৫০০০</div>
-                </div>
-                <div class="stat-box">
-                    <div class="stat-title">এই মাসে</div>
-                    <div class="stat-value" id="monthlyIncome">৳ ২০০০</div>
-                </div>
-                <div class="stat-box">
-                    <div class="stat-title">সোর্স</div>
-                    <div class="stat-value" id="sourcesCount">৩</div>
-                </div>
-                <div class="stat-box">
-                    <div class="stat-title">গড় আয়</div>
-                    <div class="stat-value" id="avgIncome">৳ ১৬৬৭</div>
-                </div>
-            </div>
-        </div>
+    <section class="hero">
+      <div class="hero-content">
+        <p class="eyebrow">আয় • সঞ্চয় • উন্নতি</p>
+        <h2>প্রতিটি আয় রেকর্ড রাখুন নির্ভুলভাবে</h2>
+        <p class="hero-copy">আয়ের সোর্স, তারিখ, ক্যাটাগরি এবং নোট সংরক্ষণ করে মাসিক আয়ের হিসাব সহজে দেখুন।</p>
+        <button class="primary-button" id="heroAddButton" type="button">＋ নতুন আয় রেকর্ড</button>
+      </div>
+    </section>
 
-        <div class="table-card">
-            <div class="action-bar">
-                <span>আয়ের তথ্য</span>
-                <button class="btn-refresh" onclick="renderTable()">রিফ্রেশ</button>
-            </div>
-            <table>
-                <thead>
-                    <tr>
-                        <th>তারিখ</th>
-                        <th>সোর্স</th>
-                        <th>পরিমাণ</th>
-                        <th>ক্যাটাগরি</th>
-                        <th>নোট</th>
-                        <th>অ্যাকশন</th>
-                    </tr>
-                </thead>
-                <tbody id="incomeBody"></tbody>
-            </table>
-            <div class="empty-state" id="emptyState" style="display:none;">কোনো আয়ের তথ্য নেই, নতুন যোগ করুন।</div>
-        </div>
-    </div>
+    <section class="summary-grid">
+      <article class="summary-card"><span class="summary-icon">৳</span><span><span class="summary-label">মোট আয়</span><strong class="summary-value" id="totalIncome">৳ ০</strong></span></article>
+      <article class="summary-card"><span class="summary-icon">◷</span><span><span class="summary-label">এই মাসে</span><strong class="summary-value" id="monthlyIncome">৳ ০</strong></span></article>
+      <article class="summary-card"><span class="summary-icon">↗</span><span><span class="summary-label">আয়ের রেকর্ড</span><strong class="summary-value" id="incomeCount">০</strong></span></article>
+    </section>
+
+    <section>
+      <div class="section-heading"><div><h2>আয়ের ইতিহাস</h2><p id="resultSummary">আপনার সংরক্ষিত আয়ের হিসাব</p></div></div>
+      <div class="toolbar">
+        <label class="search-wrap"><input class="search-input" id="searchInput" type="search" placeholder="আয়, সোর্স বা নোট খুঁজুন"></label>
+        <select class="filter-select" id="categoryFilter"><option value="all">সব ক্যাটাগরি</option><option value="Job">চাকরি</option><option value="Business">ব্যবসা</option><option value="Investment">বিনিয়োগ</option><option value="Other">অন্যান্য</option></select>
+      </div>
+      <div class="income-list" id="incomeList"></div>
+    </section>
+  </main>
+
+  <div class="modal" id="incomeModal" hidden>
+    <section class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <header class="modal-header"><div><h2 id="modalTitle">নতুন আয়</h2><p>আয়ের তথ্য লিখে সংরক্ষণ করুন</p></div><button class="icon-button modal-close" id="closeModalButton" type="button">×</button></header>
+      <form class="income-form" id="incomeForm" novalidate>
+        <div class="form-field full"><label for="sourceInput">আয়ের সোর্স <span>*</span></label><input class="form-control" id="sourceInput" maxlength="100" placeholder="যেমন: বেতন, বিক্রি বা বিনিয়োগ" required></div>
+        <div class="form-field"><label for="amountInput">আয়ের পরিমাণ (৳) <span>*</span></label><input class="form-control" id="amountInput" type="number" min="1" max="999999999" step="1" inputmode="numeric" required></div>
+        <div class="form-field"><label for="dateInput">আয়ের তারিখ <span>*</span></label><input class="form-control" id="dateInput" type="date" required></div>
+        <div class="form-field"><label for="categoryInput">ক্যাটাগরি</label><select class="form-control" id="categoryInput"><option value="Job">চাকরি</option><option value="Business">ব্যবসা</option><option value="Investment">বিনিয়োগ</option><option value="Other">অন্যান্য</option></select></div>
+        <div class="form-field"><label for="noteInput">নোট</label><input class="form-control" id="noteInput" maxlength="160" placeholder="ঐচ্ছিক নোট"></div>
+        <div class="form-actions"><button class="secondary-button" id="cancelFormButton" type="button">বাতিল</button><button class="primary-button" type="submit">আয় সংরক্ষণ করুন</button></div>
+      </form>
+    </section>
+  </div>
 
     <script>
-        const incomeStorageKey = () => {
-            const uid = localStorage.getItem('currentUserUid');
-            const email = (localStorage.getItem('currentUserEmail') || '').trim().toLowerCase();
-            const identity = uid || email.replace(/[^a-z0-9_-]/g, '_') || 'device';
-            return `sbryms_income_v1_${identity}`;
-        };
-        const readIncome = () => {
-            const raw = localStorage.getItem(incomeStorageKey());
-            if (!raw) return [];
-            const parsed = JSON.parse(raw);
-            if (!Array.isArray(parsed)) throw new Error('সংরক্ষিত আয়ের তথ্যের ফরম্যাট সঠিক নয়।');
-            return parsed.filter(item => item && typeof item === 'object'
-                && typeof item.date === 'string'
-                && typeof item.source === 'string'
-                && Number.isFinite(Number(item.amount))
-                && Number(item.amount) > 0);
-        };
-        const persistIncome = records => {
-            localStorage.setItem(incomeStorageKey(), JSON.stringify(records));
-        };
-        const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({
-            '&': '&amp;',
-            '<': '&lt;',
-            '>': '&gt;',
-            '"': '&quot;',
-            "'": '&#39;'
-        })[character]);
-        let incomeData = [];
-        try {
-            incomeData = readIncome();
-        } catch (error) {
-            console.error('Could not load personal income:', error);
-            alert('সংরক্ষিত আয়ের তথ্য পড়া যায়নি। তথ্য মুছবেন না; আবার চেষ্টা করুন।');
-        }
-        let editIndex = null;
-
-        function renderTable() {
-            const tbody = document.getElementById('incomeBody');
-            const emptyState = document.getElementById('emptyState');
-            tbody.innerHTML = '';
-
-            if (incomeData.length === 0) {
-                emptyState.style.display = 'block';
-            } else {
-                emptyState.style.display = 'none';
+        (() => {
+            'use strict';
+            const incomeStorageKey = () => {
+                const uid = localStorage.getItem('currentUserUid');
+                const email = (localStorage.getItem('currentUserEmail') || '').trim().toLowerCase();
+                const identity = uid || email.replace(/[^a-z0-9_-]/g, '_') || 'device';
+                return `sbryms_income_v1_${identity}`;
+            };
+            const categoryNames = { Job:'চাকরি', Business:'ব্যবসা', Investment:'বিনিয়োগ', Other:'অন্যান্য' };
+            let incomeData = [];
+            let editingIndex = -1;
+            try {
+                const parsed = JSON.parse(localStorage.getItem(incomeStorageKey()) || '[]');
+                incomeData = Array.isArray(parsed) ? parsed.filter(item => item && typeof item.date === 'string' && typeof item.source === 'string' && Number(item.amount) > 0) : [];
+            } catch (error) {
+                console.error('Could not load personal income:', error);
             }
 
-            incomeData.forEach((row, index) => {
-                const tr = document.createElement('tr');
+            const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[character]);
+            const todayKey = () => {
+                const now = new Date();
+                return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+            };
+            const monthKey = () => {
+                const now = new Date();
+                return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+            };
+            const money = value => `৳ ${Number(value || 0).toLocaleString('bn-BD')}`;
+            const persist = next => localStorage.setItem(incomeStorageKey(), JSON.stringify(next));
 
-                if (editIndex === index) {
-                    tr.innerHTML = `
-                        <td><input type="date" value="${escapeHtml(row.date)}" id="date-${index}"></td>
-                        <td><input type="text" value="${escapeHtml(row.source)}" id="source-${index}"></td>
-                        <td><input type="number" min="0" value="${escapeHtml(row.amount)}" id="amount-${index}"></td>
-                        <td>
-                            <select id="category-${index}">
-                                <option value="Job" ${row.category === 'Job' ? 'selected' : ''}>Job</option>
-                                <option value="Business" ${row.category === 'Business' ? 'selected' : ''}>Business</option>
-                                <option value="Investment" ${row.category === 'Investment' ? 'selected' : ''}>Investment</option>
-                                <option value="Other" ${row.category === 'Other' ? 'selected' : ''}>Other</option>
-                            </select>
-                        </td>
-                        <td><input type="text" value="${escapeHtml(row.note)}" id="note-${index}"></td>
-                        <td class="row-action">
-                            <button class="btn-save" onclick="saveRow(${index})">Save</button>
-                            <button class="btn-cancel" onclick="cancelEdit()">Cancel</button>
-                        </td>
-                    `;
-                } else {
-                    tr.innerHTML = `
-                        <td>${escapeHtml(row.date)}</td>
-                        <td>${escapeHtml(row.source)}</td>
-                        <td>৳ ${escapeHtml(row.amount)}</td>
-                        <td><span class="tag tag-income">${escapeHtml(row.category)}</span></td>
-                        <td>${escapeHtml(row.note)}</td>
-                        <td class="row-action">
-                            <button class="btn-edit" onclick="editRow(${index})">Edit</button>
-                            <button class="btn-delete" onclick="deleteRow(${index})">Delete</button>
-                        </td>
-                    `;
+            function updateSummary() {
+                const total = incomeData.reduce((sum, row) => sum + Number(row.amount || 0), 0);
+                const monthly = incomeData.filter(row => String(row.date).startsWith(monthKey())).reduce((sum, row) => sum + Number(row.amount || 0), 0);
+                document.getElementById('totalIncome').textContent = money(total);
+                document.getElementById('monthlyIncome').textContent = money(monthly);
+                document.getElementById('incomeCount').textContent = String(incomeData.length).replace(/\d/g, digit => '০১২৩৪৫৬৭৮৯'[digit]);
+            }
+
+            function renderIncome() {
+                const search = document.getElementById('searchInput').value.trim().toLowerCase();
+                const category = document.getElementById('categoryFilter').value;
+                const filtered = incomeData.filter(row => {
+                    const matchesCategory = category === 'all' || row.category === category;
+                    const haystack = `${row.source} ${row.category} ${row.note || ''} ${row.date}`.toLowerCase();
+                    return matchesCategory && (!search || haystack.includes(search));
+                }).sort((a,b) => String(b.date).localeCompare(String(a.date)));
+
+                document.getElementById('resultSummary').textContent = `${String(filtered.length).replace(/\d/g, digit => '০১২৩৪৫৬৭৮৯'[digit])}টি আয় রেকর্ড পাওয়া গেছে`;
+                const list = document.getElementById('incomeList');
+                if (!filtered.length) {
+                    list.innerHTML = `<div class="empty-state"><div><div style="font-size:34px;color:#58d7b3">↗</div><strong>কোনো আয় রেকর্ড নেই</strong><br><span>নতুন আয় যোগ করতে উপরের বাটন ব্যবহার করুন</span></div></div>`;
+                    updateSummary();
+                    return;
                 }
 
-                tbody.appendChild(tr);
+                list.innerHTML = filtered.map(row => {
+                    const index = incomeData.indexOf(row);
+                    return `<article class="income-card">
+                        <span class="income-icon">↗</span>
+                        <div class="income-main">
+                            <div class="income-heading"><p class="income-description">${escapeHtml(row.source)}</p><strong class="income-amount">+ ${money(row.amount)}</strong></div>
+                            <div class="income-meta"><span>${escapeHtml(row.date)}</span><span class="income-tag">${escapeHtml(categoryNames[row.category] || row.category || 'অন্যান্য')}</span></div>
+                            ${row.note ? `<p class="income-note">${escapeHtml(row.note)}</p>` : ''}
+                        </div>
+                        <div class="card-actions"><button class="small-button" type="button" data-edit="${index}" aria-label="Edit">✎</button><button class="small-button" type="button" data-delete="${index}" aria-label="Delete">×</button></div>
+                    </article>`;
+                }).join('');
+                list.querySelectorAll('[data-edit]').forEach(button => button.addEventListener('click', () => openModal(Number(button.dataset.edit))));
+                list.querySelectorAll('[data-delete]').forEach(button => button.addEventListener('click', () => deleteIncome(Number(button.dataset.delete))));
+                updateSummary();
+            }
+
+            function openModal(index = -1) {
+                editingIndex = index;
+                const row = index >= 0 ? incomeData[index] : null;
+                document.getElementById('modalTitle').textContent = row ? 'আয়ের হিসাব এডিট' : 'নতুন আয়';
+                document.getElementById('sourceInput').value = row ? row.source : '';
+                document.getElementById('amountInput').value = row ? row.amount : '';
+                document.getElementById('dateInput').value = row ? row.date : todayKey();
+                document.getElementById('categoryInput').value = row?.category || 'Other';
+                document.getElementById('noteInput').value = row?.note || '';
+                document.getElementById('incomeModal').hidden = false;
+                document.getElementById('sourceInput').focus();
+            }
+
+            function closeModal() {
+                document.getElementById('incomeModal').hidden = true;
+                document.getElementById('incomeForm').reset();
+                editingIndex = -1;
+            }
+
+            function deleteIncome(index) {
+                if (!confirm('এই আয়ের তথ্য মুছে ফেলতে চান?')) return;
+                incomeData.splice(index,1);
+                persist(incomeData);
+                renderIncome();
+            }
+
+            document.getElementById('incomeForm').addEventListener('submit', event => {
+                event.preventDefault();
+                const source = document.getElementById('sourceInput').value.trim();
+                const amount = Number(document.getElementById('amountInput').value);
+                const date = document.getElementById('dateInput').value;
+                if (!source || !date || !Number.isSafeInteger(amount) || amount <= 0) {
+                    alert('আয়ের সোর্স, তারিখ ও সঠিক পরিমাণ দিন।');
+                    return;
+                }
+                const row = { source, amount, date, category: document.getElementById('categoryInput').value, note: document.getElementById('noteInput').value.trim() };
+                if (editingIndex >= 0) incomeData[editingIndex] = row;
+                else incomeData.unshift(row);
+                persist(incomeData);
+                closeModal();
+                renderIncome();
             });
 
-            updateSummary();
-        }
-
-        function updateSummary() {
-            const totalIncome = incomeData.reduce((sum, row) => sum + row.amount, 0);
-            const today = new Date();
-            const currentMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
-            const monthlyIncome = incomeData.filter(row => row.date.startsWith(currentMonth)).reduce((sum, row) => sum + row.amount, 0);
-            const sourcesCount = new Set(incomeData.map(row => row.source)).size;
-            const avgIncome = incomeData.length > 0 ? Math.round(totalIncome / incomeData.length) : 0;
-
-            document.getElementById('totalIncome').innerText = `৳ ${totalIncome}`;
-            document.getElementById('monthlyIncome').innerText = `৳ ${monthlyIncome}`;
-            document.getElementById('sourcesCount').innerText = sourcesCount;
-            document.getElementById('avgIncome').innerText = `৳ ${avgIncome}`;
-        }
-
-        function editRow(index) {
-            editIndex = index;
-            renderTable();
-        }
-
-        function cancelEdit() {
-            editIndex = null;
-            renderTable();
-        }
-
-        function saveRow(index) {
-            const date = document.getElementById(`date-${index}`).value;
-            const source = document.getElementById(`source-${index}`).value.trim();
-            const amount = Number(document.getElementById(`amount-${index}`).value);
-            const category = document.getElementById(`category-${index}`).value;
-            const note = document.getElementById(`note-${index}`).value.trim();
-
-            if (!date || !source || !Number.isSafeInteger(amount) || amount <= 0) {
-                alert('সব ফিল্ড পূরণ করুন এবং পরিমাণ ০-এর বেশি হতে হবে।');
-                return;
-            }
-
-            const nextIncome = incomeData.map((row, rowIndex) => rowIndex === index
-                ? { date, source, amount, category, note }
-                : row);
-            try {
-                persistIncome(nextIncome);
-            } catch (error) {
-                console.error('Could not save income:', error);
-                alert('আয়ের তথ্য সংরক্ষণ করা যায়নি। ডিভাইসের স্টোরেজ পরীক্ষা করুন।');
-                return;
-            }
-            incomeData = nextIncome;
-            editIndex = null;
-            renderTable();
-        }
-
-        function deleteRow(index) {
-            if (!confirm('এই আয়ের তথ্য মুছে ফেলতে চান?')) return;
-            const nextIncome = incomeData.filter((row, rowIndex) => rowIndex !== index);
-            try {
-                persistIncome(nextIncome);
-            } catch (error) {
-                console.error('Could not delete income:', error);
-                alert('আয়ের তথ্য মুছে ফেলা যায়নি। আবার চেষ্টা করুন।');
-                return;
-            }
-            incomeData = nextIncome;
-            if (editIndex === index) editIndex = null;
-            renderTable();
-        }
-
-        function addRow() {
-            incomeData.push({ date: new Date().toISOString().split('T')[0], source: 'New Source', amount: 0, category: 'Other', note: '' });
-            editIndex = incomeData.length - 1;
-            renderTable();
-        }
-
-        renderTable();
+            document.getElementById('addIncomeButton').addEventListener('click', () => openModal());
+            document.getElementById('heroAddButton').addEventListener('click', () => openModal());
+            document.getElementById('closeModalButton').addEventListener('click', closeModal);
+            document.getElementById('cancelFormButton').addEventListener('click', closeModal);
+            document.getElementById('incomeModal').addEventListener('click', event => { if (event.target.id === 'incomeModal') closeModal(); });
+            document.getElementById('searchInput').addEventListener('input', renderIncome);
+            document.getElementById('categoryFilter').addEventListener('change', renderIncome);
+            renderIncome();
+        })();
     </script>
 <script src="assets/background-settings.js"></script>
 </body>

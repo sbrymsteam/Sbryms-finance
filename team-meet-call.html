@@ -835,6 +835,9 @@
     let incomingToneAudio = null;
     let unansweredCallTimer = null;
     let remoteDisconnectTimer = null;
+    let reconnectAttemptTimer = null;
+    let reconnectAttempts = 0;
+    const reconnectTimeoutMs = 45000;
     let connectedTonePlayed = false;
     let callEnding = false;
     let callHistorySaved = false;
@@ -851,6 +854,53 @@
           console.error('Could not notify devices about the call state:', error);
         });
     }
+
+    function clearCallRecoveryTimers() {
+      if (remoteDisconnectTimer) {
+        clearTimeout(remoteDisconnectTimer);
+        remoteDisconnectTimer = null;
+      }
+      if (reconnectAttemptTimer) {
+        clearTimeout(reconnectAttemptTimer);
+        reconnectAttemptTimer = null;
+      }
+    }
+
+    function scheduleCallRecovery(connection, delay = 0) {
+      if (callEnding || connection !== peerConnection) return;
+      if (!remoteDisconnectTimer) {
+        remoteDisconnectTimer = setTimeout(() => {
+          remoteDisconnectTimer = null;
+          if (peerConnection === connection && connection.connectionState !== 'connected' && !callEnding) {
+            endCall('disconnected');
+          }
+        }, reconnectTimeoutMs);
+      }
+      if (!directCallRef || isGroupCall || reconnectAttemptTimer || reconnectAttempts >= 4) return;
+
+      reconnectAttemptTimer = setTimeout(async () => {
+        reconnectAttemptTimer = null;
+        if (callEnding || peerConnection !== connection || connection.connectionState === 'connected') return;
+        reconnectAttempts += 1;
+        try {
+          await renegotiateDirectCallForVideo(true);
+        } catch (error) {
+          console.warn(`ICE restart attempt ${reconnectAttempts} failed:`, error);
+        }
+        if (connection.connectionState !== 'connected' && reconnectAttempts < 4) {
+          scheduleCallRecovery(connection, 2500);
+        }
+      }, delay);
+    }
+
+    window.addEventListener('online', () => {
+      if (!peerConnection || peerConnection.connectionState === 'connected' || callEnding) return;
+      if (reconnectAttemptTimer) {
+        clearTimeout(reconnectAttemptTimer);
+        reconnectAttemptTimer = null;
+      }
+      scheduleCallRecovery(peerConnection, 0);
+    });
 
     function setCallStatus(message, state = '') {
       const status = document.getElementById('callStatus');
@@ -1164,10 +1214,7 @@
     async function handleRemoteCallEnded(endedReason = '') {
       if (callEnding) return;
       callEnding = true;
-      if (remoteDisconnectTimer) {
-        clearTimeout(remoteDisconnectTimer);
-        remoteDisconnectTimer = null;
-      }
+      clearCallRecoveryTimers();
       stopConnectingTone();
       stopIncomingTone();
       stopUnansweredCallTimer();
@@ -1289,16 +1336,16 @@
       return localStream;
     }
 
-    async function renegotiateDirectCallForVideo() {
+    async function renegotiateDirectCallForVideo(iceRestart = false) {
       if (!directCallRef || !peerConnection || isGroupCall) {
-        throw new Error('Video is not available in this call.');
+        throw new Error(iceRestart ? 'ICE restart is unavailable for this call.' : 'Video is not available in this call.');
       }
       if (peerConnection.signalingState !== 'stable' || pendingDirectNegotiation) {
         throw new Error('Another call update is in progress. Try again in a moment.');
       }
 
-      const id = `video-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-      const offer = await peerConnection.createOffer();
+      const id = `${iceRestart ? 'ice' : 'video'}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      const offer = await peerConnection.createOffer(iceRestart ? { iceRestart: true } : undefined);
       await peerConnection.setLocalDescription(offer);
       let resolveResponse;
       let rejectResponse;
@@ -1309,9 +1356,11 @@
       const timeout = setTimeout(() => {
         if (pendingDirectNegotiation && pendingDirectNegotiation.id === id) {
           pendingDirectNegotiation = null;
-          rejectResponse(new Error('The other member did not accept the video update.'));
+          rejectResponse(new Error(iceRestart
+            ? 'The other device did not respond to the connection recovery request.'
+            : 'The other member did not accept the video update.'));
         }
-      }, 15000);
+      }, iceRestart ? 9000 : 15000);
       pendingDirectNegotiation = {
         id,
         processing: false,
@@ -1357,6 +1406,7 @@
         pending.processing = true;
         try {
           await peerConnection.setRemoteDescription(new RTCSessionDescription(negotiation.answer));
+          await flushRemoteCandidates();
           pending.resolve();
         } catch (error) {
           pending.reject(error);
@@ -1372,6 +1422,7 @@
       lastRemoteNegotiationId = negotiation.id;
       try {
         await peerConnection.setRemoteDescription(new RTCSessionDescription(negotiation.offer));
+        await flushRemoteCandidates();
         const answer = await peerConnection.createAnswer();
         await peerConnection.setLocalDescription(answer);
         await directCallRef.update({
@@ -1423,6 +1474,7 @@
       const candidates = pendingRemoteCandidates;
       pendingRemoteCandidates = [];
       for (const candidate of candidates) {
+        if (!candidateMatchesRemoteDescription(candidate)) continue;
         await peerConnection.addIceCandidate(new RTCIceCandidate(candidate)).catch(error => {
           console.error('Failed to add queued remote ICE candidate:', error);
         });
@@ -1563,16 +1615,16 @@
         if (event.candidate) ref.collection('candidates').add(event.candidate.toJSON());
       };
       peerConnection.onconnectionstatechange = () => {
-        if (remoteDisconnectTimer) {
-          clearTimeout(remoteDisconnectTimer);
-          remoteDisconnectTimer = null;
-        }
         const state = connection.connectionState;
         if (state === 'connected') {
+          clearCallRecoveryTimers();
+          reconnectAttempts = 0;
           setCallStatus('Connected', 'success');
-        } else if (['failed', 'disconnected', 'closed'].includes(state)) {
-          setCallStatus(state === 'disconnected' || state === 'failed' ? 'Call disconnected' : `Call ${state}...`,
-            state === 'disconnected' || state === 'failed' ? 'error' : '');
+        } else if (['failed', 'disconnected'].includes(state)) {
+          setCallStatus('Weak connection — reconnecting...', '');
+          scheduleCallRecovery(connection, state === 'failed' ? 0 : 2500);
+        } else if (state === 'closed') {
+          setCallStatus(`Call ${state}...`);
         }
         if (state === 'connected') {
           showConnectedVideoLayout();
@@ -1582,11 +1634,6 @@
           playConnectedTone();
           startCallTimer();
           startNativeCallNotification();
-        } else if (state === 'failed' || state === 'disconnected') {
-          remoteDisconnectTimer = setTimeout(() => {
-            if (peerConnection !== connection || connection.connectionState !== state || callEnding) return;
-            endCall('disconnected');
-          }, state === 'failed' ? 0 : 1500);
         }
       };
     }
@@ -1616,7 +1663,7 @@
         snapshot.docChanges().forEach(change => {
           if (change.type !== 'added' || !peerConnection) return;
           const candidate = change.doc.data();
-          if (!peerConnection.remoteDescription) {
+          if (!peerConnection.remoteDescription || !candidateMatchesRemoteDescription(candidate)) {
             pendingRemoteCandidates.push(candidate);
             return;
           }
@@ -1625,6 +1672,13 @@
           });
         });
       }, error => console.error('Direct-call ICE listener failed:', error));
+    }
+
+    function candidateMatchesRemoteDescription(candidate) {
+      if (!candidate.usernameFragment || !peerConnection || !peerConnection.remoteDescription) return true;
+      const remoteUfrags = [...peerConnection.remoteDescription.sdp.matchAll(/^a=ice-ufrag:(.+)$/gm)]
+        .map(match => match[1].trim());
+      return !remoteUfrags.length || remoteUfrags.includes(candidate.usernameFragment);
     }
 
     async function startDirectCall() {
@@ -1912,32 +1966,8 @@
     async function endCall(reason = '') {
       if (callEnding) return;
       callEnding = true;
-      stopConnectingTone();
-      stopIncomingTone();
-      stopUnansweredCallTimer();
-      if (remoteDisconnectTimer) {
-        clearTimeout(remoteDisconnectTimer);
-        remoteDisconnectTimer = null;
-      }
-      if (callTimer) {
-        clearInterval(callTimer);
-        callTimer = null;
-      }
-      stopNativeCallNotification();
-      if (roomUnsubscribe) roomUnsubscribe();
-      if (candidateUnsubscribe) candidateUnsubscribe();
       if (!directCallRef && directCallId && !isGroupCall && callRole === 'callee') {
         directCallRef = db.collection('calls').doc(directCallId);
-      }
-      if (directCallUnsubscribe) directCallUnsubscribe();
-      if (directCandidateUnsubscribe) directCandidateUnsubscribe();
-      if (peerConnection) peerConnection.close();
-      peerConnection = null;
-      if (localStream) localStream.getTracks().forEach(track => track.stop());
-      localStream = null;
-      if (window.screenShareStream) {
-        window.screenShareStream.getTracks().forEach(track => track.stop());
-        window.screenShareStream = null;
       }
       const endedReason = reason || (callStartedAt
         ? 'completed'
@@ -1951,15 +1981,47 @@
           : callStartedAt
             ? 'completed'
             : 'cancelled';
+      const persistenceTasks = [];
       if (directCallRef) {
-        await directCallRef.update({
-          status: 'ended',
-          endedReason,
-          endedBy: currentUserEmail
-        }).then(() => notifyCallDevices('ended'))
-          .catch(error => console.error('Failed to notify the other member that the call ended:', error));
+        persistenceTasks.push(
+          directCallRef.update({
+            status: 'ended',
+            endedReason,
+            endedBy: currentUserEmail
+          }).then(() => notifyCallDevices('ended'))
+            .catch(error => console.error('Failed to notify the other member that the call ended:', error))
+        );
       }
-      await saveCallHistory(callOutcome);
+      persistenceTasks.push(saveCallHistory(callOutcome));
+      stopConnectingTone();
+      stopIncomingTone();
+      stopUnansweredCallTimer();
+      clearCallRecoveryTimers();
+      if (callTimer) {
+        clearInterval(callTimer);
+        callTimer = null;
+      }
+      stopNativeCallNotification();
+      if (roomUnsubscribe) roomUnsubscribe();
+      if (candidateUnsubscribe) candidateUnsubscribe();
+      if (directCallUnsubscribe) directCallUnsubscribe();
+      if (directCandidateUnsubscribe) directCandidateUnsubscribe();
+      if (peerConnection) peerConnection.close();
+      peerConnection = null;
+      if (localStream) localStream.getTracks().forEach(track => track.stop());
+      localStream = null;
+      if (window.screenShareStream) {
+        window.screenShareStream.getTracks().forEach(track => track.stop());
+        window.screenShareStream = null;
+      }
+      let persistenceTimeout;
+      await Promise.race([
+        Promise.all(persistenceTasks),
+        new Promise(resolve => {
+          persistenceTimeout = setTimeout(resolve, 1200);
+        })
+      ]);
+      clearTimeout(persistenceTimeout);
       const endedChatUrl = 'team-meet-chat.html#chat=' + encodeURIComponent(chatEmail);
       try {
         window.history.replaceState({ sbrymsCallEnded: true, chatEmail }, '', endedChatUrl);

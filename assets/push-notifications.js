@@ -507,6 +507,21 @@
     }
   }
 
+  let lastResumeRegistrationRefresh = 0;
+  function refreshPushRegistrationOnResume() {
+    if (document.visibilityState === 'hidden'
+      || !window.firebase || !firebase.auth || !firebase.auth().currentUser
+      || localStorage.getItem('browserNotificationsEnabled') !== 'true'
+      || Date.now() - lastResumeRegistrationRefresh < 60000) return;
+    lastResumeRegistrationRefresh = Date.now();
+    restoreIfEnabled().catch(error => {
+      console.error('Could not refresh push registration after app resume:', error);
+    });
+  }
+
+  window.addEventListener('focus', refreshPushRegistrationOnResume);
+  document.addEventListener('visibilitychange', refreshPushRegistrationOnResume);
+
   nativeReady = (async () => {
     await loadNativeCapacitorRuntime();
     nativePlatform = Boolean(window.Capacitor && window.Capacitor.isNativePlatform());

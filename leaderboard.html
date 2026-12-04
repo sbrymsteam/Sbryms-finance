@@ -1,0 +1,313 @@
+﻿<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/app-icon-192.png?v=22">
+  <link rel="apple-touch-icon" href="/assets/app-icon-192.png?v=22">
+  <link rel="manifest" href="/manifest.json">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SBRYMS Finance - Leaderboard</title>
+    <style>
+        :root { --pink:#e40078; --navy:#071127; --navy2:#0b1a34; --cyan:#38bdf8; --lime:#7ddc36; --gold:#ffb300; }
+        * { box-sizing:border-box; }
+        body { margin:0; min-height:100vh; font-family:'Segoe UI',sans-serif; background:#071127; color:#eef6ff; }
+        button { font:inherit; }
+        .rank-app { min-height:100vh; max-width:520px; margin:auto; background:linear-gradient(180deg,#08142b 0%,#0d1c38 100%); overflow:hidden; }
+        .rank-header { height:62px; display:grid; grid-template-columns:42px 1fr auto; align-items:center; gap:8px; padding:0 16px; border-bottom:1px solid rgba(255,255,255,.06); }
+        .rank-header h1 { margin:0; font-size:16px; letter-spacing:.08em; text-align:center; }
+        .rank-back { width:38px; height:38px; border:0; border-radius:50%; background:rgba(255,255,255,.08); color:#eef6ff; font-size:26px; line-height:34px; cursor:pointer; }
+        .header-actions { display:flex; gap:8px; }
+        .header-actions span { min-width:48px; height:28px; display:flex; align-items:center; justify-content:center; gap:4px; border-radius:7px; background:#17263f; color:#b8c9df; font-size:11px; }
+        .podium { height:235px; display:flex; align-items:flex-end; justify-content:center; gap:10px; padding:28px 12px 0; background:radial-gradient(circle at 50% 18%,rgba(56,189,248,.12),transparent 32%),linear-gradient(180deg,#09172e,#0c1a33); }
+        .podium-member { width:31%; height:190px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; position:relative; }
+        .avatar-ring { width:86px; height:86px; margin-bottom:-10px; display:grid; place-items:center; border-radius:16px 16px 8px 8px; background:linear-gradient(135deg,#2e9cc4,#d9d7c7); border:3px solid rgba(255,255,255,.9); box-shadow:0 10px 24px rgba(0,0,0,.28); position:relative; z-index:2; }
+        .podium-member.second .avatar-ring { width:78px;height:78px;background:linear-gradient(135deg,#ec665f,#f4eee2); }
+        .podium-member.third .avatar-ring { width:78px;height:78px;background:linear-gradient(135deg,#b78e50,#29354a); }
+        .avatar-emoji { width:54px;height:54px;display:grid;place-items:center;border-radius:50%;background:#f5c9a8;font-size:22px;font-weight:800;color:#172033;overflow:hidden; }
+        .avatar-emoji img { width:100%;height:100%;display:block;object-fit:cover;border-radius:inherit; }
+        .podium-card { width:100%; min-height:128px; padding:20px 5px 8px; text-align:center; border:1px solid rgba(255,255,255,.12); border-radius:10px 10px 0 0; background:linear-gradient(180deg,rgba(36,56,83,.96),rgba(18,31,53,.96)); }
+        .podium-member.first { height:205px; }
+        .podium-member.first .podium-card { min-height:145px;background:linear-gradient(180deg,#39495f,#1a2c49); }
+        .podium-rank { width:26px;height:26px;margin:-13px auto 5px;display:grid;place-items:center;border-radius:50%;background:var(--gold);color:#172033;font-size:12px;font-weight:900; }
+        .podium-member.second .podium-rank { background:#eff2ee; }
+        .podium-member.third .podium-rank { background:#a86d3c;color:#fff; }
+        .podium-name { font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+        .podium-points { margin-top:5px;color:#ffd22e;font-size:11px;font-weight:800; }
+        .rank-rule-info { margin-left:4px;font-size:10px;color:#b8c9df; }
+        .category-tabs { display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:10px 10px 8px; }
+        .category-tab { height:42px;border:1px solid transparent;border-radius:8px;background:#111f39;color:#9fb1c9;font-size:10px;font-weight:800;cursor:pointer; }
+        .category-tab.active { border-color:rgba(56,189,248,.5);background:#1d3a58;color:#fff; }
+        .leaderboard { height:calc(100vh - 420px);min-height:260px;padding:0 10px 82px;overflow-y:auto; }
+        .member-row { min-height:68px;margin-bottom:7px;display:grid;grid-template-columns:24px 44px 1fr auto;align-items:center;gap:8px;padding:8px 10px;border:1px solid rgba(255,255,255,.06);border-radius:10px;background:rgba(20,38,67,.92); }
+        .member-row.is-me { border-color:rgba(125,220,54,.7);background:linear-gradient(90deg,#173a3b,#234252); }
+        .member-place { color:#9fb1c9;font-size:12px;font-weight:800; }
+        .member-photo { width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#f0b58f;font-size:14px;font-weight:800;color:#172033;border:2px solid rgba(255,255,255,.35);overflow:hidden; }
+        .member-photo img { width:100%;height:100%;display:block;object-fit:cover;border-radius:inherit; }
+        .member-name { font-size:13px;font-weight:800; }
+        .member-score { text-align:right;color:#ffd22e;font-size:13px;font-weight:900; }
+        .member-score small { display:block;color:#9fb1c9;font-size:9px;font-weight:600; }
+        .rules-card { display:none;margin:10px;padding:14px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:#101f38; }
+        .rules-card.open { display:block; }
+        .rules-card h2 { margin:0 0 12px;font-size:15px; }
+        .rule-grid { display:grid;grid-template-columns:1fr 1fr;gap:8px; }
+        .rule-box { padding:10px;border-radius:9px;background:#172943;border:1px solid rgba(255,255,255,.05);font-size:11px;line-height:1.55; }
+        .rule-box.negative { border-color:rgba(248,113,113,.18); }
+        .bottom-nav { position:fixed;left:50%;bottom:0;z-index:20;transform:translateX(-50%);width:min(100%,520px);height:68px;display:grid;grid-template-columns:repeat(5,1fr);align-items:end;padding:8px 8px 6px;border-top:1px solid rgba(255,255,255,.08);background:#08142a; }
+        .nav-item { border:0;background:transparent;color:#859bb8;font-size:9px;text-align:center;cursor:pointer; }
+        .nav-item.active { color:#fff; }
+        .nav-icon { width:38px;height:28px;margin:auto;display:grid;place-items:center;border-radius:8px;background:#16243b;font-size:16px; }
+        @media (max-width:380px){ .podium{gap:5px;padding-inline:7px}.avatar-ring{width:72px;height:72px}.podium-member.second .avatar-ring,.podium-member.third .avatar-ring{width:66px;height:66px}.podium-member{width:32%}.category-tabs{gap:3px;padding-inline:6px}.rule-grid{grid-template-columns:1fr} }
+    </style>
+<style>
+/* Global dark/translucent theme overrides applied by Copilot */
+/* Remove rounded corners and use linear borders */
+/* Remove global forced rounding; apply refined gradient borders and sensible radii */
+/* Use a transparent base border and a subtle gradient edge for better look on dark background */
+.container, .card, .app-header, .bottom-nav, .modal-content, .side-menu, .auth-box, .menu-icon, .header-action, .notification-bar, .icon-box, .profile-photo, .input-field, .btn-main {
+    border: 1px solid transparent !important;
+    background-image: linear-gradient(180deg, rgba(7,17,36,0.66), rgba(7,17,36,0.66)), linear-gradient(90deg, rgba(211,38,150,0.12), rgba(6,182,212,0.12));
+    background-origin: border-box;
+    background-clip: padding-box, border-box;
+    border-radius: 10px !important;
+}
+.profile-photo { border-radius: 50% !important; }
+.menu-icon, .header-action { border-radius: 12px !important; }
+.btn-main { border-radius: 999px !important; }
+.container, .card, .app-header, .bottom-nav, .modal-content, .side-menu, .auth-box, .menu-icon, .header-action, .notification-bar, .icon-box, .profile-photo, .input-field, .btn-main { border: 1px solid rgba(255,255,255,0.06) !important; }
+body { background-color: #071124 !important; background-image: radial-gradient(1200px 600px at 10% 20%, rgba(207,44,149,0.08), transparent 20%), radial-gradient(900px 500px at 80% 70%, rgba(4,188,212,0.06), transparent 18%), linear-gradient(180deg,#040714 0%, #071124 40%, #071726 100%); color: #e6eef6 !important; }
+.container, .card, .app-header, .bottom-nav, .modal-content, .side-menu { background: rgba(7,17,36,0.56) !important; color: #e6eef6 !important; border-color: rgba(255,255,255,0.04) !important; box-shadow: 0 12px 30px rgba(2,6,23,0.6) !important; }
+.card h3, .container h2, .app-header h1, .app-header h2 { color: #e6eef6 !important; }
+.input-field { background: rgba(255,255,255,0.02) !important; color: #e6eef6 !important; border: 1px solid rgba(255,255,255,0.06) !important; }
+.link, a { color: rgba(255,255,255,0.95) !important; }
+.btn-main { background: linear-gradient(135deg, rgba(211,38,150,0.95) 0%, rgba(6,182,212,0.95) 100%) !important; color: #021724 !important; }
+/* small helpers */
+.auth-box { backdrop-filter: blur(8px) saturate(120%); -webkit-backdrop-filter: blur(8px) saturate(120%); }
+#toast { background: rgba(20,22,26,0.9) !important; color: #fff !important; }
+</style>
+<style>
+/* Remove page chrome borders; keep only .icon-box borders */
+.container, .card, .app-header, .bottom-nav, .modal-content, .side-menu, .auth-box, .menu-icon, .header-action, .notification-bar, .profile-photo, .input-field, .btn-main {
+  border: none !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+.icon-box { border: 1px solid rgba(255,255,255,0.08) !important; background: transparent !important; box-shadow: none !important; }
+body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
+</style>
+<link rel="stylesheet" href="assets/bg.css?v=29">
+</head>
+<body>
+  <main class="rank-app">
+    <header class="rank-header">
+      <button class="rank-back" type="button" id="rankBackButton" aria-label="Back">←</button>
+      <h1>LEADERBOARD</h1>
+      <div class="header-actions">
+        <span>🟡 180</span><span>🔵 100</span><span>⭐ 20</span>
+      </div>
+    </header>
+
+    <section class="podium" id="podium"></section>
+
+    <nav class="category-tabs" aria-label="Leaderboard category">
+      <button class="category-tab active" type="button" data-category="all">HAPPY<br>PASS</button>
+      <button class="category-tab" type="button" data-category="week">WEEKLY</button>
+      <button class="category-tab" type="button" data-category="rules" id="rulesTab">RULES<br><span class="rank-rule-info">পয়েন্ট</span></button>
+      <button class="category-tab" type="button" data-category="warrior">WARRIOR</button>
+      <button class="category-tab" type="button" data-category="legend">LEGEND</button>
+    </nav>
+
+    <section class="rules-card" id="rulesCard">
+      <h2>Rating Score Point & RANK নিয়ম</h2>
+      <div class="rule-grid">
+        <div class="rule-box"><strong>পজিটিভ পয়েন্ট</strong><br>💰 মাসিক কন্ট্রিবিউশন: প্রতি ১০০ টাকায় ৫ পয়েন্ট<br>🎁 ডোনেশন: প্রতি ৫০ টাকায় ১০ পয়েন্ট<br>🏗️ প্রজেক্ট খরচ: প্রতি ৫০০ টাকায় ৫ পয়েন্ট<br>📈 প্রজেক্ট আয়: প্রতি ১০০ টাকায় ১০ পয়েন্ট<br>⭐ স্টার: প্রতিটি স্টারে ২ পয়েন্ট<br>🏆 অ্যাওয়ার্ড: প্রতিটি অ্যাওয়ার্ডে ৫০ পয়েন্ট</div>
+        <div class="rule-box negative"><strong>নেগেটিভ পয়েন্ট</strong><br>💸 ফাইন: প্রতি ১০ টাকা ফাইনে ৫ পয়েন্ট কমবে<br>🏦 ঋণ: প্রতি ১০০০ টাকা ঋণে ৫ পয়েন্ট কমবে</div>
+      </div>
+    </section>
+
+    <section class="leaderboard" id="leaderboard"></section>
+
+  </main>
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyDKxpKDeoor1IQpFziQsZC5IjenkYjEtK8",
+            authDomain: "sbryms-finance.firebaseapp.com",
+            projectId: "sbryms-finance",
+            storageBucket: "sbryms-finance.appspot.com",
+            messagingSenderId: "1087018056369",
+            appId: "1:1087018056369:web:81bc39017385a649500090"
+        };
+        if (window.firebase && (!firebase.apps || !firebase.apps.length)) {
+            firebase.initializeApp(firebaseConfig);
+        }
+
+        let rankData = [
+            { name: 'Mahdi Hasan', depositName: 'Main Deposit', points: 774, rank: 'Legend', status: 'Active', achievementDate: '2024-01-15', note: 'Top contributor' },
+            { name: 'Bushra', depositName: 'Secondary Deposit', points: 562, rank: 'Warrior', status: 'Active', achievementDate: '2024-02-10', note: 'Consistent performer' },
+            { name: 'Khaliud.7', depositName: 'Starter Deposit', points: 447, rank: 'Warrior', status: 'Active', achievementDate: '2024-03-05', note: 'New member' },
+            { name: 'Ariyan Most', depositName: 'Project Deposit', points: 774, rank: 'Legend', status: 'Active', achievementDate: '2024-03-12', note: 'Top rank', isMe: true },
+            { name: 'Md. Rifat', depositName: 'Main Deposit', points: 320, rank: 'On Alert', status: 'Active', achievementDate: '2024-03-18', note: 'Member' },
+            { name: 'Shakil Ahmed', depositName: 'Community Deposit', points: 280, rank: 'Warrior', status: 'Active', achievementDate: '2024-03-20', note: 'Member' }
+        ];
+
+        try {
+            const saved = JSON.parse(localStorage.getItem('profileRanks') || 'null');
+            if (Array.isArray(saved) && saved.length) rankData = saved.map(item => ({
+                name: item.name || 'Member', depositName: item.depositName || item.deposit || item.contribution || '',
+                points: Number(item.points) || 0, rank: item.rank || 'On Alert', status: item.status || 'Active',
+                achievementDate: item.achievementDate || '', note: item.note || '', isMe: item.isMe === true,
+                email: item.email || '', photo: safePhotoUrl(item.photo)
+            }));
+        } catch (error) {
+            console.warn('Could not load saved ranks:', error);
+        }
+
+        let activeCategory = 'all';
+
+        function escapeHtml(value) {
+            return String(value || '').replace(/[&<>"']/g, character => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[character]);
+        }
+
+        function initials(name) {
+            return String(name || 'M').trim().split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join('').toUpperCase() || 'M';
+        }
+
+        function safePhotoUrl(value) {
+            const photo = String(value || '').trim();
+            return /^https:\/\//i.test(photo) || /^data:image\/(?:jpeg|png|gif|webp);base64,/i.test(photo)
+                ? photo
+                : '';
+        }
+
+        function renderAvatar(item, className) {
+            const photo = safePhotoUrl(item.photo);
+            return photo
+                ? `<span class="${className}" data-initials="${escapeHtml(initials(item.name))}"><img src="${escapeHtml(photo)}" alt="${escapeHtml(item.name)}" loading="lazy" referrerpolicy="no-referrer"></span>`
+                : `<span class="${className}">${escapeHtml(initials(item.name))}</span>`;
+        }
+
+        function bindAvatarFallbacks(container) {
+            container.querySelectorAll('.member-photo img, .avatar-emoji img').forEach(image => {
+                image.addEventListener('error', () => {
+                    const avatar = image.parentElement;
+                    if (avatar) avatar.textContent = avatar.dataset.initials || 'M';
+                }, { once: true });
+            });
+        }
+
+        function normalizeMemberName(value) {
+            return String(value || '').trim().toLocaleLowerCase().replace(/[\s._-]+/g, '');
+        }
+
+        async function loadRegisteredMemberPhotos() {
+            if (!window.firebase || !firebase.auth || !firebase.firestore) return;
+            const user = await new Promise(resolve => {
+                const unsubscribe = firebase.auth().onAuthStateChanged(authUser => {
+                    unsubscribe();
+                    resolve(authUser);
+                }, error => {
+                    unsubscribe();
+                    console.error('Could not verify session before loading member photos:', error);
+                    resolve(null);
+                });
+            });
+            if (!user) return;
+
+            try {
+                const snapshot = await firebase.firestore().collection('users').get();
+                const registeredMembers = snapshot.docs.map(doc => {
+                    const data = doc.data();
+                    return {
+                        uid: doc.id,
+                        email: String(data.email || '').trim().toLowerCase(),
+                        name: String(data.name || data.displayName || '').trim(),
+                        photo: safePhotoUrl(data.photo || data.profilePhoto || data.photoURL || data.avatar)
+                    };
+                });
+
+                rankData = rankData.map(item => {
+                    const email = String(item.email || '').trim().toLowerCase();
+                    const member = registeredMembers.find(profile => email && profile.email === email)
+                        || registeredMembers.find(profile => normalizeMemberName(profile.name) === normalizeMemberName(item.name));
+                    return member ? {
+                        ...item,
+                        name: member.name || item.name,
+                        email: member.email || email,
+                        photo: member.photo
+                    } : item;
+                });
+                renderLeaderboard(activeCategory);
+            } catch (error) {
+                console.error('Could not load registered member profile photos:', error);
+            }
+        }
+
+        function renderLeaderboard(category = 'all') {
+            activeCategory = category;
+            const sorted = [...rankData].sort((a, b) => Number(b.points) - Number(a.points));
+            const podium = document.getElementById('podium');
+            const leaderboard = document.getElementById('leaderboard');
+
+            if (category === 'rules') {
+                podium.style.display = 'none';
+                leaderboard.style.display = 'none';
+                document.getElementById('rulesCard').classList.add('open');
+                return;
+            }
+
+            podium.style.display = 'flex';
+            leaderboard.style.display = 'block';
+            document.getElementById('rulesCard').classList.remove('open');
+
+            const visible = category === 'legend' ? sorted.filter(item => item.rank === 'Legend')
+                : category === 'warrior' ? sorted.filter(item => item.rank === 'Warrior')
+                : sorted;
+            const top = visible.slice(0, 3);
+            const order = [top[1], top[0], top[2]].filter(Boolean);
+
+            podium.innerHTML = order.map(item => {
+                const place = visible.indexOf(item) + 1;
+                const position = place === 1 ? 'first' : place === 2 ? 'second' : 'third';
+                return `<div class="podium-member ${position}">
+                    <div class="avatar-ring">${renderAvatar(item, 'avatar-emoji')}</div>
+                    <div class="podium-card"><div class="podium-rank">${place}</div><div class="podium-name">${escapeHtml(item.name)}</div><div class="podium-points">◆ ${escapeHtml(item.points)} <span>NP</span></div></div>
+                </div>`;
+            }).join('');
+
+            leaderboard.innerHTML = visible.map((item, index) => `
+                <div class="member-row ${item.isMe ? 'is-me' : ''}">
+                    <span class="member-place">${index + 1}</span>
+                    ${renderAvatar(item, 'member-photo')}
+                    <span class="member-name">${escapeHtml(item.name)}</span>
+                    <span class="member-score">${escapeHtml(item.points)} NP<small>${escapeHtml(item.rank)}</small></span>
+                </div>
+            `).join('');
+            bindAvatarFallbacks(podium);
+            bindAvatarFallbacks(leaderboard);
+        }
+
+        document.querySelectorAll('[data-category]').forEach(button => {
+            button.addEventListener('click', () => {
+                document.querySelectorAll('[data-category]').forEach(tab => tab.classList.toggle('active', tab === button));
+                renderLeaderboard(button.dataset.category);
+            });
+        });
+
+                document.getElementById('rankBackButton').addEventListener('click', () => {
+                    if (window.history.length > 1 && document.referrer) {
+                        window.history.back();
+                    } else {
+                        window.location.href = 'FACE APP.html';
+                    }
+                });
+
+                renderLeaderboard();
+        loadRegisteredMemberPhotos();
+    </script>
+<script src="assets/background-settings.js"></script>
+</body>

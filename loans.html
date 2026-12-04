@@ -8,38 +8,90 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SBRYMS Finance - Loans</title>
     <style>
-        body { margin: 0; font-family: 'Segoe UI', sans-serif; background: #f3f4f6; color: #1f2937; }
-        .page-header { background: #00af9d; color: white; padding: 22px 20px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
-        .page-header a { color: white; text-decoration: none; font-size: 22px; }
-        .page-title { margin: 0; font-size: 20px; font-weight: 700; }
-        .subtitle { font-size: 13px; opacity: 0.85; margin-top: 4px; }
-        .content { padding: 20px; }
-        .summary-card { background: white; border-radius: 18px; padding: 18px 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); margin-bottom: 18px; }
-        .summary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-        .stat-box { background: #f8fafc; border-radius: 15px; padding: 16px; }
-        .stat-title { font-size: 12px; color: #6b7280; margin-bottom: 8px; }
-        .stat-value { font-size: 20px; font-weight: 700; color: #111827; }
-        .action-bar { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 16px; }
-        .action-bar button { border: none; border-radius: 14px; padding: 12px 16px; font-weight: 700; cursor: pointer; }
-        .btn-add { background: #10b981; color: white; }
-        .btn-refresh { background: #3b82f6; color: white; }
-        .table-card { background: white; border-radius: 18px; padding: 18px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); }
-        table { width: 100%; border-collapse: collapse; }
-        th, td { padding: 12px 10px; text-align: left; }
-        th { font-size: 11px; color: #6b7280; text-transform: uppercase; letter-spacing: .1em; border-bottom: 1px solid #e5e7eb; background: #f8fafc; position: sticky; top: 0; z-index: 1; }
-        tbody tr:nth-child(even) { background: #fafafa; }
-        tbody tr:hover { background: #f3f4f6; }
-        td { border-bottom: 1px solid #e5e7eb; vertical-align: middle; }
-        .tag { display: inline-flex; padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
-        .tag-active { background: #d1fae5; color: #065f46; }
-        .tag-closed { background: #fee2e2; color: #b91c1c; }
-        .row-action button { margin-right: 6px; padding: 7px 10px; border: none; border-radius: 12px; cursor: pointer; font-size: 12px; }
-        .btn-edit { background: #f59e0b; color: white; }
-        .btn-save { background: #10b981; color: white; }
-        .btn-cancel { background: #9ca3af; color: white; }
-        .btn-delete { background: #ef4444; color: white; }
-        input, select { width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid #d1d5db; font-size: 14px; }
-        .empty-state { text-align: center; padding: 32px 0; color: #6b7280; }
+        :root { --pink: #e40078; --pink-2: #ff3b95; --ink: #1d1d28; --muted: #7d7d8a; --line: #eceaf0; --surface: #ffffff; }
+        * { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; font-family: 'Segoe UI', sans-serif; background: #f4f4f6; color: var(--ink); }
+        button, input, select { font: inherit; }
+        .app-shell { min-height: 100vh; background: #fff; }
+        .page-header { height: 72px; padding: 0 18px; display: flex; align-items: center; justify-content: space-between; background: linear-gradient(100deg, #d82f8c 0%, #ee0a83 70%, #c80b75 100%); color: white; }
+        .header-left { display: flex; align-items: center; gap: 12px; }
+        .back-button { border: 0; background: transparent; color: white; width: 38px; height: 38px; padding: 0; font-size: 31px; line-height: 1; cursor: pointer; }
+        .page-title { margin: 0; font-size: 18px; line-height: 1; font-weight: 700; }
+        .header-add { width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.48); background: rgba(255,255,255,.12); color: white; font-size: 25px; line-height: 1; cursor: pointer; }
+        .loan-tabs { height: 58px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; align-items: center; padding: 8px 12px; background: #fff; border-bottom: 1px solid #efedf2; }
+        .loan-tab, .apply-loan-button { height: 40px; min-width: 0; border: 1px solid #dedde4; border-radius: 8px; background: #fff; color: #7c7b82; font-size: 13px; font-weight: 700; cursor: pointer; }
+        .loan-tab.active { color: var(--pink); border-color: var(--pink); background: #fff7fb; }
+        .apply-loan-button { color: var(--pink); border-color: var(--pink); white-space: nowrap; pointer-events: auto; }
+        .apply-loan-wrap { display: contents; }
+        .loan-list { display: block !important; height: auto !important; padding: 0 !important; background: transparent !important; }
+        .loan-card { display: grid !important; grid-template-columns: 1fr auto !important; grid-template-rows: auto auto !important; align-content: start !important; width: 100% !important; min-height: 112px !important; height: auto !important; margin: 0 !important; padding: 14px 22px 12px !important; border: 0 !important; border-bottom: 1px solid #efedf2 !important; border-radius: 0 !important; background: #fff !important; background-image: none !important; text-align: left !important; color: #303038 !important; box-shadow: none !important; cursor: pointer; overflow: hidden !important; }
+        .loan-card:hover { background: #fffafd !important; }
+        .loan-card-head { display: contents !important; }
+        .loan-account { grid-column: 1 !important; grid-row: 1 !important; min-width: 0 !important; color: #53525a !important; font-size: 14px !important; line-height: 1.35 !important; white-space: normal !important; }
+        .loan-amount { grid-column: 2 !important; grid-row: 1 !important; flex: none !important; color: #303038 !important; font-size: 15px !important; line-height: 1.35 !important; font-weight: 800 !important; white-space: nowrap !important; }
+        .loan-meta { grid-column: 1 / -1 !important; grid-row: 2 !important; min-height: 54px !important; margin-top: 7px !important; display: flex !important; align-items: flex-end !important; justify-content: space-between !important; gap: 12px !important; }
+        .loan-submeta { display: grid !important; gap: 5px !important; color: #777681 !important; font-size: 12px !important; line-height: 1.2 !important; }
+        .loan-submeta span { display: block !important; white-space: normal !important; }
+        .detail-link { color: var(--pink) !important; font-size: 13px !important; font-weight: 700 !important; white-space: nowrap !important; }
+        .empty-state { display: none; text-align: center; padding: 46px 20px; color: #8a8992; }
+        .loan-card, .loan-card * { box-sizing: border-box; }
+
+        .detail-view { display: none; min-height: calc(100vh - 72px); background: #fff; }
+        .detail-view.open { display: block; }
+        .loan-list-view.hidden { display: none; }
+        .loan-hero { padding: 12px 22px 18px; text-align: center; border-bottom: 1px solid #f0edf2; }
+        .hero-label { color: #777681; font-size: 13px; }
+        .hero-amount { margin-top: 7px; color: var(--pink); font-size: 34px; line-height: 1.1; font-weight: 800; }
+        .loan-details { padding: 13px 22px 10px; }
+        .detail-row { min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid #efedf2; color: #777681; font-size: 14px; }
+        .detail-row strong { color: #4a4952; font-weight: 600; text-align: right; }
+        .detail-row .pink { color: var(--pink); }
+        .lender-row { align-items: center; }
+        .lender-brand { display: flex; align-items: center; gap: 10px; color: #303038; }
+        .bank-logo { width: 54px; height: 54px; border: 1px solid #eee; border-radius: 10px; background: linear-gradient(135deg,#fff,#fff3fa); display: grid; place-items: center; color: var(--pink); font-size: 20px; font-weight: 800; }
+        .progress-wrap { padding: 7px 22px 13px; }
+        .progress-track { height: 11px; border-radius: 999px; background: #ecebef; overflow: hidden; }
+        .progress-bar { height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, #f00b83, #e61787); transition: width .25s ease; }
+        .progress-caption { margin-top: 9px; display: flex; align-items: center; justify-content: space-between; color: #777681; font-size: 13px; }
+        .progress-caption strong { color: var(--pink); }
+        .detail-tabs { height: 52px; display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid #efedf2; }
+        .detail-tab { border: 0; border-bottom: 3px solid transparent; background: #fff; color: #777681; font-size: 14px; font-weight: 700; cursor: pointer; }
+        .detail-tab.active { color: #303038; border-bottom-color: var(--pink); }
+        .detail-tab-content { padding: 6px 22px 86px; }
+        .payment-item { position: relative; min-height: 78px; display: grid; grid-template-columns: 72px 1fr; column-gap: 14px; padding: 14px 0 10px; }
+        .payment-item::before { content: ''; position: absolute; left: 83px; top: 45px; bottom: -16px; width: 1px; background: #dcd9e3; }
+        .payment-item:last-child::before { display: none; }
+        .payment-date { color: #777681; font-size: 12px; }
+        .payment-date strong { display: block; color: #303038; font-size: 15px; }
+        .payment-dot { position: absolute; left: 77px; top: 28px; width: 13px; height: 13px; border: 3px solid #fff; border-radius: 50%; background: var(--pink); box-shadow: 0 0 0 1px #eee; }
+        .payment-copy { grid-column: 2; color: #303038; font-size: 14px; }
+        .payment-copy strong { color: #303038; }
+        .payment-copy small { display: block; margin-top: 5px; color: #777681; }
+        .detail-view { padding-bottom: 84px; }
+        .summary-sheet { position: fixed; left: 50%; transform: translateX(-50%); width: min(100%, 520px); bottom: 0; z-index: 20; min-height: 72px; display: flex; align-items: center; justify-content: space-between; padding: 12px 22px; background: rgba(255,255,255,.96); border-top: 1px solid #efedf2; }
+        .repay-button { width: 100%; min-height: 48px; border: 0; border-radius: 7px; background: linear-gradient(90deg, #d90072, #ed3a91); color: white; font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: space-between; padding: 0 16px 0 22px; cursor: pointer; }
+        .repay-button span:last-child { font-size: 28px; line-height: 1; }
+
+        .modal { position: fixed; inset: 0; z-index: 40; display: none; align-items: flex-end; background: rgba(20,18,30,.62); backdrop-filter: blur(8px); }
+        .modal.open { display: flex; }
+        .modal-panel { position: relative; width: 100%; max-height: 92vh; overflow: auto; background: #fff; border-radius: 20px 20px 0 0; padding: 0 20px 96px; }
+        .modal-panel::before { content: ''; display: block; width: 42px; height: 4px; margin: 10px auto 8px; border-radius: 999px; background: #ddd9e4; }
+        .modal-header { display: flex; align-items: center; justify-content: space-between; min-height: 48px; border-bottom: 1px solid #efedf2; }
+        .modal-title { margin: 0; font-size: 18px; color: #302f38; }
+        .modal-close { width: 36px; height: 36px; border: 0; border-radius: 50%; background: #f4f2f6; color: #777681; font-size: 20px; cursor: pointer; }
+        .apply-amount-card { margin: 14px 0 12px; padding: 16px; border: 1px solid #f1d8e7; border-radius: 12px; background: linear-gradient(135deg,#fff 0%,#fff7fb 100%); }
+        .apply-amount-card span { display: block; color: #777681; font-size: 12px; }
+        .apply-amount-card strong { display: block; margin-top: 5px; color: var(--pink); font-size: 28px; line-height: 1.1; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .form-grid label { display: grid; gap: 6px; color: #777681; font-size: 12px; }
+        .form-grid label.full { grid-column: 1 / -1; }
+        .form-grid input, .form-grid select { width: 100%; height: 46px; border: 1px solid #e7e4ea; border-radius: 9px; padding: 0 12px; color: #303038 !important; background: #fff !important; background-image: none !important; box-shadow: none !important; }
+        .form-grid input:focus, .form-grid select:focus { outline: none; border-color: var(--pink); box-shadow: 0 0 0 3px rgba(228,0,120,.08) !important; }
+        .modal-actions { position: fixed; left: 50%; bottom: 0; z-index: 42; transform: translateX(-50%); width: min(100%,520px); display: grid; grid-template-columns: 82px 1fr; gap: 10px; padding: 12px 20px 18px; background: rgba(255,255,255,.97); border-top: 1px solid #efedf2; }
+        .modal-actions button { height: 48px; border-radius: 9px; border: 1px solid #ddd9e2; background: #fff; color: #55545d; font-weight: 700; }
+        .modal-actions .save { border: 0; background: linear-gradient(90deg,#dc0877,#ef4b99); color: #fff; }
+        @media (max-width: 380px) { .form-grid { grid-template-columns: 1fr; } }
+        @media (min-width: 700px) { .app-shell { max-width: 520px; margin: 0 auto; box-shadow: 0 20px 60px rgba(22,22,30,.12); } }
     </style>
 <style>
 /* Global dark/translucent theme overrides applied by Copilot */
@@ -80,177 +132,279 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
 <link rel="stylesheet" href="assets/bg.css?v=29">
 </head>
 <body>
-    <div class="page-header">
-        <div>
-            <a href="FACE APP.html">←</a>
-            <div style="display:inline-block; vertical-align: middle; margin-left: 12px;">
-                <h1 class="page-title">Loans</h1>
-                <p class="subtitle">ঋণের তথ্য এডিট এবং দেখুন</p>
-            </div>
-        </div>
-        <button class="btn-add" onclick="addRow()">নতুন ঋণ যোগ করুন</button>
-    </div>
+  <main class="app-shell">
+    <header class="page-header">
+      <div class="header-left">
+        <button class="back-button" type="button" aria-label="Back" onclick="goBack()">←</button>
+        <h1 class="page-title" id="pageTitle">লোনের বিবরণী</h1>
+      </div>
+      <button class="header-add" id="addLoanButton" type="button" aria-label="Add loan">+</button>
+    </header>
 
-    <div class="content">
-        <div class="summary-card">
-            <div class="summary-grid">
-                <div class="stat-box">
-                    <div class="stat-title">মোট ঋণ</div>
-                    <div class="stat-value" id="totalLoans">৳ ১৫০০০</div>
-                </div>
-                <div class="stat-box">
-                    <div class="stat-title">চলমান</div>
-                    <div class="stat-value" id="activeLoans">২</div>
-                </div>
-                <div class="stat-box">
-                    <div class="stat-title">পরিশোধিত</div>
-                    <div class="stat-value" id="paidLoans">১</div>
-                </div>
-                <div class="stat-box">
-                    <div class="stat-title">বাকি</div>
-                    <div class="stat-value" id="remainingAmount">৳ ৫০০০</div>
-                </div>
-            </div>
-        </div>
+    <section class="loan-list-view" id="loanListView">
+      <nav class="loan-tabs" aria-label="Loan sections">
+        <button class="apply-loan-button" id="applyLoanButton" type="button">লোন আবেদন</button>
+        <button class="loan-tab active" type="button" data-loan-filter="current">চলমান লোন</button>
+        <button class="loan-tab" type="button" data-loan-filter="completed">পরিশোধিত লোন</button>
+      </nav>
+      <div class="loan-list" id="loanList"></div>
+      <div class="empty-state" id="emptyState">কোনো লোনের তথ্য নেই</div>
+    </section>
 
-        <div class="table-card">
-            <div class="action-bar">
-                <span>ঋণের তথ্য</span>
-                <button class="btn-refresh" onclick="renderTable()">রিফ্রেশ</button>
-            </div>
-            <table>
-                <thead>
-                    <tr>
-                        <th>তারিখ</th>
-                        <th>প্রদানকারী</th>
-                        <th>পরিমাণ</th>
-                        <th>স্ট্যাটাস</th>
-                        <th>পরিশোধ তারিখ</th>
-                        <th>নোট</th>
-                        <th>অ্যাকশন</th>
-                    </tr>
-                </thead>
-                <tbody id="loansBody"></tbody>
-            </table>
-            <div class="empty-state" id="emptyState" style="display:none;">কোনো ঋণের তথ্য নেই, নতুন যোগ করুন।</div>
+    <section class="detail-view" id="detailView">
+      <div class="loan-hero">
+        <div class="hero-label">লোন দিয়েছেন</div>
+        <div class="hero-amount" id="detailAmount">৳0.00</div>
+      </div>
+      <div class="loan-details">
+        <div class="detail-row lender-row">
+          <span>লোন দিচ্ছে</span>
+          <div class="lender-brand"><div class="bank-logo">C</div><strong id="detailLender">City Bank PLC</strong></div>
         </div>
+        <div class="detail-row"><span>লোন আইডি</span><strong id="detailId">-</strong></div>
+        <div class="detail-row"><span>লোন গ্রহণের তারিখ</span><strong id="detailDate">-</strong></div>
+        <div class="detail-row"><span>মোট ইন্টারেস্ট</span><strong id="detailInterest">৳0</strong></div>
+        <div class="detail-row"><span>ইন্টারেস্ট রেট (per month)</span><strong id="detailRate">0%</strong></div>
+        <div class="detail-row"><span>বিলম্ব ইন্টারেস্ট</span><strong id="detailLateInterest">৳0</strong></div>
+        <div class="detail-row"><span>মোট পরিশোধ</span><strong id="detailPaid">৳0</strong></div>
+        <div class="detail-row"><span>মোট পরিশোধ করা হয়েছে</span><strong id="detailRemaining">৳0</strong></div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-track"><div class="progress-bar" id="detailProgress"></div></div>
+        <div class="progress-caption"><span>পরিশোধের অগ্রগতি</span><strong id="detailProgressText">0%</strong></div>
+      </div>
+      <nav class="detail-tabs">
+        <button class="detail-tab active" type="button" data-detail-tab="schedule">কিস্তি পরিশোধের সময়</button>
+        <button class="detail-tab" type="button" data-detail-tab="complete">সম্পন্ন হওয়া কিস্তি</button>
+      </nav>
+      <div class="detail-tab-content" id="detailTabContent"></div>
+      <div class="summary-sheet">
+        <button class="repay-button" id="repayButton" type="button"><span>লোন পরিশোধ করুন</span><span>→</span></button>
+      </div>
+    </section>
+
+    <div class="modal" id="loanModal" role="dialog" aria-modal="true" aria-labelledby="loanModalTitle">
+      <div class="modal-panel">
+        <div class="modal-header">
+          <h2 class="modal-title" id="loanModalTitle">লোন আবেদন</h2>
+          <button class="modal-close" type="button" id="closeLoanModal" aria-label="Close">×</button>
+        </div>
+        <div class="apply-amount-card">
+          <span>আবেদনকৃত লোনের পরিমাণ</span>
+          <strong id="applyAmountPreview">৳0.00</strong>
+        </div>
+        <div class="form-grid">
+          <label class="full">লোন দিচ্ছে<input id="formLender" type="text" placeholder="যেমন: City Bank PLC"></label>
+          <label>লোনের পরিমাণ<input id="formAmount" type="number" min="0" step="0.01" placeholder="0.00"></label>
+          <label>মাসিক ইন্টারেস্ট রেট (%)<input id="formRate" type="number" min="0" step="0.01" placeholder="0.00"></label>
+          <label>লোন আইডি<input id="formId" type="text" placeholder="Loan ID"></label>
+          <label>লোন গ্রহণের তারিখ<input id="formDate" type="date"></label>
+          <label class="full">স্ট্যাটাস<select id="formStatus"><option value="Active">চলমান</option><option value="Paid">পরিশোধিত</option><option value="Overdue">বকেয়া</option></select></label>
+          <label class="full">নোট<input id="formNote" type="text" placeholder="লোনের নোট লিখুন"></label>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="deleteLoanButton">ডিলিট</button>
+          <button type="button" class="save" id="saveLoanButton">আবেদন সাবমিট করুন</button>
+        </div>
+      </div>
     </div>
+  </main>
 
     <script>
-        const loansData = [
-            { date: '2024-01-10', lender: 'Bank', amount: 10000, status: 'Active', dueDate: '2024-12-10', note: 'Home loan' },
-            { date: '2024-02-05', lender: 'Friend', amount: 5000, status: 'Paid', dueDate: '2024-08-05', note: 'Personal loan' }
+        const defaultLoans = [
+            { id: '130200000056322185', lender: 'City Bank PLC', amount: 500, status: 'Active', date: '2026-11-25', dueDate: '2026-12-25', rate: 1.79, paid: 99.21, remaining: 400.79, note: 'ঘরোয়া লোন', interest: 1.79, lateInterest: 0, payments: [{ date: '2026-12-25', principal: 100.26, interest: 1.53, total: 101.79 }] },
+            { id: '120200000048327026', lender: 'যাচাই করা হচ্ছে', amount: 500, status: 'Active', date: '2026-11-03', dueDate: '2026-12-03', rate: 1.59, paid: 0, remaining: 500, note: '', interest: 0, lateInterest: 0, payments: [] },
+            { id: '120200000037512863', lender: 'যাচাই করা হচ্ছে', amount: 500, status: 'Active', date: '2026-10-03', dueDate: '2026-11-03', rate: 1.59, paid: 388.81, remaining: 511.19, note: '', interest: 3.01, lateInterest: 0, payments: [{ date: '2026-11-14', principal: 500, interest: 8.44, total: 508.44 }, { date: '2026-11-03', principal: 0, interest: 2.75, total: 2.75 }] }
         ];
-        let editIndex = null;
 
-        function renderTable() {
-            const tbody = document.getElementById('loansBody');
-            const emptyState = document.getElementById('emptyState');
-            tbody.innerHTML = '';
+        let loansData = loadLoans();
+        let activeFilter = 'current';
+        let selectedLoanIndex = -1;
+        let editingIndex = -1;
+        let detailTab = 'schedule';
 
-            if (loansData.length === 0) {
-                emptyState.style.display = 'block';
-            } else {
-                emptyState.style.display = 'none';
+        function loadLoans() {
+            try {
+                const stored = JSON.parse(localStorage.getItem('sbryms_loans') || 'null');
+                return Array.isArray(stored) ? stored : defaultLoans;
+            } catch (_) {
+                return defaultLoans;
             }
-
-            loansData.forEach((row, index) => {
-                const tr = document.createElement('tr');
-
-                if (editIndex === index) {
-                    tr.innerHTML = `
-                        <td><input type="date" value="${row.date}" id="date-${index}"></td>
-                        <td><input type="text" value="${row.lender}" id="lender-${index}"></td>
-                        <td><input type="number" min="0" value="${row.amount}" id="amount-${index}"></td>
-                        <td>
-                            <select id="status-${index}">
-                                <option value="Active" ${row.status === 'Active' ? 'selected' : ''}>Active</option>
-                                <option value="Paid" ${row.status === 'Paid' ? 'selected' : ''}>Paid</option>
-                                <option value="Overdue" ${row.status === 'Overdue' ? 'selected' : ''}>Overdue</option>
-                            </select>
-                        </td>
-                        <td><input type="date" value="${row.dueDate}" id="dueDate-${index}"></td>
-                        <td><input type="text" value="${row.note}" id="note-${index}"></td>
-                        <td class="row-action">
-                            <button class="btn-save" onclick="saveRow(${index})">Save</button>
-                            <button class="btn-cancel" onclick="cancelEdit()">Cancel</button>
-                        </td>
-                    `;
-                } else {
-                    tr.innerHTML = `
-                        <td>${row.date}</td>
-                        <td>${row.lender}</td>
-                        <td>৳ ${row.amount}</td>
-                        <td><span class="tag ${row.status === 'Paid' ? 'tag-closed' : 'tag-active'}">${row.status}</span></td>
-                        <td>${row.dueDate}</td>
-                        <td>${row.note}</td>
-                        <td class="row-action">
-                            <button class="btn-edit" onclick="editRow(${index})">Edit</button>
-                            <button class="btn-delete" onclick="deleteRow(${index})">Delete</button>
-                        </td>
-                    `;
-                }
-
-                tbody.appendChild(tr);
-            });
-
-            updateSummary();
         }
 
-        function updateSummary() {
-            const totalLoans = loansData.reduce((sum, row) => sum + row.amount, 0);
-            const activeLoans = loansData.filter(row => row.status === 'Active').length;
-            const paidLoans = loansData.filter(row => row.status === 'Paid').length;
-            const remainingAmount = loansData.filter(row => row.status === 'Active').reduce((sum, row) => sum + row.amount, 0);
-
-            document.getElementById('totalLoans').innerText = `৳ ${totalLoans}`;
-            document.getElementById('activeLoans').innerText = activeLoans;
-            document.getElementById('paidLoans').innerText = paidLoans;
-            document.getElementById('remainingAmount').innerText = `৳ ${remainingAmount}`;
+        function saveLoans() {
+            localStorage.setItem('sbryms_loans', JSON.stringify(loansData));
         }
 
-        function editRow(index) {
-            editIndex = index;
-            renderTable();
+        function money(value) {
+            return `৳${Number(value || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
         }
 
-        function cancelEdit() {
-            editIndex = null;
-            renderTable();
+        function dateLabel(value) {
+            if (!value) return '-';
+            const date = new Date(`${value}T12:00:00`);
+            return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
         }
 
-        function saveRow(index) {
-            const date = document.getElementById(`date-${index}`).value;
-            const lender = document.getElementById(`lender-${index}`).value.trim();
-            const amount = Number(document.getElementById(`amount-${index}`).value);
-            const status = document.getElementById(`status-${index}`).value;
-            const dueDate = document.getElementById(`dueDate-${index}`).value;
-            const note = document.getElementById(`note-${index}`).value.trim();
+        function renderList() {
+            const list = document.getElementById('loanList');
+            const emptyState = document.getElementById('emptyState');
+            const filtered = loansData.map((loan, index) => ({ loan, index })).filter(item => activeFilter === 'completed' ? item.loan.status === 'Paid' : item.loan.status !== 'Paid');
+            list.innerHTML = filtered.map(({ loan, index }) => `
+                <button class="loan-card" type="button" data-loan-index="${index}">
+                    <div class="loan-card-head">
+                        <span class="loan-account">লোন আইডি: ${loan.id || '-'}</span>
+                        <span class="loan-amount">${money(loan.amount)}</span>
+                    </div>
+                    <div class="loan-meta">
+                        <div class="loan-submeta">
+                            <span>বকেয়া: ${money(loan.remaining || 0)}</span>
+                            <span>স্ট্যাটাস: ${loan.status === 'Paid' ? 'পরিশোধিত হয়েছে' : loan.status === 'Overdue' ? 'বকেয়া' : 'সম্পন্ন হচ্ছে'}</span>
+                        </div>
+                        <span class="detail-link">বিস্তারিত ›</span>
+                    </div>
+                </button>
+            `).join('');
+            emptyState.style.display = filtered.length ? 'none' : 'block';
+            list.style.display = filtered.length ? 'block' : 'none';
+            document.querySelectorAll('[data-loan-index]').forEach(button => button.addEventListener('click', () => openDetail(Number(button.dataset.loanIndex))));
+        }
 
-            if (!date || !lender || amount <= 0) {
-                alert('সব ফিল্ড পূরণ করুন এবং পরিমাণ ০-এর বেশি হতে হবে।');
+        function openDetail(index) {
+            selectedLoanIndex = index;
+            const loan = loansData[index];
+            if (!loan) return;
+            document.getElementById('loanListView').classList.add('hidden');
+            document.getElementById('detailView').classList.add('open');
+            document.getElementById('pageTitle').textContent = 'লোন';
+            document.getElementById('addLoanButton').style.visibility = 'hidden';
+            document.getElementById('detailAmount').textContent = money(loan.amount);
+            document.getElementById('detailLender').textContent = loan.lender || 'প্রদানকারী';
+            document.getElementById('detailId').textContent = loan.id || '-';
+            document.getElementById('detailDate').textContent = dateLabel(loan.date);
+            document.getElementById('detailInterest').textContent = money(loan.interest);
+            document.getElementById('detailRate').textContent = `${loan.rate || 0}%`;
+            document.getElementById('detailLateInterest').textContent = money(loan.lateInterest);
+            document.getElementById('detailPaid').textContent = money(loan.paid);
+            document.getElementById('detailRemaining').textContent = money(loan.remaining);
+            const paidPercent = loan.amount > 0 ? Math.max(0, Math.min(100, ((loan.paid || 0) / loan.amount) * 100)) : 0;
+            document.getElementById('detailProgress').style.width = `${paidPercent}%`;
+            document.getElementById('detailProgressText').textContent = `${Math.round(paidPercent)}%`;
+            renderDetailTab();
+        }
+
+        function closeDetail() {
+            document.getElementById('detailView').classList.remove('open');
+            document.getElementById('loanListView').classList.remove('hidden');
+            document.getElementById('pageTitle').textContent = 'লোনের বিবরণী';
+            document.getElementById('addLoanButton').style.visibility = 'visible';
+            selectedLoanIndex = -1;
+        }
+
+        function goBack() {
+            if (selectedLoanIndex >= 0) closeDetail();
+            else window.location.href = 'FACE APP.html';
+        }
+
+        function renderDetailTab() {
+            document.querySelectorAll('[data-detail-tab]').forEach(button => button.classList.toggle('active', button.dataset.detailTab === detailTab));
+            const content = document.getElementById('detailTabContent');
+            const loan = loansData[selectedLoanIndex];
+            if (!loan) return;
+            if (detailTab === 'complete') {
+                const completed = (loan.payments || []).filter(payment => payment.total > 0);
+                content.innerHTML = completed.length ? completed.map(payment => `
+                    <div class="payment-item">
+                        <div class="payment-date"><strong>${dateLabel(payment.date).split(',')[0]}</strong>${payment.date ? new Date(`${payment.date}T12:00:00`).getFullYear() : ''}</div>
+                        <span class="payment-dot"></span>
+                        <div class="payment-copy"><strong>${money(payment.total)}</strong><small>আসল ৳${Number(payment.principal || 0).toFixed(2)} + ইন্টারেস্ট ৳${Number(payment.interest || 0).toFixed(2)}</small></div>
+                    </div>
+                `).join('') : '<div class="empty-state" style="display:block">কোনো কিস্তি সম্পন্ন হয়নি</div>';
+            } else {
+                content.innerHTML = loan.status === 'Paid'
+                    ? '<div class="empty-state" style="display:block">সব কিস্তি পরিশোধ সম্পন্ন হয়েছে</div>'
+                    : `<div class="payment-item"><div class="payment-date"><strong>${dateLabel(loan.dueDate).split(',')[0]}</strong>${loan.dueDate ? new Date(`${loan.dueDate}T12:00:00`).getFullYear() : ''}</div><span class="payment-dot"></span><div class="payment-copy"><strong>${money(loan.remaining || 0)}</strong><small>নির্ধারিত কিস্তি পরিশোধ করুন</small></div></div>`;
+            }
+        }
+
+        function openLoanModal(index = -1) {
+            editingIndex = index;
+            const loan = index >= 0 ? loansData[index] : null;
+            document.getElementById('loanModalTitle').textContent = loan ? 'লোন এডিট করুন' : 'নতুন লোন';
+            document.getElementById('formId').value = loan?.id || `LN${Date.now()}`;
+            document.getElementById('formLender').value = loan?.lender || '';
+            document.getElementById('formAmount').value = loan?.amount || '';
+            document.getElementById('formStatus').value = loan?.status || 'Active';
+            document.getElementById('formDate').value = loan?.date || new Date().toISOString().slice(0, 10);
+            document.getElementById('formRate').value = loan?.rate || '';
+            document.getElementById('formNote').value = loan?.note || '';
+            document.getElementById('deleteLoanButton').style.visibility = loan ? 'visible' : 'hidden';
+            document.getElementById('loanModal').classList.add('open');
+        }
+
+        function closeLoanModal() {
+            document.getElementById('loanModal').classList.remove('open');
+            editingIndex = -1;
+        }
+
+        function saveLoan() {
+            const amount = Number(document.getElementById('formAmount').value);
+            const lender = document.getElementById('formLender').value.trim();
+            if (!lender || amount <= 0) {
+                alert('লোন দিচ্ছে এবং সঠিক পরিমাণ দিন');
                 return;
             }
-
-            loansData[index] = { date, lender, amount, status, dueDate, note };
-            editIndex = null;
-            renderTable();
+            const data = {
+                id: document.getElementById('formId').value.trim(), lender, amount,
+                status: document.getElementById('formStatus').value,
+                date: document.getElementById('formDate').value,
+                dueDate: editingIndex >= 0 ? loansData[editingIndex].dueDate : document.getElementById('formDate').value,
+                rate: Number(document.getElementById('formRate').value),
+                paid: editingIndex >= 0 ? loansData[editingIndex].paid || 0 : 0,
+                remaining: editingIndex >= 0 ? loansData[editingIndex].remaining || amount : amount,
+                interest: editingIndex >= 0 ? loansData[editingIndex].interest || 0 : 0,
+                lateInterest: editingIndex >= 0 ? loansData[editingIndex].lateInterest || 0 : 0,
+                note: document.getElementById('formNote').value.trim(),
+                payments: editingIndex >= 0 ? loansData[editingIndex].payments || [] : []
+            };
+            if (editingIndex >= 0) loansData[editingIndex] = data;
+            else loansData.unshift(data);
+            saveLoans();
+            closeLoanModal();
+            if (selectedLoanIndex >= 0) openDetail(selectedLoanIndex);
+            else renderList();
         }
 
-        function deleteRow(index) {
-            if (!confirm('এই ঋণের তথ্য মুছে ফেলতে চান?')) return;
-            loansData.splice(index, 1);
-            if (editIndex === index) editIndex = null;
-            renderTable();
+        function deleteLoan() {
+            if (editingIndex < 0 || !confirm('এই লোনের তথ্য মুছে ফেলতে চান?')) return;
+            loansData.splice(editingIndex, 1);
+            saveLoans();
+            closeLoanModal();
+            if (selectedLoanIndex >= 0) closeDetail();
+            renderList();
         }
 
-        function addRow() {
-            loansData.push({ date: new Date().toISOString().split('T')[0], lender: 'New Lender', amount: 0, status: 'Active', dueDate: '', note: '' });
-            editIndex = loansData.length - 1;
-            renderTable();
-        }
-
-        renderTable();
+        document.querySelectorAll('[data-loan-filter]').forEach(button => button.addEventListener('click', () => {
+            activeFilter = button.dataset.loanFilter;
+            document.querySelectorAll('[data-loan-filter]').forEach(tab => tab.classList.toggle('active', tab === button));
+            renderList();
+        }));
+        document.querySelectorAll('[data-detail-tab]').forEach(button => button.addEventListener('click', () => {
+            detailTab = button.dataset.detailTab;
+            renderDetailTab();
+        }));
+        document.getElementById('addLoanButton').addEventListener('click', () => openLoanModal());
+        document.getElementById('applyLoanButton').addEventListener('click', () => openLoanModal());
+        document.getElementById('saveLoanButton').addEventListener('click', saveLoan);
+        document.getElementById('deleteLoanButton').addEventListener('click', deleteLoan);
+        document.getElementById('closeLoanModal').addEventListener('click', closeLoanModal);
+        document.getElementById('formAmount').addEventListener('input', event => {
+            const amount = Number(event.target.value || 0);
+            document.getElementById('applyAmountPreview').textContent = money(amount);
+        });
+        document.getElementById('loanModal').addEventListener('click', event => { if (event.target.id === 'loanModal') closeLoanModal(); });
+        document.getElementById('repayButton').addEventListener('click', () => { if (selectedLoanIndex >= 0) openLoanModal(selectedLoanIndex); });
+        renderList();
     </script>
 <script src="assets/background-settings.js"></script>
 </body>
