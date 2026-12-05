@@ -279,6 +279,36 @@
       z-index: 2;
     }
     .unread-badge.is-visible { display: inline-flex; }
+    .smart-ai-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 0 0 12px;
+      padding: 12px;
+      border: 1px solid rgba(71, 214, 180, .28);
+      border-radius: 16px;
+      background: linear-gradient(120deg, rgba(13, 69, 64, .62), rgba(17, 34, 55, .88));
+      color: var(--text);
+      text-decoration: none;
+      transition: transform .18s ease, border-color .18s ease;
+    }
+    .smart-ai-card:hover { transform: translateY(-1px); border-color: rgba(71, 214, 180, .6); }
+    .smart-ai-avatar {
+      display: grid;
+      place-items: center;
+      width: 48px;
+      height: 48px;
+      flex: 0 0 48px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #a5ffe9, #25c9aa 48%, #087c93);
+      color: #042723;
+      font-size: 24px;
+      font-weight: 900;
+      box-shadow: 0 0 22px rgba(37, 201, 170, .22);
+    }
+    .smart-ai-copy { min-width: 0; }
+    .smart-ai-copy strong { display: block; font-size: 14px; }
+    .smart-ai-copy span { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
     @media (max-width: 860px) {
       .member-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
     }
@@ -332,6 +362,13 @@
         <div class="sidebar-header">
           <h2>Members</h2>
         </div>
+        <a class="smart-ai-card" href="sbryms-smart-ai.html" aria-label="Chat with SBRYMS Smart AI">
+          <span class="smart-ai-avatar" aria-hidden="true">✦</span>
+          <span class="smart-ai-copy">
+            <strong>SBRYMS Smart AI</strong>
+            <span>Ask anything · AI assistant</span>
+          </span>
+        </a>
         <div id="memberList" class="member-list"></div>
       </aside>
 

@@ -6,6 +6,7 @@ const registerPushToken = require('./api/register-push-token');
 const sendPush = require('./api/send-push');
 const pushConfig = require('./api/push-config');
 const cloudinarySignature = require('./api/cloudinary-signature');
+const sbrymsSmartAi = require('./api/sbryms-smart-ai');
 require('dotenv').config({ path: '.env.local' });
 require('dotenv').config();
 
@@ -19,6 +20,7 @@ app.all('/api/register-push-token', registerPushToken);
 app.all('/api/send-push', sendPush);
 app.all('/api/push-config', pushConfig);
 app.all('/api/cloudinary-signature', cloudinarySignature);
+app.all('/api/sbryms-smart-ai', sbrymsSmartAi);
 app.get('/assets/login.html', (req, res) => {
   res.redirect(302, '/login.html');
 });

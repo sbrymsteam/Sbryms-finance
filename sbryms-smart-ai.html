@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/app-icon-192.png?v=22">
+  <link rel="manifest" href="/manifest.json">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SBRYMS Smart AI</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07110e;
+      --panel: #101b18;
+      --text: #edf7f3;
+      --muted: #9db1aa;
+      --line: rgba(224, 245, 237, .11);
+      --green: #20c997;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% -10%, rgba(32, 201, 151, .13), transparent 38%), #050b09;
+      color: var(--text);
+      font: 15px/1.45 "Segoe UI", Arial, sans-serif;
+    }
+    .chat-app {
+      display: flex;
+      flex-direction: column;
+      width: min(100%, 760px);
+      height: 100vh;
+      height: 100dvh;
+      min-height: 420px;
+      margin: auto;
+      border-inline: 1px solid rgba(255,255,255,.035);
+      background:
+        radial-gradient(circle at 12% 32%, rgba(32,201,151,.035), transparent 28%),
+        linear-gradient(180deg, #0b1512, #07100d);
+    }
+    .chat-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 0 0 auto;
+      padding: max(10px, env(safe-area-inset-top)) 14px 11px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(10, 20, 17, .96);
+    }
+    .back-btn {
+      width: 40px;
+      height: 40px;
+      flex: 0 0 40px;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--text);
+      font-size: 25px;
+      cursor: pointer;
+    }
+    .ai-avatar {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      flex: 0 0 42px;
+      border: 1px solid rgba(111,255,224,.38);
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #b4ffe9, #25c9aa 48%, #087c93);
+      color: #042723;
+      font-size: 24px;
+      font-weight: 900;
+      box-shadow: 0 0 20px rgba(37, 201, 170, .22);
+    }
+    .header-copy { min-width: 0; flex: 1; }
+    .header-copy h1 { margin: 0; font-size: 16px; }
+    .header-copy span { display: block; margin-top: 2px; color: #8de5cc; font-size: 11px; }
+    .header-menu {
+      width: 38px;
+      height: 38px;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: #d3e2dc;
+      font-size: 22px;
+      cursor: pointer;
+    }
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 16px 20px;
+      overscroll-behavior: contain;
+      scrollbar-color: rgba(188,214,204,.25) transparent;
+    }
+    .notice {
+      max-width: 600px;
+      margin: 0 auto 18px;
+      padding: 10px 12px;
+      border: 1px solid rgba(249, 198, 102, .17);
+      border-radius: 12px;
+      background: rgba(109, 76, 24, .12);
+      color: #d8c99e;
+      font-size: 11px;
+      text-align: center;
+    }
+    .welcome { max-width: 520px; margin: 8vh auto 20px; text-align: center; }
+    .welcome .ai-avatar { width: 66px; height: 66px; margin: 0 auto 14px; font-size: 35px; }
+    .welcome h2 { margin: 0; font-size: 23px; }
+    .welcome p { margin: 7px 0 18px; color: var(--muted); font-size: 13px; }
+    .suggestions { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px; }
+    .suggestion {
+      min-height: 56px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(27, 44, 38, .72);
+      color: #dcebe5;
+      text-align: left;
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .suggestion:hover { border-color: rgba(32,201,151,.45); background: rgba(32,201,151,.09); }
+    .message-row { display: flex; margin: 10px 0; }
+    .message-row.user { justify-content: flex-end; }
+    .bubble {
+      max-width: min(82%, 580px);
+      padding: 10px 13px;
+      border: 1px solid var(--line);
+      border-radius: 17px 17px 17px 5px;
+      background: rgba(28, 43, 38, .94);
+      color: #e6f1ec;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-size: 14px;
+    }
+    .user .bubble {
+      border-color: rgba(32,201,151,.18);
+      border-radius: 17px 17px 5px 17px;
+      background: linear-gradient(145deg, #075e4e, #0b493e);
+    }
+    .typing .bubble { color: var(--muted); font-style: italic; }
+    .composer-wrap {
+      flex: 0 0 auto;
+      padding: 10px 12px max(12px, env(safe-area-inset-bottom));
+      border-top: 1px solid var(--line);
+      background: rgba(9, 17, 14, .97);
+    }
+    .composer {
+      display: flex;
+      align-items: flex-end;
+      gap: 9px;
+      max-width: 680px;
+      margin: auto;
+      padding: 7px 8px 7px 14px;
+      border: 1px solid rgba(220,242,233,.13);
+      border-radius: 24px;
+      background: #17231f;
+      box-shadow: 0 5px 20px rgba(0,0,0,.2);
+    }
+    #prompt {
+      flex: 1;
+      min-width: 0;
+      max-height: 120px;
+      resize: none;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      line-height: 1.4;
+      padding: 7px 0;
+    }
+    #prompt::placeholder { color: #91a29b; }
+    .send-btn {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      flex: 0 0 40px;
+      border: 0;
+      border-radius: 50%;
+      background: var(--green);
+      color: #06251d;
+      font-size: 19px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .send-btn:disabled { opacity: .48; cursor: wait; }
+    .footer-note { margin: 7px 0 0; color: #77877f; font-size: 10px; text-align: center; }
+    @media (max-width: 480px) {
+      .messages { padding-inline: 12px; }
+      .welcome { margin-top: 7vh; }
+      .suggestions { grid-template-columns: 1fr; }
+      .suggestion { min-height: 48px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="chat-app">
+    <header class="chat-header">
+      <button class="back-btn" type="button" id="backButton" aria-label="Back to Team Meet">‹</button>
+      <div class="ai-avatar" aria-hidden="true">✦</div>
+      <div class="header-copy">
+        <h1>SBRYMS Smart AI</h1>
+        <span>Gemini · Free-tier limits apply</span>
+      </div>
+      <button class="header-menu" type="button" id="clearChat" aria-label="Clear chat">⋮</button>
+    </header>
+    <section class="messages" id="messages" aria-live="polite">
+      <div class="notice">AI responses can be inaccurate. Avoid sharing passwords, OTPs, payment PINs, or sensitive financial details. Google Gemini free-tier limits and data-use terms apply.</div>
+      <div class="welcome" id="welcome">
+        <div class="ai-avatar" aria-hidden="true">✦</div>
+        <h2>Hi, I’m SBRYMS Smart AI</h2>
+        <p>Ask a question, get help writing, or explore an idea.</p>
+        <div class="suggestions">
+          <button class="suggestion" type="button">Summarize a topic in simple words</button>
+          <button class="suggestion" type="button">Help me write a polite message</button>
+          <button class="suggestion" type="button">Translate this into Bengali</button>
+          <button class="suggestion" type="button">Give me ideas for a team project</button>
+        </div>
+      </div>
+    </section>
+    <div class="composer-wrap">
+      <form class="composer" id="composer">
+        <textarea id="prompt" rows="1" maxlength="3000" placeholder="Message SBRYMS Smart AI" aria-label="Message SBRYMS Smart AI"></textarea>
+        <button class="send-btn" id="sendButton" type="submit" aria-label="Send message">↑</button>
+      </form>
+      <p class="footer-note">AI can make mistakes. Check important information.</p>
+    </div>
+  </main>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyDKxpKDeoor1IQpFziQsZC5IjenkYjEtK8",
+      authDomain: "sbryms-finance.firebaseapp.com",
+      projectId: "sbryms-finance",
+      storageBucket: "sbryms-finance.firebasestorage.app",
+      messagingSenderId: "1087018056369",
+      appId: "1:1087018056369:web:81bc39017385a649500090"
+    };
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+
+    const messagesEl = document.getElementById('messages');
+    const welcomeEl = document.getElementById('welcome');
+    const promptEl = document.getElementById('prompt');
+    const sendButton = document.getElementById('sendButton');
+    const auth = firebase.auth();
+    let accountKey = '';
+    let history = [];
+    let sending = false;
+
+    function storageKey() { return `sbryms_smart_ai_${accountKey}`; }
+    function saveHistory() {
+      localStorage.setItem(storageKey(), JSON.stringify(history.slice(-50)));
+    }
+    function renderHistory() {
+      messagesEl.querySelectorAll('.message-row').forEach(row => row.remove());
+      welcomeEl.hidden = history.length > 0;
+      history.forEach(message => appendMessage(message.role, message.text, false));
+      scrollToLatest();
+    }
+    function appendMessage(role, text, persist = true) {
+      const row = document.createElement('div');
+      row.className = `message-row ${role === 'user' ? 'user' : 'assistant'}`;
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      bubble.textContent = text;
+      row.appendChild(bubble);
+      messagesEl.appendChild(row);
+      if (persist) {
+        history.push({ role, text, createdAt: Date.now() });
+        history = history.slice(-50);
+        saveHistory();
+      }
+      scrollToLatest();
+      return row;
+    }
+    function scrollToLatest() { messagesEl.scrollTop = messagesEl.scrollHeight; }
+    function setBusy(busy) {
+      sending = busy;
+      sendButton.disabled = busy;
+      promptEl.disabled = busy;
+      sendButton.textContent = busy ? '…' : '↑';
+    }
+    async function sendMessage(rawText) {
+      const text = String(rawText || '').trim();
+      if (!text || sending) return;
+      welcomeEl.hidden = true;
+      appendMessage('user', text);
+      promptEl.value = '';
+      promptEl.style.height = 'auto';
+      setBusy(true);
+      const typing = document.createElement('div');
+      typing.className = 'message-row typing';
+      typing.innerHTML = '<div class="bubble">SBRYMS Smart AI is thinking…</div>';
+      messagesEl.appendChild(typing);
+      scrollToLatest();
+      try {
+        const user = auth.currentUser;
+        if (!user) throw new Error('আপনাকে আবার sign in করতে হবে।');
+        const token = await user.getIdToken();
+        const conversation = history.slice(-12).map(item => ({ role: item.role, text: item.text }));
+        const response = await fetch('/api/sbryms-smart-ai', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ messages: conversation })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'AI response is unavailable.');
+        appendMessage('assistant', result.reply);
+      } catch (error) {
+        appendMessage('assistant', error.message || 'Could not reach Smart AI. Please try again.');
+      } finally {
+        typing.remove();
+        setBusy(false);
+        promptEl.focus();
+      }
+    }
+
+    auth.onAuthStateChanged(user => {
+      if (!user) {
+        window.location.replace('login.html');
+        return;
+      }
+      accountKey = String(user.uid || user.email || '').toLowerCase();
+      try {
+        const saved = JSON.parse(localStorage.getItem(storageKey()) || '[]');
+        history = Array.isArray(saved)
+          ? saved.filter(item => item && ['user', 'assistant'].includes(item.role) && typeof item.text === 'string').slice(-50)
+          : [];
+      } catch (error) {
+        console.warn('Could not restore the Smart AI chat:', error);
+        history = [];
+      }
+      renderHistory();
+    });
+
+    document.getElementById('composer').addEventListener('submit', event => {
+      event.preventDefault();
+      sendMessage(promptEl.value);
+    });
+    promptEl.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        document.getElementById('composer').requestSubmit();
+      }
+    });
+    promptEl.addEventListener('input', () => {
+      promptEl.style.height = 'auto';
+      promptEl.style.height = `${Math.min(promptEl.scrollHeight, 120)}px`;
+    });
+    document.querySelectorAll('.suggestion').forEach(button => {
+      button.addEventListener('click', () => sendMessage(button.textContent));
+    });
+    document.getElementById('backButton').addEventListener('click', () => {
+      window.location.href = 'team-meet.html';
+    });
+    document.getElementById('clearChat').addEventListener('click', () => {
+      if (!accountKey || !history.length) return;
+      if (!window.confirm('Clear your SBRYMS Smart AI chat on this device?')) return;
+      history = [];
+      localStorage.removeItem(storageKey());
+      renderHistory();
+    });
+  </script>
+</body>
+</html>
