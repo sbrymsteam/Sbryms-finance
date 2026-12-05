@@ -58,17 +58,12 @@
       cursor: pointer;
     }
     .ai-avatar {
-      display: grid;
-      place-items: center;
       width: 42px;
       height: 42px;
       flex: 0 0 42px;
       border: 1px solid rgba(111,255,224,.38);
       border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, #b4ffe9, #25c9aa 48%, #087c93);
-      color: #042723;
-      font-size: 24px;
-      font-weight: 900;
+      object-fit: cover;
       box-shadow: 0 0 20px rgba(37, 201, 170, .22);
     }
     .header-copy { min-width: 0; flex: 1; }
@@ -103,7 +98,7 @@
       text-align: center;
     }
     .welcome { max-width: 520px; margin: 8vh auto 20px; text-align: center; }
-    .welcome .ai-avatar { width: 66px; height: 66px; margin: 0 auto 14px; font-size: 35px; }
+    .welcome .ai-avatar { width: 78px; height: 78px; margin: 0 auto 14px; }
     .welcome h2 { margin: 0; font-size: 23px; }
     .welcome p { margin: 7px 0 18px; color: var(--muted); font-size: 13px; }
     .suggestions { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px; }
@@ -255,7 +250,7 @@
   <main class="chat-app">
     <header class="chat-header">
       <button class="back-btn" type="button" id="backButton" aria-label="Back to Team Meet">‹</button>
-      <div class="ai-avatar" aria-hidden="true">✦</div>
+      <img class="ai-avatar" src="/assets/smart-ai-logo.png" alt="">
       <div class="header-copy">
         <h1>SBRYMS Smart AI</h1>
         <span>Gemini · Free-tier limits apply</span>
@@ -265,7 +260,7 @@
     <section class="messages" id="messages" aria-live="polite">
       <div class="notice">AI responses can be inaccurate. Avoid sharing passwords, OTPs, payment PINs, or sensitive financial details. Google Gemini free-tier limits and data-use terms apply.</div>
       <div class="welcome" id="welcome">
-        <div class="ai-avatar" aria-hidden="true">✦</div>
+        <img class="ai-avatar" src="/assets/smart-ai-logo.png" alt="">
         <h2>Hi, I’m SBRYMS Smart AI</h2>
         <p>Ask a question, attach a photo for analysis, or paste a public link to summarize it.</p>
         <div class="suggestions">

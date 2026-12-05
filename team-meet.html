@@ -294,16 +294,12 @@
     }
     .smart-ai-card:hover { transform: translateY(-1px); border-color: rgba(71, 214, 180, .6); }
     .smart-ai-avatar {
-      display: grid;
-      place-items: center;
       width: 48px;
       height: 48px;
       flex: 0 0 48px;
+      border: 1px solid rgba(111,255,224,.38);
       border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, #a5ffe9, #25c9aa 48%, #087c93);
-      color: #042723;
-      font-size: 24px;
-      font-weight: 900;
+      object-fit: cover;
       box-shadow: 0 0 22px rgba(37, 201, 170, .22);
     }
     .smart-ai-copy { min-width: 0; }
@@ -363,7 +359,7 @@
           <h2>Members</h2>
         </div>
         <a class="smart-ai-card" href="sbryms-smart-ai.html" aria-label="Chat with SBRYMS Smart AI">
-          <span class="smart-ai-avatar" aria-hidden="true">✦</span>
+          <img class="smart-ai-avatar" src="/assets/smart-ai-logo.png" alt="">
           <span class="smart-ai-copy">
             <strong>SBRYMS Smart AI</strong>
             <span>Ask anything · AI assistant</span>
