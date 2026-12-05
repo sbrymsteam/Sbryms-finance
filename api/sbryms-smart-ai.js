@@ -60,10 +60,10 @@ module.exports = async function sbrymsSmartAi(req, res) {
       return;
     }
 
-    const contents = input.map(message => {
+    const contents = input.slice(-6).map(message => {
       const role = message && message.role === 'assistant' ? 'model' : 'user';
       const text = typeof (message && message.text) === 'string'
-        ? message.text.trim().slice(0, 3000)
+        ? message.text.trim().slice(0, 1500)
         : '';
       return { role, parts: [{ text }] };
     }).filter(message => message.parts[0].text);
@@ -73,14 +73,14 @@ module.exports = async function sbrymsSmartAi(req, res) {
       return;
     }
 
-    const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+    const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
     if (!/^[a-zA-Z0-9._-]+$/.test(model)) {
       res.status(500).json({ error: 'The configured Gemini model name is invalid.' });
       return;
     }
 
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 25_000);
+    const timeout = setTimeout(() => controller.abort(), 45_000);
     let response;
     try {
       response = await fetch(
@@ -95,7 +95,7 @@ module.exports = async function sbrymsSmartAi(req, res) {
               }]
             },
             contents,
-            generationConfig: { temperature: 0.65, maxOutputTokens: 900 }
+            generationConfig: { temperature: 0.65, maxOutputTokens: 512 }
           }),
           signal: controller.signal
         }
@@ -121,7 +121,7 @@ module.exports = async function sbrymsSmartAi(req, res) {
         return;
       }
       if (response.status === 404) {
-        res.status(502).json({ error: 'The configured Gemini model is unavailable. Set GEMINI_MODEL to an active model such as gemini-3.8-flash.' });
+        res.status(502).json({ error: 'The configured Gemini model is unavailable. Set GEMINI_MODEL to an active model such as gemini-3.5-flash-lite.' });
         return;
       }
       res.status(502).json({ error: 'Gemini could not answer right now. Please try again later.' });
