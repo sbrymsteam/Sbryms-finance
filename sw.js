@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sbryms-finance-v76';
+const CACHE_NAME = 'sbryms-finance-v77';
 const CALL_STATE_CACHE = 'sbryms-call-state-v1';
 const urlsToCache = [
   '/',
@@ -8,6 +8,7 @@ const urlsToCache = [
   '/dashboard.html',
   '/personal-dashboard.html',
   '/team-meet.html',
+  '/sbryms-smart-ai.html',
   '/team-meet-chat.html',
   '/team-meet-call.html',
   '/settings.html',

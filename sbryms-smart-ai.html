@@ -157,6 +157,62 @@
       background: #17231f;
       box-shadow: 0 5px 20px rgba(0,0,0,.2);
     }
+    .attach-btn {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      flex: 0 0 38px;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: #b7d1c6;
+      font-size: 23px;
+      cursor: pointer;
+    }
+    .attach-btn:disabled { opacity: .48; cursor: wait; }
+    .attachment-preview {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      max-width: 680px;
+      margin: 0 auto 8px;
+      padding: 7px 10px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #17231f;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .attachment-preview[hidden] { display: none; }
+    .attachment-preview img, .bubble-photo {
+      width: 48px;
+      height: 48px;
+      flex: 0 0 auto;
+      border-radius: 8px;
+      object-fit: cover;
+    }
+    .attachment-preview span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .remove-attachment {
+      width: 32px;
+      height: 32px;
+      border: 0;
+      border-radius: 50%;
+      background: rgba(255,255,255,.07);
+      color: var(--text);
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .bubble-photo {
+      display: block;
+      width: min(220px, 100%);
+      height: auto;
+      max-height: 220px;
+      margin: 0 0 8px;
+      object-fit: contain;
+      background: rgba(0,0,0,.15);
+    }
+    .photo-history-note { color: #b7d1c6; font-size: 12px; }
     #prompt {
       flex: 1;
       min-width: 0;
@@ -211,7 +267,7 @@
       <div class="welcome" id="welcome">
         <div class="ai-avatar" aria-hidden="true">✦</div>
         <h2>Hi, I’m SBRYMS Smart AI</h2>
-        <p>Ask a question, get help writing, or explore an idea.</p>
+        <p>Ask a question, attach a photo for analysis, or paste a public link to summarize it.</p>
         <div class="suggestions">
           <button class="suggestion" type="button">Summarize a topic in simple words</button>
           <button class="suggestion" type="button">Help me write a polite message</button>
@@ -221,11 +277,18 @@
       </div>
     </section>
     <div class="composer-wrap">
+      <div class="attachment-preview" id="attachmentPreview" hidden>
+        <img id="attachmentThumbnail" alt="Selected photo preview">
+        <span id="attachmentName"></span>
+        <button class="remove-attachment" id="removeAttachment" type="button" aria-label="Remove photo">×</button>
+      </div>
       <form class="composer" id="composer">
-        <textarea id="prompt" rows="1" maxlength="3000" placeholder="Message SBRYMS Smart AI" aria-label="Message SBRYMS Smart AI"></textarea>
+        <input id="photoInput" type="file" accept="image/*" hidden>
+        <button class="attach-btn" id="attachPhoto" type="button" aria-label="Attach a photo">＋</button>
+        <textarea id="prompt" rows="1" maxlength="3000" placeholder="Message or paste a public link" aria-label="Message SBRYMS Smart AI"></textarea>
         <button class="send-btn" id="sendButton" type="submit" aria-label="Send message">↑</button>
       </form>
-      <p class="footer-note">AI can make mistakes. Check important information.</p>
+      <p class="footer-note">AI can make mistakes. Photos are sent to Google for analysis and are not saved in chat history.</p>
     </div>
   </main>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -245,10 +308,15 @@
     const welcomeEl = document.getElementById('welcome');
     const promptEl = document.getElementById('prompt');
     const sendButton = document.getElementById('sendButton');
+    const photoInput = document.getElementById('photoInput');
+    const attachmentPreview = document.getElementById('attachmentPreview');
+    const attachmentThumbnail = document.getElementById('attachmentThumbnail');
+    const attachmentName = document.getElementById('attachmentName');
     const auth = firebase.auth();
     let accountKey = '';
     let history = [];
     let sending = false;
+    let pendingImage = null;
 
     function storageKey() { return `sbryms_smart_ai_${accountKey}`; }
     function saveHistory() {
@@ -257,19 +325,35 @@
     function renderHistory() {
       messagesEl.querySelectorAll('.message-row').forEach(row => row.remove());
       welcomeEl.hidden = history.length > 0;
-      history.forEach(message => appendMessage(message.role, message.text, false));
+      history.forEach(message => appendMessage(message.role, message.text, false, '', Boolean(message.hasImage)));
       scrollToLatest();
     }
-    function appendMessage(role, text, persist = true) {
+    function appendMessage(role, text, persist = true, imageData = '', hasImage = false) {
       const row = document.createElement('div');
       row.className = `message-row ${role === 'user' ? 'user' : 'assistant'}`;
       const bubble = document.createElement('div');
       bubble.className = 'bubble';
-      bubble.textContent = text;
+      if (imageData) {
+        const image = document.createElement('img');
+        image.className = 'bubble-photo';
+        image.src = imageData;
+        image.alt = 'Photo sent for analysis';
+        bubble.appendChild(image);
+      } else if (hasImage) {
+        const note = document.createElement('div');
+        note.className = 'photo-history-note';
+        note.textContent = 'Photo attached (not stored on this device)';
+        bubble.appendChild(note);
+      }
+      if (text) {
+        const messageText = document.createElement('div');
+        messageText.textContent = text;
+        bubble.appendChild(messageText);
+      }
       row.appendChild(bubble);
       messagesEl.appendChild(row);
       if (persist) {
-        history.push({ role, text, createdAt: Date.now() });
+        history.push({ role, text, createdAt: Date.now(), ...(imageData ? { hasImage: true } : {}) });
         history = history.slice(-50);
         saveHistory();
       }
@@ -281,13 +365,54 @@
       sending = busy;
       sendButton.disabled = busy;
       promptEl.disabled = busy;
+      document.getElementById('attachPhoto').disabled = busy;
       sendButton.textContent = busy ? '…' : '↑';
     }
+    function setPendingImage(image) {
+      pendingImage = image;
+      attachmentPreview.hidden = !image;
+      if (image) {
+        attachmentThumbnail.src = image.preview;
+        attachmentName.textContent = image.name;
+      } else {
+        attachmentThumbnail.removeAttribute('src');
+        attachmentName.textContent = '';
+        photoInput.value = '';
+      }
+    }
+    async function prepareImage(file) {
+      if (!file || !file.type.startsWith('image/')) throw new Error('Choose an image file to attach.');
+      if (file.size > 15 * 1024 * 1024) throw new Error('Photo must be smaller than 15 MB.');
+      const bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext('2d');
+      if (!context) {
+        bitmap.close();
+        throw new Error('This browser could not prepare the photo.');
+      }
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.78));
+      if (!blob) throw new Error('This photo could not be prepared. Try another image.');
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      let binary = '';
+      for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+      }
+      const data = btoa(binary);
+      if (data.length > 1_400_000) throw new Error('Photo could not be reduced enough. Try a smaller image.');
+      return { mimeType: 'image/jpeg', data, preview: `data:image/jpeg;base64,${data}`, name: file.name || 'Photo' };
+    }
     async function sendMessage(rawText) {
-      const text = String(rawText || '').trim();
-      if (!text || sending) return;
+      const attachment = pendingImage;
+      const text = String(rawText || '').trim() || (attachment ? 'Please analyze this photo.' : '');
+      if ((!text && !attachment) || sending) return;
       welcomeEl.hidden = true;
-      appendMessage('user', text);
+      appendMessage('user', text, true, attachment ? attachment.preview : '');
+      setPendingImage(null);
       promptEl.value = '';
       promptEl.style.height = 'auto';
       setBusy(true);
@@ -301,13 +426,15 @@
         if (!user) throw new Error('আপনাকে আবার sign in করতে হবে।');
         const token = await user.getIdToken();
         const conversation = history.slice(-12).map(item => ({ role: item.role, text: item.text }));
+        const requestBody = { messages: conversation };
+        if (attachment) requestBody.image = { mimeType: attachment.mimeType, data: attachment.data };
         const response = await fetch('/api/sbryms-smart-ai', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${token}`
           },
-          body: JSON.stringify({ messages: conversation })
+          body: JSON.stringify(requestBody)
         });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || 'AI response is unavailable.');
@@ -330,7 +457,8 @@
       try {
         const saved = JSON.parse(localStorage.getItem(storageKey()) || '[]');
         history = Array.isArray(saved)
-          ? saved.filter(item => item && ['user', 'assistant'].includes(item.role) && typeof item.text === 'string').slice(-50)
+          ? saved.filter(item => item && ['user', 'assistant'].includes(item.role) && typeof item.text === 'string')
+            .map(item => ({ ...item, hasImage: item.hasImage === true })).slice(-50)
           : [];
       } catch (error) {
         console.warn('Could not restore the Smart AI chat:', error);
@@ -343,6 +471,20 @@
       event.preventDefault();
       sendMessage(promptEl.value);
     });
+    document.getElementById('attachPhoto').addEventListener('click', () => photoInput.click());
+    photoInput.addEventListener('change', async () => {
+      const file = photoInput.files && photoInput.files[0];
+      if (!file) return;
+      try {
+        document.getElementById('attachmentName').textContent = 'Preparing photo…';
+        const image = await prepareImage(file);
+        setPendingImage(image);
+      } catch (error) {
+        setPendingImage(null);
+        appendMessage('assistant', error.message || 'This photo could not be prepared.');
+      }
+    });
+    document.getElementById('removeAttachment').addEventListener('click', () => setPendingImage(null));
     promptEl.addEventListener('keydown', event => {
       if (event.key === 'Enter' && !event.shiftKey) {
         event.preventDefault();

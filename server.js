@@ -14,7 +14,7 @@ const app = express();
 const port = Number(process.env.PORT || 5000);
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '2mb' }));
 app.post('/api/resolve-login', resolveLogin);
 app.all('/api/register-push-token', registerPushToken);
 app.all('/api/send-push', sendPush);
