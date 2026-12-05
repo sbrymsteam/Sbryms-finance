@@ -73,7 +73,7 @@ module.exports = async function sbrymsSmartAi(req, res) {
       return;
     }
 
-    const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+    const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
     if (!/^[a-zA-Z0-9._-]+$/.test(model)) {
       res.status(500).json({ error: 'The configured Gemini model name is invalid.' });
       return;
@@ -89,7 +89,7 @@ module.exports = async function sbrymsSmartAi(req, res) {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            system_instruction: {
+            systemInstruction: {
               parts: [{
                 text: 'You are SBRYMS Smart AI, a helpful assistant inside the SBRYMS Team Meet app. Reply naturally in the language used by the user, including Bengali when appropriate. Be clear, respectful, and concise. Never claim to be a human or to have checked a real payment, account, or live data unless that information is explicitly provided in this conversation. Do not request passwords, OTPs, payment PINs, or secret credentials.'
               }]
@@ -110,6 +110,18 @@ module.exports = async function sbrymsSmartAi(req, res) {
       console.error('Gemini request failed:', response.status, upstreamMessage || 'Unknown provider error');
       if (response.status === 429) {
         res.status(429).json({ error: 'Gemini free-tier quota is temporarily unavailable. Please try later.' });
+        return;
+      }
+      if (response.status === 400) {
+        res.status(502).json({ error: 'Gemini rejected the request. Check the configured model and API request settings.' });
+        return;
+      }
+      if (response.status === 403) {
+        res.status(502).json({ error: 'Gemini API access is blocked for this key or Google Cloud project. Check Gemini API access in Google AI Studio.' });
+        return;
+      }
+      if (response.status === 404) {
+        res.status(502).json({ error: 'The configured Gemini model is unavailable. Set GEMINI_MODEL to an active model such as gemini-3.8-flash.' });
         return;
       }
       res.status(502).json({ error: 'Gemini could not answer right now. Please try again later.' });
