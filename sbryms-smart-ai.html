@@ -308,6 +308,12 @@
     const attachmentThumbnail = document.getElementById('attachmentThumbnail');
     const attachmentName = document.getElementById('attachmentName');
     const auth = firebase.auth();
+    const isNativeApp = Boolean(
+      window.Capacitor
+      && typeof window.Capacitor.isNativePlatform === 'function'
+      && window.Capacitor.isNativePlatform()
+    );
+    const smartAiApiBase = isNativeApp ? 'https://sbryms.vercel.app' : window.location.origin;
     let accountKey = '';
     let history = [];
     let sending = false;
@@ -423,7 +429,7 @@
         const conversation = history.slice(-12).map(item => ({ role: item.role, text: item.text }));
         const requestBody = { messages: conversation };
         if (attachment) requestBody.image = { mimeType: attachment.mimeType, data: attachment.data };
-        const response = await fetch('/api/sbryms-smart-ai', {
+        const response = await fetch(`${smartAiApiBase}/api/sbryms-smart-ai`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
