@@ -57,6 +57,51 @@
         .nav-item.active { color:#fff; }
         .nav-icon { width:38px;height:28px;margin:auto;display:grid;place-items:center;border-radius:8px;background:#16243b;font-size:16px; }
         @media (max-width:380px){ .podium{gap:5px;padding-inline:7px}.avatar-ring{width:72px;height:72px}.podium-member.second .avatar-ring,.podium-member.third .avatar-ring{width:66px;height:66px}.podium-member{width:32%}.category-tabs{gap:3px;padding-inline:6px}.rule-grid{grid-template-columns:1fr} }
+        .rank-feature {
+            display: none;
+            padding: 22px 24px 12px;
+            text-align: center;
+        }
+        .rank-feature-label {
+            color: #b6a1e8;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .2em;
+        }
+        .rank-feature h2 {
+            margin: 8px 0 5px;
+            background: linear-gradient(100deg, #fff 5%, #e8bbff 48%, #ff77cc 95%);
+            background-clip: text;
+            color: transparent;
+            font-size: clamp(26px, 4vw, 42px);
+            font-weight: 900;
+            letter-spacing: -.04em;
+            line-height: 1.05;
+            text-shadow: 0 0 28px rgba(205, 91, 255, .18);
+        }
+        .rank-feature p {
+            margin: 0;
+            color: #a9a2bb;
+            font-size: 12px;
+        }
+        .rank-feature-stats {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 16px;
+        }
+        .rank-feature-stat {
+            min-width: 116px;
+            padding: 8px 14px;
+            border: 1px solid rgba(173, 132, 255, .16);
+            border-radius: 11px;
+            background: rgba(26, 19, 43, .66);
+        }
+        .rank-feature-stat strong,
+        .rank-feature-stat span { display: block; }
+        .rank-feature-stat strong { color: #f1e8ff; font-size: 14px; }
+        .rank-feature-stat span { margin-top: 2px; color: #8e87a1; font-size: 9px; text-transform: uppercase; letter-spacing: .1em; }
+        .leaderboard-table-head { display: none; }
     </style>
 <style>
 /* Global dark/translucent theme overrides applied by Copilot */
@@ -106,6 +151,16 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
       </div>
     </header>
 
+    <section class="rank-feature" aria-labelledby="rankFeatureTitle">
+      <span class="rank-feature-label">SBRYMS COMMUNITY RANKINGS</span>
+      <h2 id="rankFeatureTitle">RISE TO THE TOP</h2>
+      <p>Every contribution moves you forward. Keep climbing.</p>
+      <div class="rank-feature-stats">
+        <div class="rank-feature-stat"><strong id="rankMemberCount">0</strong><span>Members</span></div>
+        <div class="rank-feature-stat"><strong id="rankTopScore">0 NP</strong><span>Top score</span></div>
+      </div>
+    </section>
+
     <section class="podium" id="podium"></section>
 
     <nav class="category-tabs" aria-label="Leaderboard category">
@@ -124,7 +179,12 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
       </div>
     </section>
 
-    <section class="leaderboard" id="leaderboard"></section>
+    <div class="leaderboard-table">
+      <div class="leaderboard-table-head" aria-hidden="true">
+        <span>RANK</span><span></span><span>MEMBER</span><span>SCORE</span>
+      </div>
+      <section class="leaderboard" id="leaderboard"></section>
+    </div>
 
   </main>
 
@@ -252,16 +312,19 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
             const sorted = [...rankData].sort((a, b) => Number(b.points) - Number(a.points));
             const podium = document.getElementById('podium');
             const leaderboard = document.getElementById('leaderboard');
+            const topScore = sorted.length ? Number(sorted[0].points) || 0 : 0;
+            document.getElementById('rankMemberCount').textContent = String(sorted.length);
+            document.getElementById('rankTopScore').textContent = `${topScore.toLocaleString('en-US')} NP`;
 
             if (category === 'rules') {
                 podium.style.display = 'none';
-                leaderboard.style.display = 'none';
+                document.querySelector('.leaderboard-table').style.display = 'none';
                 document.getElementById('rulesCard').classList.add('open');
                 return;
             }
 
             podium.style.display = 'flex';
-            leaderboard.style.display = 'block';
+            document.querySelector('.leaderboard-table').style.display = 'block';
             document.getElementById('rulesCard').classList.remove('open');
 
             const visible = category === 'legend' ? sorted.filter(item => item.rank === 'Legend')
@@ -279,12 +342,17 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
                 </div>`;
             }).join('');
 
+            const isWebLeaderboard = document.documentElement.classList.contains('web-category-menu-enabled');
             leaderboard.innerHTML = visible.map((item, index) => `
-                <div class="member-row ${item.isMe ? 'is-me' : ''}">
+                <div class="member-row ${item.isMe ? 'is-me' : ''} rank-${index + 1}">
                     <span class="member-place">${index + 1}</span>
                     ${renderAvatar(item, 'member-photo')}
-                    <span class="member-name">${escapeHtml(item.name)}</span>
-                    <span class="member-score">${escapeHtml(item.points)} NP<small>${escapeHtml(item.rank)}</small></span>
+                    ${isWebLeaderboard
+                        ? `<span class="member-info"><span class="member-name">${escapeHtml(item.name)}</span><span class="member-rank">${escapeHtml(item.rank)}</span></span>`
+                        : `<span class="member-name">${escapeHtml(item.name)}</span>`}
+                    <span class="member-score">${isWebLeaderboard
+                        ? `${Number(item.points || 0).toLocaleString('en-US')} <small>NP</small>`
+                        : `${escapeHtml(item.points)} NP<small>${escapeHtml(item.rank)}</small>`}</span>
                 </div>
             `).join('');
             bindAvatarFallbacks(podium);

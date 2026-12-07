@@ -17,6 +17,12 @@
     loansStyle.href = 'assets/web-loans.css?v=3';
     document.head.appendChild(loansStyle);
   }
+  if (window.location.pathname.toLowerCase().endsWith('/leaderboard.html')) {
+    const leaderboardStyle = document.createElement('link');
+    leaderboardStyle.rel = 'stylesheet';
+    leaderboardStyle.href = 'assets/web-leaderboard.css?v=2';
+    document.head.appendChild(leaderboardStyle);
+  }
   document.documentElement.classList.add('web-category-menu-enabled');
 
   const items = [

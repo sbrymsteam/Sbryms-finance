@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sbryms-finance-v83';
+const CACHE_NAME = 'sbryms-finance-v85';
 const CALL_STATE_CACHE = 'sbryms-call-state-v1';
 const urlsToCache = [
   '/',
@@ -39,6 +39,7 @@ const urlsToCache = [
   '/assets/web-category-menu.css',
   '/assets/web-category-menu.js',
   '/assets/web-loans.css',
+  '/assets/web-leaderboard.css',
   '/assets/app-notification.m4a'
 ];
 
