@@ -1,0 +1,566 @@
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) {
+  color-scheme: dark;
+  background: #070a12 !important;
+  color: #eef2fb !important;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .app-shell {
+  width: 100%;
+  max-width: 520px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 18px 22px 40px;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .page-header {
+  height: 58px;
+  padding: 0 2px 12px;
+  border: 0 !important;
+  background: transparent !important;
+  color: #eef2fb !important;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .header-left {
+  gap: 12px;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .back-button,
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .header-add {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 1px solid rgba(151, 169, 205, .18) !important;
+  border-radius: 13px !important;
+  background: linear-gradient(145deg, #202735, #111722) !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .22);
+  color: #eef2fb !important;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .back-button {
+  font-size: 24px;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .header-add {
+  font-size: 24px;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .page-title {
+  color: #f3f6fc !important;
+  font-size: 21px;
+  font-weight: 750;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .loan-list-view,
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .detail-view {
+  overflow: hidden;
+  border: 1px solid rgba(151, 169, 205, .1);
+  border-radius: 18px;
+  background: rgba(12, 16, 27, .84) !important;
+  box-shadow: 0 16px 44px rgba(0, 0, 0, .2);
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .loan-tabs {
+  height: auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px;
+  border-bottom: 1px solid rgba(151, 169, 205, .1);
+  background: transparent !important;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .loan-tab,
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .apply-loan-button {
+  min-height: 42px;
+  height: auto;
+  padding: 8px 10px;
+  border: 1px solid rgba(151, 169, 205, .18) !important;
+  border-radius: 11px !important;
+  background: linear-gradient(145deg, #202530, #151a24) !important;
+  color: #aeb8ca !important;
+  font-size: 13px;
+  line-height: 1.25;
+  transition: border-color .18s ease, background .18s ease, color .18s ease, transform .18s ease;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .loan-tab:hover,
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .apply-loan-button:hover {
+  border-color: rgba(118, 163, 243, .4) !important;
+  color: #fff !important;
+  transform: translateY(-1px);
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .loan-tab.active {
+  border-color: rgba(73, 147, 255, .52) !important;
+  background: linear-gradient(135deg, rgba(38, 101, 190, .32), rgba(25, 45, 80, .62)) !important;
+  color: #f5f8ff !important;
+  box-shadow: inset 0 0 0 1px rgba(93, 159, 255, .08);
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .apply-loan-button {
+  border-color: rgba(84, 204, 165, .36) !important;
+  color: #a8efd5 !important;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .loan-list {
+  display: grid !important;
+  gap: 9px;
+  padding: 10px !important;
+  background: transparent !important;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .loan-card {
+  position: relative;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  grid-template-rows: auto auto !important;
+  align-content: start !important;
+  width: 100% !important;
+  min-height: 104px !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 15px 17px 13px !important;
+  overflow: hidden !important;
+  border: 1px solid rgba(163, 177, 201, .16) !important;
+  border-radius: 14px !important;
+  background:
+    radial-gradient(ellipse at 92% 5%, rgba(84, 110, 155, .12), transparent 44%),
+    linear-gradient(145deg, rgba(29, 34, 44, .98), rgba(17, 21, 29, .98)) !important;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .16) !important;
+  color: #eef2fb !important;
+  text-align: left !important;
+  cursor: pointer;
+  transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .loan-card:hover,
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .loan-card:focus-visible {
+  border-color: rgba(105, 157, 241, .44) !important;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, .24) !important;
+  outline: none;
+  transform: translateY(-1px);
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .loan-card-head {
+  display: contents !important;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .loan-account {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0 !important;
+  overflow-wrap: anywhere;
+  color: #d7deeb !important;
+  font-size: 13px !important;
+  font-weight: 600;
+  line-height: 1.4 !important;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .loan-amount {
+  grid-column: 2;
+  grid-row: 1;
+  flex: none !important;
+  padding-left: 12px;
+  color: #f5f7fc !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  line-height: 1.4 !important;
+  white-space: nowrap !important;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .loan-meta {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  min-height: 42px !important;
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  margin-top: 8px !important;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .loan-submeta {
+  display: grid !important;
+  gap: 4px !important;
+  color: #9da9bc !important;
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .loan-submeta span {
+  display: block !important;
+  white-space: normal !important;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .loan-submeta .loan-state::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 6px 1px 0;
+  border-radius: 50%;
+  background: #49d7a2;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .loan-submeta .status-overdue::before {
+  background: #ffb267;
+  box-shadow: 0 0 9px rgba(255, 178, 103, .32);
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .loan-submeta .status-paid::before {
+  background: #6ea5ff;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .detail-link {
+  flex: none;
+  padding-bottom: 1px;
+  color: #a8c9ff !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .empty-state {
+  padding: 42px 18px;
+  color: #94a0b4;
+  font-size: 14px;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .detail-view {
+  min-height: 0;
+  padding-bottom: 82px;
+  background: rgba(12, 16, 27, .84) !important;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .loan-hero {
+  padding: 22px 22px 20px;
+  border-bottom: 1px solid rgba(151, 169, 205, .1);
+  background: radial-gradient(ellipse at top, rgba(45, 101, 182, .16), transparent 72%) !important;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .hero-label {
+  color: #98a7be;
+  font-size: 13px;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .hero-amount {
+  margin-top: 7px;
+  color: #f2f6ff;
+  font-size: 34px;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .loan-details {
+  padding: 8px 22px;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .detail-row {
+  min-height: 52px;
+  border-bottom-color: rgba(151, 169, 205, .1);
+  color: #9da9bc;
+  font-size: 13px;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .detail-row strong {
+  overflow-wrap: anywhere;
+  color: #e4eaf5;
+  font-weight: 600;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .lender-brand {
+  color: #eff3fb;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .bank-logo {
+  width: 42px;
+  height: 42px;
+  border-color: rgba(116, 161, 231, .28);
+  border-radius: 11px;
+  background: linear-gradient(145deg, #202c41, #131b29) !important;
+  color: #a9cbff;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .progress-wrap {
+  padding: 7px 22px 17px;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .progress-track {
+  background: rgba(151, 169, 205, .15) !important;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .progress-bar {
+  background: linear-gradient(90deg, #3c83ee, #58d1b0) !important;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .progress-caption {
+  color: #98a7be;
+  font-size: 12px;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .progress-caption strong {
+  color: #a8c9ff;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .detail-tabs {
+  border-bottom-color: rgba(151, 169, 205, .12);
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .detail-tab {
+  border-bottom-width: 2px;
+  background: transparent;
+  color: #98a7be;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .detail-tab.active {
+  border-bottom-color: #64a0ff;
+  color: #f1f5fc;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .detail-tab-content {
+  padding: 6px 22px 24px;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .payment-item::before {
+  background: rgba(151, 169, 205, .2);
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .payment-date,
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .payment-copy small {
+  color: #98a7be;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .payment-date strong,
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .payment-copy,
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .payment-copy strong {
+  color: #e6ecf7;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .payment-dot {
+  border-color: #141a25;
+  background: #64a0ff !important;
+  box-shadow: 0 0 0 1px rgba(100, 160, 255, .45);
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .summary-sheet {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  width: min(100%, 520px);
+  margin: 0;
+  transform: translateX(-50%);
+  z-index: 20;
+  padding: 14px 22px 16px;
+  border-top: 1px solid rgba(151, 169, 205, .1);
+  background: rgba(12, 16, 27, .96) !important;
+  backdrop-filter: blur(14px);
+}
+
+@media (min-width: 1120px) {
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .summary-sheet {
+    left: calc(50% + 135px);
+  }
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .repay-button {
+  min-height: 48px;
+  border: 1px solid rgba(91, 150, 239, .5);
+  border-radius: 11px;
+  background: linear-gradient(135deg, #327be2, #235dc0) !important;
+  color: #fff;
+  font-size: 15px;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .modal {
+  z-index: 12500;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(2, 5, 11, .72) !important;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .modal-panel {
+  width: min(100%, 540px);
+  max-height: min(88vh, 760px);
+  padding: 0 22px 86px;
+  border: 1px solid rgba(151, 169, 205, .16);
+  border-radius: 18px;
+  background: #101622 !important;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .44);
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .modal-panel::before {
+  display: none;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .modal-header {
+  min-height: 62px;
+  border-bottom-color: rgba(151, 169, 205, .12);
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .modal-title {
+  color: #eef2fb;
+  font-size: 18px;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .modal-close {
+  background: #202735 !important;
+  color: #d5deed;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .apply-amount-card {
+  border-color: rgba(84, 144, 226, .22);
+  border-radius: 13px;
+  background: linear-gradient(135deg, #182438, #111a28) !important;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .apply-amount-card span,
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .form-grid label {
+  color: #98a7be;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .apply-amount-card strong {
+  color: #a8c9ff;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .form-grid input,
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .form-grid select {
+  border-color: rgba(151, 169, 205, .18);
+  border-radius: 10px;
+  background: #0c111b !important;
+  color: #eef2fb !important;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .form-grid input:focus,
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .form-grid select:focus {
+  border-color: rgba(91, 150, 239, .7);
+  box-shadow: 0 0 0 3px rgba(50, 123, 226, .14) !important;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .modal-actions {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  transform: none;
+  width: 100%;
+  padding: 12px 22px 18px;
+  border-top-color: rgba(151, 169, 205, .12);
+  background: rgba(16, 22, 34, .97) !important;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .modal-actions button {
+  border-color: rgba(151, 169, 205, .2);
+  border-radius: 10px;
+  background: #202735 !important;
+  color: #dce5f4;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .modal-actions .save {
+  border: 0;
+  background: linear-gradient(135deg, #327be2, #235dc0) !important;
+  color: #fff;
+}
+
+@media (max-width: 600px) {
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .app-shell {
+    width: 100%;
+    max-width: none;
+    padding: 66px 13px 28px;
+  }
+
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .page-header {
+    height: 56px;
+    padding: 0 2px 10px;
+  }
+
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .page-title {
+    font-size: 18px;
+  }
+
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .loan-tabs {
+    gap: 6px;
+    padding: 10px 8px;
+  }
+
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .loan-tab,
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .apply-loan-button {
+    min-height: 42px;
+    padding: 7px 5px;
+    font-size: 11px;
+  }
+
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .loan-list {
+    gap: 8px;
+    padding: 8px !important;
+  }
+
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .loan-card {
+    min-height: 100px !important;
+    padding: 13px 12px 11px !important;
+  }
+
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .loan-account {
+    font-size: 12px !important;
+  }
+
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .loan-amount {
+    padding-left: 7px;
+    font-size: 13px !important;
+  }
+
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .loan-submeta {
+    font-size: 11px !important;
+  }
+
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .detail-link {
+    font-size: 11px !important;
+  }
+
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .modal {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .modal-panel {
+    width: 100%;
+    max-height: 92vh;
+    padding: 0 16px 86px;
+    border-radius: 20px 20px 0 0;
+  }
+
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .modal-panel::before {
+    display: block;
+    width: 42px;
+    height: 4px;
+    margin: 10px auto 8px;
+    border-radius: 999px;
+    background: #465166;
+  }
+
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .modal-actions {
+    padding: 11px 16px max(16px, env(safe-area-inset-bottom));
+  }
+
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .summary-sheet {
+    padding: 12px 14px max(14px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 380px) {
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .loan-tabs {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .apply-loan-wrap {
+    display: contents;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .loan-tab,
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .apply-loan-button,
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .loan-card {
+    transition: none;
+  }
+}

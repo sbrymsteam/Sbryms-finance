@@ -127,6 +127,23 @@ html.web-category-menu-enabled {
     transition: background .18s ease, color .18s ease;
   }
 
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .web-category-menu-links > button.web-category-menu-back {
+    width: 100%;
+    appearance: none;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #aab4ca !important;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  html.web-category-menu-enabled .web-category-menu-back {
+    margin-bottom: 5px;
+    border-bottom-color: rgba(151, 169, 205, .1);
+    border-bottom-style: solid;
+  }
+
   html.web-category-menu-enabled .web-category-menu-link:hover,
   html.web-category-menu-enabled .web-category-menu-link:focus-visible {
     border-color: rgba(99, 145, 255, .1);
@@ -315,6 +332,23 @@ html.web-category-menu-enabled {
     font-size: 12px;
     font-weight: 600;
     text-decoration: none;
+  }
+
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .web-category-menu-links > button.web-category-menu-back {
+    width: 100%;
+    appearance: none;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #aab4ca !important;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  html.web-category-menu-enabled .web-category-menu-back {
+    margin-bottom: 5px;
+    border-bottom-color: rgba(151, 169, 205, .1);
+    border-bottom-style: solid;
   }
 
   html.web-category-menu-enabled .web-category-menu-link.is-active {

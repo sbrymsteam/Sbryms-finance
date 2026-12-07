@@ -9,8 +9,14 @@
 
   const style = document.createElement('link');
   style.rel = 'stylesheet';
-  style.href = 'assets/web-category-menu.css?v=2';
+  style.href = 'assets/web-category-menu.css?v=3';
   document.head.appendChild(style);
+  if (window.location.pathname.toLowerCase().endsWith('/loans.html')) {
+    const loansStyle = document.createElement('link');
+    loansStyle.rel = 'stylesheet';
+    loansStyle.href = 'assets/web-loans.css?v=3';
+    document.head.appendChild(loansStyle);
+  }
   document.documentElement.classList.add('web-category-menu-enabled');
 
   const items = [
@@ -58,7 +64,13 @@
       <input type="search" placeholder="Search pages..." aria-label="Search pages">
     </label>
     <p class="web-category-menu-caption">WORKSPACE</p>
-    <nav class="web-category-menu-links" aria-label="Finance categories">${links}</nav>
+    <nav class="web-category-menu-links" aria-label="Finance categories">
+      <button class="web-category-menu-link web-category-menu-back" type="button" aria-label="Back">
+        <span class="web-category-menu-icon" aria-hidden="true">←</span>
+        <span>Back</span>
+      </button>
+      ${links}
+    </nav>
     <a class="web-category-menu-footer" href="FACE APP.html">
       <span class="web-category-menu-status" aria-hidden="true"></span>
       <span>Member workspace</span>
@@ -79,6 +91,27 @@
   scrim.setAttribute('aria-label', 'Close site menu');
 
   document.body.append(sidebar, scrim, toggle);
+
+  const menuBackButton = sidebar.querySelector('.web-category-menu-back');
+  if (currentPage === 'loans.html') {
+    const loanBackButton = document.querySelector('.back-button');
+    if (loanBackButton) {
+      loanBackButton.className = 'web-category-menu-link web-category-menu-back';
+      loanBackButton.innerHTML = '<span class="web-category-menu-icon" aria-hidden="true">←</span><span>Back</span>';
+      loanBackButton.setAttribute('aria-label', 'Back');
+      loanBackButton.addEventListener('click', () => setOpen(false));
+      menuBackButton.replaceWith(loanBackButton);
+    }
+  } else {
+    menuBackButton.addEventListener('click', () => {
+      setOpen(false);
+      const hasSameOriginHistory = window.history.length > 1
+        && document.referrer
+        && new URL(document.referrer).origin === window.location.origin;
+      if (hasSameOriginHistory) window.history.back();
+      else window.location.href = 'FACE APP.html';
+    });
+  }
 
   const setOpen = open => {
     document.documentElement.classList.toggle('web-category-menu-open', open);

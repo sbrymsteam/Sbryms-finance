@@ -259,7 +259,7 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
                     <div class="loan-meta">
                         <div class="loan-submeta">
                             <span>বকেয়া: ${money(loan.remaining || 0)}</span>
-                            <span>স্ট্যাটাস: ${loan.status === 'Paid' ? 'পরিশোধিত হয়েছে' : loan.status === 'Overdue' ? 'বকেয়া' : 'সম্পন্ন হচ্ছে'}</span>
+                            <span class="loan-state status-${loan.status === 'Paid' ? 'paid' : loan.status === 'Overdue' ? 'overdue' : 'active'}">স্ট্যাটাস: ${loan.status === 'Paid' ? 'পরিশোধিত হয়েছে' : loan.status === 'Overdue' ? 'বকেয়া' : 'সম্পন্ন হচ্ছে'}</span>
                         </div>
                         <span class="detail-link">বিস্তারিত ›</span>
                     </div>
