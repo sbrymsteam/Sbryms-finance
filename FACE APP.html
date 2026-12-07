@@ -21,6 +21,7 @@
         const isFaceAppNativeWebView = window.location.protocol === 'http:'
             && window.location.hostname === 'localhost'
             && window.location.port === '';
+        document.documentElement.classList.toggle('web-dashboard', !isFaceAppNativeWebView);
         if (!isFaceAppNativeWebView) {
             document.write('<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"><\/script>');
         }
@@ -631,6 +632,7 @@ body.custom-image-background::before {
 }
 </style>
 <link rel="stylesheet" href="assets/bg.css?v=33">
+<link rel="stylesheet" href="assets/web-dashboard.css?v=1">
 </head>
 <body class="motion-background">
     <div id="faceAppAuthLoading" role="status" aria-live="polite">
@@ -728,6 +730,13 @@ body.custom-image-background::before {
                             <path d="m24 14-1 5 2-1.2 2 1.2-1-5"></path>
                         </svg>
                     </div><h3>Leader Board</h3></div>
+                    <div class="card" onclick="window.location.href='note-plan.html'" style="cursor:pointer"><div class="icon-box c-9">
+                        <svg class="cat-svg" viewBox="0 0 32 32" aria-hidden="true">
+                            <rect class="icon-fill" x="6" y="4" width="20" height="24" rx="3"></rect>
+                            <path d="M10 10h12M10 15h12M10 20h8"></path>
+                            <path d="m20.5 21 1.3 3.2 3.2 1.3-3.2 1.3-1.3 3.2-1.3-3.2-3.2-1.3 3.2-1.3z"></path>
+                        </svg>
+                    </div><h3>Note Plan</h3></div>
                     <div class="card" onclick="window.location.href='members.html'" style="cursor:pointer"><div class="icon-box c-9">
                         <svg class="cat-svg" viewBox="0 0 32 32" aria-hidden="true">
                             <circle class="icon-fill" cx="12" cy="10" r="4"></circle>
@@ -1591,5 +1600,6 @@ body.custom-image-background::before {
 <script src="assets/push-notifications.js"></script>
 <script src="assets/device-sessions.js"></script>
 <script src="assets/mobile-bottom-nav.js"></script>
+<script src="assets/web-dashboard.js" defer></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sbryms-finance-v79';
+const CACHE_NAME = 'sbryms-finance-v80';
 const CALL_STATE_CACHE = 'sbryms-call-state-v1';
 const urlsToCache = [
   '/',
@@ -23,6 +23,7 @@ const urlsToCache = [
   '/payment-gateway.html',
   '/security.html',
   '/profile-rank.html',
+  '/note-plan.html',
   '/assets/app-icon.svg',
   '/assets/smart-ai-logo.png',
   '/assets/page-loader.js',
@@ -33,6 +34,8 @@ const urlsToCache = [
   '/assets/bg.css',
   '/assets/device-sessions.js',
   '/assets/call-ringtone-correction.js',
+  '/assets/web-dashboard.css',
+  '/assets/web-dashboard.js',
   '/assets/app-notification.m4a'
 ];
 

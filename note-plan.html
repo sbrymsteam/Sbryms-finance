@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SBRYMS Finance - Note Plan</title>
+  <style>
+    :root { --text:#edf5ff; --muted:#7f91a8; --line:rgba(194,216,238,.11); }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; font-family:'Segoe UI',sans-serif; color:var(--text); background:#07111f; overflow:hidden; }
+    .app { max-width:720px;height:100vh;margin:auto;display:flex;flex-direction:column;background:linear-gradient(180deg,#07111f 0%,#081323 100%); }
+    header { height:86px;flex:none;display:grid;grid-template-columns:52px 1fr 52px;align-items:start;padding:12px 14px 8px; }
+    .header-actions { display:flex;justify-content:flex-end;gap:8px; }
+    .round-btn { width:42px;height:42px;border:1px solid var(--line);border-radius:50%;background:rgba(255,255,255,.035);color:#cbd5e1;font-size:24px;cursor:pointer;display:grid;place-items:center; }
+    .history { display:flex;gap:8px;justify-content:center; }
+    .history .round-btn { border-radius:12px;font-size:18px; }
+    main { flex:1;min-height:0;padding:18px 42px 178px;overflow:auto; }
+    #noteTitle { width:100%;border:0;background:transparent;color:#edf5ff;font-size:34px;font-weight:750;padding:0 0 10px;outline:none; }
+    #noteTitle::placeholder { color:#68758a; }
+    #noteBody { min-height:58vh;color:#edf5ff;font-size:22px;line-height:1.55;outline:none;overflow-wrap:anywhere; }
+    #noteBody:empty:before { content:'Note something down';color:#68758a;pointer-events:none; }
+    #noteBody img { max-width:100%;border-radius:12px;margin:8px 0; }
+    .bottom-tools { position:fixed;left:50%;bottom:0;z-index:20;transform:translateX(-50%);width:min(100%,720px);background:linear-gradient(180deg,rgba(7,17,31,.86),rgba(7,17,31,.98));border-top:1px solid rgba(255,255,255,.02); }
+    .main-toolbar { height:70px;margin:0 16px;border:1px solid var(--line);border-radius:18px;display:grid;grid-template-columns:repeat(6,1fr);align-items:center;padding:4px 8px;background:rgba(18,29,47,.90);box-shadow:0 10px 28px rgba(0,0,0,.25); }
+    .tool-btn { height:54px;border:0;background:transparent;color:#cbd5e1;border-radius:12px;font-size:22px;cursor:pointer;display:grid;place-items:center; }
+    .tool-btn.active { color:#fff;background:#14345b;box-shadow:inset 0 0 0 1px rgba(98,181,255,.22); }
+    .tool-btn.text-tool { font-size:28px;font-family:Georgia,serif; }
+    .format-panel { display:none;padding:10px 16px 12px;border-top:1px solid rgba(255,255,255,.04); }
+    .format-panel.open { display:block; }
+    .format-grid { display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin-bottom:8px; }
+    .format-btn { height:44px;border:0;border-radius:9px;background:rgba(255,255,255,.07);color:#edf5ff;font-size:16px;cursor:pointer; }
+    .format-btn.active { background:#246fb6; }
+    .format-btn.bold { font-weight:900; }.format-btn.italic { font-style:italic; }.format-btn.underline { text-decoration:underline; }
+    .media-panel { display:none;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 16px 16px;border-top:1px solid rgba(255,255,255,.05); }
+    .media-panel.open { display:grid; }
+    .media-option { min-height:82px;border:0;border-radius:12px;background:rgba(255,255,255,.065);color:#edf5ff;font-size:13px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px; }
+    .media-option span { font-size:28px; }
+    .menu-popover { display:none;position:absolute;right:14px;top:70px;width:190px;padding:7px;border:1px solid var(--line);border-radius:14px;background:rgba(12,25,43,.98);box-shadow:0 18px 40px rgba(0,0,0,.42); }
+    .menu-popover.open { display:block; }
+    .menu-popover button { width:100%;height:44px;border:0;border-radius:9px;background:transparent;color:#edf5ff;text-align:left;padding:0 12px;cursor:pointer;font-size:14px; }
+    .menu-popover button:hover { background:rgba(255,255,255,.07); }
+    #galleryInput,#cameraInput { display:none; }
+    @media (max-width:420px){ main{padding:12px 28px 178px}#noteTitle{font-size:30px}#noteBody{font-size:20px}.format-grid{gap:5px}.format-btn{height:42px} }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <button class="round-btn" type="button" onclick="history.length>1?history.back():location.href='FACE APP.html'" aria-label="Back">‹</button>
+      <div class="history">
+        <button class="round-btn" type="button" onclick="document.execCommand('undo')" aria-label="Undo">↶</button>
+        <button class="round-btn" type="button" onclick="document.execCommand('redo')" aria-label="Redo">↷</button>
+      </div>
+      <div class="header-actions">
+        <button class="round-btn" type="button" id="menuButton" aria-label="Menu">⋮</button>
+      </div>
+      <div class="menu-popover" id="menuPopover">
+        <button type="button" id="newNote">＋ New note</button>
+        <button type="button" id="saveNote">✓ Save note</button>
+        <button type="button" id="deleteNote">⌫ Delete note</button>
+      </div>
+    </header>
+    <main>
+      <input id="noteTitle" maxlength="120" placeholder="Title">
+      <div id="noteBody" contenteditable="true" role="textbox" aria-multiline="true"></div>
+    </main>
+  </div>
+
+  <div class="bottom-tools">
+    <div class="main-toolbar">
+      <button class="tool-btn text-tool active" type="button" id="textTool" aria-label="Text format">Aa</button>
+      <button class="tool-btn" type="button" id="cameraTool" aria-label="Photo">⌾</button>
+      <button class="tool-btn" type="button" aria-label="Drawing">◉</button>
+      <button class="tool-btn" type="button" data-format="insertUnorderedList" aria-label="Checklist">✓</button>
+      <button class="tool-btn" type="button" id="gridTool" aria-label="Formatting">▦</button>
+      <button class="tool-btn" type="button" aria-label="Voice">♩</button>
+    </div>
+    <div class="format-panel" id="formatPanel">
+      <div class="format-grid">
+        <button class="format-btn" type="button" data-block="h1">H1</button><button class="format-btn" type="button" data-block="h2">H2</button><button class="format-btn" type="button" data-block="h3">H3</button><button class="format-btn" type="button" data-block="h4">H4</button><button class="format-btn" type="button" data-format="formatBlock:p">body</button>
+        <button class="format-btn bold" type="button" data-format="bold">B</button><button class="format-btn italic" type="button" data-format="italic">I</button><button class="format-btn underline" type="button" data-format="underline">U</button><button class="format-btn" type="button" data-format="strikeThrough">S</button><button class="format-btn" type="button" data-format="insertUnorderedList">≡</button><button class="format-btn" type="button" data-format="insertOrderedList">≣</button>
+      </div>
+    </div>
+    <div class="media-panel" id="mediaPanel">
+      <button class="media-option" type="button" id="takePhoto"><span>⌾</span>Take Photo</button>
+      <button class="media-option" type="button" id="selectPhoto"><span>▧</span>Select Photo</button>
+      <button class="media-option" type="button" id="recognizeText"><span>▣</span>Recognize Text</button>
+    </div>
+  </div>
+  <input id="cameraInput" type="file" accept="image/*" capture="environment">
+  <input id="galleryInput" type="file" accept="image/*">
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script>
+    const firebaseConfig={apiKey:"AIzaSyDKxpKDeoor1IQpFziQsZC5IjenkYjEtK8",authDomain:"sbryms-finance.firebaseapp.com",projectId:"sbryms-finance",storageBucket:"sbryms-finance.appspot.com",messagingSenderId:"1087018056369",appId:"1:1087018056369:web:81bc39017385a649500090"};
+    if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const auth=firebase.auth();
+    const title=document.getElementById('noteTitle');
+    const body=document.getElementById('noteBody');
+    const menu=document.getElementById('menuPopover');
+    const formatPanel=document.getElementById('formatPanel');
+    const mediaPanel=document.getElementById('mediaPanel');
+    let identity='guest';
+    let currentNoteId='';
+
+    function storageKey(){ return `sbryms_note_plan_${identity}`; }
+    function loadNotes(){ try{return JSON.parse(localStorage.getItem(storageKey())||'[]')}catch(error){return[]} }
+    function saveNotes(notes){ localStorage.setItem(storageKey(),JSON.stringify(notes)); }
+    function saveCurrentNote(){
+      const cleanTitle=title.value.trim();
+      const cleanBody=body.innerHTML.trim();
+      if(!cleanTitle&&!cleanBody){return false}
+      const notes=loadNotes();
+      const note={id:currentNoteId||String(Date.now()),title:cleanTitle||'Untitled',body:cleanBody,time:new Date().toLocaleString()};
+      const index=notes.findIndex(item=>item.id===note.id);
+      if(index>=0)notes[index]=note;else notes.unshift(note);
+      currentNoteId=note.id;
+      saveNotes(notes);
+      return true;
+    }
+    function newNote(){ currentNoteId='';title.value='';body.innerHTML='';title.focus();menu.classList.remove('open'); }
+    function deleteCurrentNote(){
+      if(!currentNoteId)return;
+      saveNotes(loadNotes().filter(note=>note.id!==currentNoteId));
+      newNote();
+    }
+
+    let saveTimer;
+    function scheduleSave(){ clearTimeout(saveTimer);saveTimer=setTimeout(saveCurrentNote,450); }
+    title.addEventListener('input',scheduleSave);
+    body.addEventListener('input',scheduleSave);
+
+    document.getElementById('menuButton').addEventListener('click',()=>menu.classList.toggle('open'));
+    document.getElementById('newNote').addEventListener('click',newNote);
+    document.getElementById('saveNote').addEventListener('click',()=>{if(saveCurrentNote())menu.classList.remove('open')});
+    document.getElementById('deleteNote').addEventListener('click',deleteCurrentNote);
+
+    document.getElementById('gridTool').addEventListener('click',()=>{formatPanel.classList.toggle('open');mediaPanel.classList.remove('open')});
+    document.getElementById('textTool').addEventListener('click',()=>{formatPanel.classList.toggle('open');mediaPanel.classList.remove('open')});
+    document.getElementById('cameraTool').addEventListener('click',()=>{mediaPanel.classList.toggle('open');formatPanel.classList.remove('open')});
+
+    document.querySelectorAll('[data-format]').forEach(button=>button.addEventListener('click',()=>{
+      const command=button.dataset.format;
+      body.focus();
+      if(command.includes(':')){const [name,value]=command.split(':');document.execCommand(name,false,value)}
+      else document.execCommand(command,false,null);
+    }));
+    document.querySelectorAll('[data-block]').forEach(button=>button.addEventListener('click',()=>{body.focus();document.execCommand('formatBlock',false,button.dataset.block)}));
+
+    document.getElementById('takePhoto').addEventListener('click',()=>document.getElementById('cameraInput').click());
+    document.getElementById('selectPhoto').addEventListener('click',()=>document.getElementById('galleryInput').click());
+    function insertSelectedImage(event){
+      const file=event.target.files&&event.target.files[0];
+      if(!file)return;
+      if(!file.type.startsWith('image/'))return;
+      const reader=new FileReader();
+      reader.onload=()=>{body.focus();document.execCommand('insertImage',false,reader.result);scheduleSave();mediaPanel.classList.remove('open')};
+      reader.readAsDataURL(file);
+      event.target.value='';
+    }
+    document.getElementById('cameraInput').addEventListener('change',insertSelectedImage);
+    document.getElementById('galleryInput').addEventListener('change',insertSelectedImage);
+    document.getElementById('recognizeText').addEventListener('click',()=>document.getElementById('galleryInput').click());
+
+    document.addEventListener('click',event=>{if(!event.target.closest('#menuButton')&&!event.target.closest('#menuPopover'))menu.classList.remove('open')});
+
+    auth.onAuthStateChanged(user=>{ identity=user?String(user.email||user.uid).toLowerCase():`guest_${localStorage.getItem('currentUserEmail')||'account'}`;scheduleSave(); });
+  </script>
+</body>
+</html>
