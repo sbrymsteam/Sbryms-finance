@@ -167,5 +167,6 @@
 
     auth.onAuthStateChanged(user=>{ identity=user?String(user.email||user.uid).toLowerCase():`guest_${localStorage.getItem('currentUserEmail')||'account'}`;scheduleSave(); });
   </script>
+  <script src="assets/web-category-menu.js"></script>
 </body>
 </html>
