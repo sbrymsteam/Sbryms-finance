@@ -1862,7 +1862,7 @@ ue {
                         const heading = document.createElement('strong');
                         heading.textContent = payment.status === 'Pending Confirmation'
                             ? 'Payment pending'
-                            : payment.status === 'Failed Payment' ? 'Payment failed' : 'Payment successful';
+                            : payment.status === 'Failed Payment' ? 'Payment failed' : 'Payment successful (Paid)';
                         const details = document.createElement('span');
                         const coveredDetail = Array.isArray(payment.coveredDueDetails)
                             ? payment.coveredDueDetails.find(detail =>
@@ -1892,7 +1892,7 @@ ue {
                             ? `৳${Number(payment.total) || 0} · Admin confirmation বাকি`
                             : payment.status === 'Failed Payment'
                                 ? `৳${Number(payment.total) || 0} · Admin payment confirm করেননি${payment.rejectionReason ? ` · ${payment.rejectionReason}` : ''}`
-                            : `পরিশোধের তারিখ: ${Number.isNaN(paidAt.getTime()) ? 'তথ্য নেই' : paidAt.toLocaleString('bn-BD')} · দেরি: ${lateDays} দিন · জরিমানা: ৳${fine} · Star: ${star === 'cross' ? 'নেই' : `${Number(star) || 0}টি`} · এই payment: ৳${Number(coveredDetail && coveredDetail.fee) + Number(coveredDetail && coveredDetail.fine) || Number(payment.total) || 0}`;
+                            : `Paid date: ${Number.isNaN(paidAt.getTime()) ? 'তথ্য নেই' : paidAt.toLocaleString('bn-BD')} · দেরি: ${lateDays} দিন · জরিমানা: ৳${fine} · Star: ${star === 'cross' ? 'নেই' : `${Number(star) || 0}টি`} · এই payment: ৳${Number(coveredDetail && coveredDetail.fee) + Number(coveredDetail && coveredDetail.fine) || Number(payment.total) || 0}`;
                         item.append(heading, details);
                         panel.appendChild(item);
                     });

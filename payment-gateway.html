@@ -1111,19 +1111,19 @@ option { background: #0b1728; color: #f7fbff; }
                 star: document.getElementById('applyStar').checked
             };
             const isCash = selectedPaymentMethod === 'cash';
-            const status = 'Pending Confirmation';
+            const status = 'Paid';
             if (isCash && payment.transactionId === 'N/A') payment.transactionId = `CASH-${Date.now()}`;
             const coveredDetails = getPaymentPeriodDetails(payment, pending, status, now);
 
             try {
                 await persistPayment(payment, status, pending, now);
-                savePaymentToHistory({ ...payment, status, profileEmail: ownEmail, paidAt: '', coveredDueDetails: coveredDetails });
+                savePaymentToHistory({ ...payment, status, profileEmail: ownEmail, paidAt: now.toISOString(), coveredDueDetails: coveredDetails });
                 saveActivityNotification({
-                    id: `payment-pending-${payment.id}`,
+                    id: `payment-paid-${payment.id}`,
                     to: ownEmail,
-                    type: 'payment_pending',
-                    title: 'Payment awaiting confirmation',
-                    message: `আপনার ৳${payment.total.toLocaleString('en-BD')} ${payment.paymentMethod} payment admin confirmation-এর অপেক্ষায় আছে।`,
+                    type: 'payment_paid',
+                    title: 'Payment successful',
+                    message: `আপনার ৳${payment.total.toLocaleString('en-BD')} ${payment.paymentMethod} payment সফলভাবে Paid করা হয়েছে।`, 
                     amount: payment.total,
                     status,
                     transactionId: payment.transactionId,
@@ -1132,13 +1132,21 @@ option { background: #0b1728; color: #f7fbff; }
                     createdAt: now.toISOString()
                 });
                 sendAppPush(
-                    'sbrymsteam@gmail.com',
-                    `Payment confirmation required: ৳${payment.total}`,
-                    `Payment from ${payment.profileName} requires admin confirmation. Transaction: ${payment.transactionId}`,
-                    `payment-confirmation-${payment.id}`
+                    ownEmail,
+                    `Payment paid: ৳${payment.total}`,
+                    `Your deposit payment was saved successfully. Transaction: ${payment.transactionId}`,
+                    `payment-paid-${payment.id}`
                 );
                 localStorage.removeItem('pending_payment');
-                showSuccess('Payment request জমা হয়েছে। Admin যাচাই করে confirm করলে Paid দেখাবে।');
+                localStorage.setItem('last_completed_payment', JSON.stringify({
+                    id: pending.id || payment.id,
+                    profileEmail: ownEmail,
+                    date: pending.date || '',
+                    year: payment.year,
+                    paidAt: now.toISOString(),
+                    carriedRowIds: (pending.carriedDueDetails || []).map(detail => detail.id).filter(Boolean)
+                }));
+                showSuccess('Payment সফলভাবে সংরক্ষিত হয়েছে এবং Paid হিসাবে আপডেট হয়েছে।');
                 resetForm();
                 loadTransactionHistory();
                 setTimeout(() => { window.location.href = 'deposit.html'; }, 1800);
