@@ -283,15 +283,14 @@ input, select, textarea { font-size: 16px; }
         <span class="link" id="forgot-btn">Forgot password?</span>
         <span class="link" id="back-to-main" style="display:none;">← Back</span>
         <p style="color:#f5f5f5; font-size:12px; margin-top: 12px; line-height:1.4;">
-            <strong>Only these 8 emails are allowed:</strong><br>
+            <strong>৭টি member email অনুমোদিত:</strong><br>
             ahmedmshakil4@gmail.com<br>
             samsunnaharbusra6@gmail.com<br>
             rifathusain498@gmail.com<br>
             yeahyaahmed86@gmail.com<br>
             mdmahdihasanoj@gmail.com<br>
             mh0392723@gmail.com<br>
-            husainmddelowar498@gmail.com<br>
-            sbrymsteam@gmail.com
+            husainmddelowar498@gmail.com
         </p>
     </div>
 </div>
@@ -337,8 +336,7 @@ const allowedEmails = [
     'yeahyaahmed86@gmail.com',
     'mdmahdihasanoj@gmail.com',
     'mh0392723@gmail.com',
-    'husainmddelowar498@gmail.com',
-    'sbrymsteam@gmail.com'
+    'husainmddelowar498@gmail.com'
 ];
 
 let isLoginMode = true;
@@ -352,7 +350,8 @@ function redirectToFaceApp() {
     if (faceAppRedirectStarted) return;
     faceAppRedirectStarted = true;
     sessionStorage.setItem('sbrymsNativeLaunchAuthenticated', 'true');
-    const targetUrl = new URL('FACE%20APP.html', window.location.href).toString();
+    const destination = 'FACE%20APP.html';
+    const targetUrl = new URL(destination, window.location.href).toString();
     window.location.replace(targetUrl);
 }
 
@@ -555,6 +554,11 @@ document.getElementById("auth-btn").addEventListener("click", async () => {
     // অনুমোদিত ইমেইল চেক
     if (!allowedEmails.includes(email)) {
         alert("এই ইমেইলটি অনুমোদিত নয়। তালিকা থেকে একটি ইমেইল বেছে নিন।");
+        return;
+    }
+
+    if (!isLoginMode && email === 'sbrymsteam@gmail.com') {
+        alert("Company admin email দিয়ে member account তৈরি করা যাবে না। Admin account আগে থেকেই provision করা থাকতে হবে।");
         return;
     }
 

@@ -12,6 +12,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script src="assets/rating-score.js?v=1"></script>
 
     <style>
         body { background-color: #071124; color: #e6eef6; font-family: 'Segoe UI', sans-serif; margin: 0; padding: 0; }
@@ -259,6 +260,23 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
     html:root:root body:not(#sbryms-theme-specificity-anchor):not(#sbryms-theme-specificity-anchor-2) .profile-identity h1,
     html:root:root body:not(#sbryms-theme-specificity-anchor):not(#sbryms-theme-specificity-anchor-2) .profile-content-card h2,
     html:root:root body:not(#sbryms-theme-specificity-anchor):not(#sbryms-theme-specificity-anchor-2) .display-value { color: #f1f5f9 !important; }
+    .rating-score-card { margin-top: 16px; }
+    .rating-score-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+    .rating-score-heading h2 { margin-bottom: 5px; }
+    .rating-score-heading p { margin: 0; color: #9fb0c4; font-size: 12px; line-height: 1.5; }
+    .rating-score-total { flex: 0 0 auto; min-width: 100px; padding: 11px 14px; border: 1px solid rgba(202, 164, 255, .22); border-radius: 13px; background: rgba(130, 76, 171, .14); text-align: center; }
+    .rating-score-total strong { display: block; color: #f5d28a; font-size: 21px; }
+    .rating-score-total span { color: #a99bb8; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
+    .rating-score-list { display: grid; gap: 0; margin-top: 17px; }
+    .rating-score-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid rgba(148, 163, 184, .12); }
+    .rating-score-name strong, .rating-score-name small { display: block; }
+    .rating-score-name strong { color: #e8eef6; font-size: 13px; }
+    .rating-score-name small { margin-top: 3px; color: #8fa3b8; font-size: 10px; }
+    .rating-score-value { color: #b7c5d5; font-size: 12px; text-align: right; white-space: nowrap; }
+    .rating-score-points { min-width: 66px; color: #67dfbd; font-size: 13px; font-weight: 750; text-align: right; white-space: nowrap; }
+    .rating-score-points.negative { color: #ff9a9a; }
+    .rating-score-points.unavailable, .rating-score-value.unavailable { color: #78889a; font-size: 10px; }
+    .rating-score-status { margin: 13px 0 0; color: #8fa3b8; font-size: 11px; line-height: 1.5; }
     @media (max-width: 640px) {
         .profile-page { padding: 16px 12px 92px; }
         .profile-cover { height: 148px; }
@@ -276,6 +294,11 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
         .profile-detail-grid, .profile-edit-grid { grid-template-columns: 1fr; }
         .profile-detail-grid .info-item:nth-last-child(-n+2) { border-bottom: 1px solid rgba(148,163,184,.13); }
         .profile-detail-grid .info-item:last-child { border-bottom: 0; }
+        .rating-score-heading { flex-direction: column; }
+        .rating-score-total { align-self: stretch; }
+        .rating-score-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+        .rating-score-value { grid-column: 1; grid-row: 2; text-align: left; }
+        .rating-score-points { grid-column: 2; grid-row: 1 / span 2; }
     }
 </style>
 </head>
@@ -322,6 +345,22 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
                   <div class="info-item"><span class="label">Current Location</span><span id="displayLocation" class="display-value">Not set</span></div>
                 </div>
               </div>
+              <section class="profile-content-card rating-score-card" aria-labelledby="ratingScoreTitle">
+                <div class="rating-score-heading">
+                  <div>
+                    <h2 id="ratingScoreTitle">Rating score breakdown</h2>
+                    <p>Shared deposit records থেকে score হিসাব করা হয়েছে।</p>
+                  </div>
+                  <div class="rating-score-total">
+                    <strong id="profileRatingTotal">—</strong>
+                    <span>Total points</span>
+                  </div>
+                </div>
+                <div id="profileRatingRows" class="rating-score-list" aria-live="polite">
+                  <div class="rating-score-row"><span class="rating-score-name"><strong>Score data</strong><small>লোড হচ্ছে…</small></span></div>
+                </div>
+                <p id="profileRatingStatus" class="rating-score-status" role="status" aria-live="polite"></p>
+              </section>
             </section>
             <section class="profile-panel" data-profile-panel="personal">
               <div class="profile-content-card">
@@ -356,7 +395,15 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
                 </div>
                 <div class="info-item">
                     <span class="label">Designation</span>
-                    <input type="text" id="editDesignation" class="input-field" placeholder="Designation">
+                    <select id="editDesignation" class="input-field">
+                        <option value="">Select Designation</option>
+                        <option value="Member">Member</option>
+                        <option value="Manager">Manager</option>
+                        <option value="Admin">Admin</option>
+                        <option value="Treasurer">Treasurer</option>
+                        <option value="Secretary">Secretary</option>
+                        <option value="Coordinator">Coordinator</option>
+                    </select>
                 </div>
                 <div class="info-item">
                     <span class="label">Mobile Number</span>
@@ -608,6 +655,65 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
             }
         }
 
+        function formatRatingNumber(value) {
+            return Number(value || 0).toLocaleString('en-US', { maximumFractionDigits: 1 });
+        }
+
+        function renderProfileRatingScore(score) {
+            document.getElementById('profileRatingTotal').textContent = formatRatingNumber(score.totalPoints);
+            const rows = [
+                { label: 'Monthly contribution', value: `৳${formatRatingNumber(score.contributionAmount)}`, points: `+${formatRatingNumber(score.contributionPoints)}`, note: 'প্রতি ৳১০০-এ ৫ পয়েন্ট' },
+                { label: 'Fine', value: `৳${formatRatingNumber(score.fineAmount)}`, points: score.finePoints ? `-${formatRatingNumber(score.finePoints)}` : '0', note: 'প্রতি ৳১০ fine-এ ৫ পয়েন্ট কমে', negative: Boolean(score.finePoints) },
+                { label: 'Stars earned', value: formatRatingNumber(score.stars), points: `+${formatRatingNumber(score.starPoints)}`, note: 'প্রতি star-এ ২ পয়েন্ট' },
+                { label: 'Donation', value: 'Shared record নেই', points: 'গণনায় নেই', note: 'Donation record shared নয়', unavailable: true },
+                { label: 'Project earning / expense', value: 'Shared record নেই', points: 'গণনায় নেই', note: 'Project record shared নয়', unavailable: true },
+                { label: 'Loan', value: 'Shared record নেই', points: 'গণনায় নেই', note: 'Loan record shared নয়', unavailable: true },
+                { label: 'Award', value: 'Shared record নেই', points: 'গণনায় নেই', note: 'Award record shared নয়', unavailable: true }
+            ];
+            const container = document.getElementById('profileRatingRows');
+            while (container.firstChild) container.removeChild(container.firstChild);
+            rows.forEach(item => {
+                const row = document.createElement('div');
+                row.className = 'rating-score-row';
+                const name = document.createElement('span');
+                name.className = 'rating-score-name';
+                const title = document.createElement('strong');
+                title.textContent = item.label;
+                const note = document.createElement('small');
+                note.textContent = item.note;
+                name.append(title, note);
+                const value = document.createElement('span');
+                value.className = `rating-score-value${item.unavailable ? ' unavailable' : ''}`;
+                value.textContent = item.value;
+                const points = document.createElement('span');
+                points.className = `rating-score-points${item.negative ? ' negative' : ''}${item.unavailable ? ' unavailable' : ''}`;
+                points.textContent = item.points;
+                row.append(name, value, points);
+                container.appendChild(row);
+            });
+            document.getElementById('profileRatingStatus').textContent =
+                `${score.countedPeriods.toLocaleString('en-US')}টি Paid deposit period গণনায় যুক্ত হয়েছে।`;
+        }
+
+        async function loadProfileRatingScore(email) {
+            const status = document.getElementById('profileRatingStatus');
+            const normalizedEmail = String(email || '').trim().toLowerCase();
+            if (!normalizedEmail) {
+                status.textContent = 'এই profile-এর জন্য email পাওয়া যায়নি, তাই score হিসাব করা যায়নি।';
+                return;
+            }
+            try {
+                const snapshot = await db.collection('deposit_periods')
+                    .where('profileEmail', '==', normalizedEmail)
+                    .get();
+                const records = snapshot.docs.map(document => document.data() || {});
+                renderProfileRatingScore(window.SbrymsRatingScore.calculate(records));
+            } catch (error) {
+                console.error('Could not load shared profile rating records:', error);
+                status.textContent = 'Score data লোড করা যায়নি। Firestore access যাচাই করে আবার চেষ্টা করুন।';
+            }
+        }
+
         auth.onAuthStateChanged(async (user) => {
             if (user) {
                 localStorage.setItem('currentUserEmail', user.email);
@@ -623,6 +729,7 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
                     && targetEmail !== currentEmail
                     && selectedProfileName
                     && !selectedProfileCurrent;
+                loadProfileRatingScore(canViewMemberProfile ? targetEmail : currentEmail);
                 if (canViewMemberProfile) {
                     await ensureSelectedProfileFromFirestore();
                 } else {
@@ -692,7 +799,7 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
                         
                         document.getElementById('editName').value = data.name || storedName || "";
                         document.getElementById('editUsername').value = data.username || userEmail.split('@')[0];
-                        document.getElementById('editDesignation').value = data.designation || "";
+                        setDesignationDropdown(data.designation || "");
                         document.getElementById('editPhone').value = data.phone || "";
                         document.getElementById('editEmail').value = userEmail;
                         document.getElementById('editEmail').readOnly = true;
@@ -726,7 +833,7 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
                         // Set edit values
                         document.getElementById('editName').value = extractedName;
                         document.getElementById('editUsername').value = user.email.split('@')[0];
-                        document.getElementById('editDesignation').value = '';
+                        setDesignationDropdown('');
                         document.getElementById('editEmail').value = user.email;
                         document.getElementById('editEmail').readOnly = true;
                         document.getElementById('editEmail').style.cursor = 'not-allowed';
@@ -808,6 +915,22 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
                 image.src = String(reader.result);
             };
             reader.readAsDataURL(file);
+        }
+
+        function setDesignationDropdown(value) {
+            const select = document.getElementById('editDesignation');
+            if (!select) return;
+            const designation = String(value || '').trim();
+            if (designation) {
+                const existingOption = [...select.options].find(option => option.value === designation);
+                if (!existingOption) {
+                    const customOption = document.createElement('option');
+                    customOption.value = designation;
+                    customOption.textContent = designation;
+                    select.appendChild(customOption);
+                }
+            }
+            select.value = designation;
         }
 
         function saveProfile() {

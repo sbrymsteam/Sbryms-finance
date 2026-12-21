@@ -8,16 +8,16 @@ html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anch
 
 html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .rank-app {
   width: 100%;
-  max-width: 1000px;
+  max-width: 1220px;
   min-height: 100vh;
   margin: 0 auto;
-  padding: 18px 26px 40px;
+  padding: 24px 34px 48px;
   overflow: visible;
   background: transparent !important;
 }
 
 html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .rank-header {
-  height: 54px;
+  height: 48px;
   grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   padding: 0 2px 8px;
@@ -40,7 +40,7 @@ html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anch
 html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .rank-feature {
   position: relative;
   display: flex;
-  min-height: 176px;
+  min-height: 188px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -146,7 +146,7 @@ html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anch
 
 html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .podium {
   position: relative;
-  height: 300px;
+  height: 286px;
   align-items: flex-end;
   gap: 18px;
   margin-top: 16px;
@@ -316,7 +316,7 @@ html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anch
 
 html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .leaderboard-table-head {
   display: grid;
-  grid-template-columns: 58px 48px minmax(0, 1fr) 110px;
+  grid-template-columns: 48px 52px minmax(0, 1fr) 135px 145px;
   align-items: center;
   min-height: 43px;
   padding: 0 18px;
@@ -332,42 +332,135 @@ html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anch
   text-align: right;
 }
 
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .leaderboard-table-head span:nth-last-child(2) {
+  text-align: center;
+}
+
 html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .leaderboard {
   height: auto;
   min-height: 0;
-  max-height: 430px;
-  padding: 5px 12px 12px;
-  overflow-y: auto;
-  scrollbar-color: #49365d transparent;
-  scrollbar-width: thin;
+  max-height: none;
+  padding: 10px 12px 12px;
+  overflow: visible;
 }
 
 html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-row {
-  min-height: 62px;
-  grid-template-columns: 38px 44px minmax(0, 1fr) 100px;
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-height: 82px;
+  grid-template-columns: 48px 52px minmax(0, 1fr) 135px 145px;
   gap: 12px;
   margin: 0;
-  padding: 8px 12px;
+  padding: 12px 18px;
+  color: #e9e2f1 !important;
+  text-align: left;
   border: 0;
-  border-bottom: 1px solid rgba(179, 147, 218, .09);
+  border-bottom: 1px solid rgba(179, 147, 218, .12);
   border-radius: 0;
-  background: transparent !important;
+  background: rgba(15, 14, 25, .48) !important;
   box-shadow: none !important;
   transition: background .16s ease;
 }
 
-html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-row:last-child {
-  border-bottom: 0;
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-profile-action,
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-score-toggle {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-profile-action {
+  display: flex;
+  grid-column: 3;
+  grid-row: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  background: transparent !important;
+  color: inherit !important;
+  text-align: left;
+  box-shadow: none !important;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-profile-action:hover .member-name {
+  color: #fff !important;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-profile-action:focus-visible,
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-score-toggle:focus-visible {
+  outline: 2px solid #ce8bff;
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-profile-action .member-info {
+  width: 100%;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-profile-link {
+  color: #b89bd3 !important;
+  font-size: 9px;
+  font-weight: 650;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-profile-link span {
+  color: #e6c6ff !important;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-score-toggle {
+  display: flex;
+  grid-column: 5;
+  grid-row: 1;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  background: transparent !important;
+  color: inherit !important;
+  text-align: right;
+  box-shadow: none !important;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-score-toggle[aria-expanded="true"] .score-expand-hint span {
+  display: inline-block;
+  transform: rotate(180deg);
 }
 
 html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-row:hover {
-  background: rgba(132, 83, 169, .12) !important;
+  background: linear-gradient(90deg, rgba(100, 54, 136, .16), rgba(20, 17, 33, .88)) !important;
 }
 
 html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-row.is-me {
-  border-color: transparent;
-  background: linear-gradient(90deg, rgba(81, 49, 104, .34), rgba(37, 31, 54, .24)) !important;
+  background: linear-gradient(90deg, rgba(105, 61, 138, .28), rgba(25, 21, 39, .8)) !important;
   box-shadow: inset 3px 0 #ce8bff !important;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-score-details {
+  margin: -11px 8px 12px;
+  padding: 15px 18px;
+  border-color: rgba(179, 147, 218, .16) !important;
+  border-radius: 0 0 15px 15px !important;
+  background: linear-gradient(145deg, rgba(24, 19, 37, .98), rgba(15, 15, 27, .98)) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.025) !important;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .score-details-heading {
+  color: #d7c8e8;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .score-details-row:last-child {
+  border-bottom: 0;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .score-expand-hint {
+  color: #9c83b5 !important;
+  font-size: 9px;
 }
 
 html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-place {
@@ -394,27 +487,80 @@ html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anch
 html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-info {
   display: flex;
   min-width: 0;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-profile-action .member-rank {
+  display: none;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-rating {
+  display: grid;
+  grid-column: 4;
+  place-items: center;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-rating .member-rank {
+  padding: 6px 12px;
+  color: #e4caff !important;
+  font-size: 10px;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-profile-label {
+  color: #92879f !important;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .14em;
 }
 
 html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-name {
   overflow: hidden;
   color: #e9e2f1 !important;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 800;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-profile-meta {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 9px;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-username {
+  overflow: hidden;
+  max-width: 180px;
+  color: #a9a0b7 !important;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-designation {
+  color: #83d6c3 !important;
+  font-size: 10px;
+}
+
 html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-rank {
   flex: none;
-  padding: 3px 7px;
+  padding: 3px 8px;
   border: 1px solid rgba(190, 156, 222, .16);
   border-radius: 999px;
   background: rgba(93, 67, 117, .24) !important;
   color: #c4b4d7 !important;
   font-size: 9px;
+}
+
+html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-score-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
 }
 
 html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-score {
@@ -554,31 +700,57 @@ html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anch
   }
 
   html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .leaderboard {
-    max-height: none;
-    padding: 4px 7px 8px;
+    padding: 8px 7px 8px;
   }
 
   html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-row {
-    min-height: 58px;
-    grid-template-columns: 28px 36px minmax(0, 1fr) 72px;
+    min-height: 96px;
+    grid-template-columns: 22px 38px minmax(0, 1fr) 66px;
     gap: 7px;
-    padding: 7px 6px;
+    margin-bottom: 8px;
+    padding: 10px 8px;
+  }
+
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .leaderboard-table-head {
+    grid-template-columns: 22px 38px minmax(0, 1fr) 66px;
+  }
+
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .leaderboard-table-head span:nth-last-child(2),
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-rating {
+    display: none;
+  }
+
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .leaderboard-table-head span:nth-child(3) {
+    grid-column: 3;
+  }
+
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .leaderboard-table-head span:last-child {
+    grid-column: 4;
+  }
+
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-profile-action .member-rank {
+    display: inline-flex;
+  }
+
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-score-toggle {
+    grid-column: 4;
   }
 
   html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-photo {
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
   }
 
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-profile-action { gap: 6px; }
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-profile-link { font-size: 8px; }
+
   html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-info {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 3px;
+    gap: 4px;
   }
 
   html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-name {
     max-width: 100%;
-    font-size: 11px;
+    font-size: 12px;
   }
 
   html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-rank {
@@ -587,7 +759,12 @@ html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anch
   }
 
   html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-score {
-    font-size: 11px;
+    font-size: 10px;
+  }
+
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .score-expand-hint {
+    font-size: 8px;
+    text-align: right;
   }
 }
 
@@ -597,14 +774,20 @@ html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anch
   }
 
   html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-row {
-    grid-template-columns: 24px 32px minmax(0, 1fr) 66px;
+    grid-template-columns: 20px 34px minmax(0, 1fr) 60px;
     gap: 5px;
+    padding-inline: 6px;
   }
 
   html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-photo {
-    width: 30px;
-    height: 30px;
+    width: 32px;
+    height: 32px;
   }
+
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-profile-meta { gap: 3px 6px; }
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-username { max-width: 120px; }
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-profile-action { overflow: hidden; }
+  html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .member-score-toggle { gap: 5px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

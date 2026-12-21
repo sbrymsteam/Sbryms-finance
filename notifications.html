@@ -155,7 +155,6 @@
       <button class="filter-chip" type="button" data-filter="payment">Payments</button>
       <button class="filter-chip" type="button" data-filter="reminder">Reminders</button>
       <button class="filter-chip" type="button" data-filter="rank">Rank &amp; level</button>
-      <button class="filter-chip" type="button" data-filter="message">Messages</button>
     </div>
 
     <div id="statusMessage" class="error-state hidden" role="status"></div>
@@ -311,8 +310,10 @@
         const notificationIds = new Set();
         state.notifications = [...state.notifications, ...localItems, ...nonDuplicatePayments]
           .filter(item => {
+            const type = typeFor(item);
+            if (type === 'message') return false;
             const id = String(item.id || '');
-            if (notificationIds.has(id)) return false;
+              if (notificationIds.has(id)) return false;
             notificationIds.add(id);
             return true;
           });
@@ -358,7 +359,6 @@
             if (state.filter === 'payment' && !isPayment(item)) return false;
             if (state.filter === 'reminder' && type !== 'fine_reminder') return false;
             if (state.filter === 'rank' && type !== 'rank_level') return false;
-            if (state.filter === 'message' && type !== 'message') return false;
           }
           const text = `${item.title || ''} ${item.subject || ''} ${item.message || ''} ${item.transactionId || ''}`.toLowerCase();
           return !state.search || text.includes(state.search);

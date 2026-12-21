@@ -386,7 +386,79 @@ body { background-color: #071124 !important; background-image: radial-gradient(1
 .icon-box { border: 1px solid rgba(255,255,255,0.08) !important; background: transparent !important; box-shadow: none !important; }
 body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
 </style>
-<link rel="stylesheet" href="assets/bg.css?v=29">
+<style>
+/* Payment glass theme: readable in front of the dark app background */
+body {
+  background:
+    radial-gradient(circle at 20% 10%, rgba(223,20,110,.20), transparent 34%),
+    radial-gradient(circle at 82% 78%, rgba(56,189,248,.12), transparent 30%),
+    linear-gradient(155deg, #07111f 0%, #0b1728 55%, #07111f 100%) !important;
+}
+.container {
+  background: rgba(10, 24, 43, .82) !important;
+  border: 1px solid rgba(189, 215, 239, .18) !important;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .48), inset 0 1px 0 rgba(255,255,255,.06) !important;
+  backdrop-filter: blur(18px) saturate(125%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(125%) !important;
+}
+.form-title,
+label,
+.profile-name,
+.transaction-item-header,
+.summary-row,
+.summary-row:last-child {
+  color: #eff7ff !important;
+}
+.profile-option,
+.payment-method,
+.transaction-item,
+.transaction-id,
+.summary-box {
+  background: rgba(19, 38, 64, .72) !important;
+  border: 1px solid rgba(189, 215, 239, .16) !important;
+  color: #eff7ff !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+}
+.profile-option.selected,
+.profile-option:hover,
+.payment-method.active,
+.payment-method:hover {
+  background: rgba(223, 20, 110, .16) !important;
+  border-color: rgba(255, 104, 174, .78) !important;
+}
+input, select, textarea {
+  background: rgba(4, 14, 27, .72) !important;
+  border: 1px solid rgba(189, 215, 239, .20) !important;
+  color: #f7fbff !important;
+}
+input::placeholder,
+textarea::placeholder { color: #91a6bd !important; }
+option { background: #0b1728; color: #f7fbff; }
+.summary-row span:last-child { color: #ffb4d7 !important; }
+.transaction-item-meta,
+.transaction-id { color: #b7c7d8 !important; }
+.timeline { border-top-color: rgba(189,215,239,.16) !important; }
+.btn-reset {
+  background: rgba(255,255,255,.08) !important;
+  color: #eff7ff !important;
+  border: 1px solid rgba(189,215,239,.18) !important;
+}
+.success-message {
+  background: rgba(16,185,129,.16) !important;
+  color: #d1fae5 !important;
+  border-color: rgba(110,231,183,.42) !important;
+}
+.error-message {
+  background: rgba(239,68,68,.16) !important;
+  color: #fee2e2 !important;
+  border-color: rgba(252,165,165,.42) !important;
+}
+@media (max-width: 640px) {
+  .container { width: calc(100% - 20px); }
+}
+</style>
+<link rel="stylesheet" href="assets/bg.css?v=30">
 </head>
 <body>
     <div class="page-header">
@@ -729,18 +801,48 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
             selectedProfile = userEmail;
             localStorage.setItem(SELECTED_PROFILE_KEY, userEmail);
 
-            // Prefill fee/fine if provided in URL (from deposit quick-pay)
+            // Prefill payment details from the selected deposit period.
+            let pending = null;
+            try {
+                pending = JSON.parse(localStorage.getItem('pending_payment') || 'null');
+            } catch (error) {
+                console.warn('Could not parse pending payment:', error);
+            }
+
             const feeParam = urlParams.get('fee');
             const fineParam = urlParams.get('fine');
-            if (feeParam !== null) {
-                const feeInput = document.getElementById('fee');
-                if (feeInput) feeInput.value = Number(feeParam) || 0;
+            const feeInput = document.getElementById('fee');
+            const fineInput = document.getElementById('fine');
+            const yearSelect = document.getElementById('year');
+            const monthSelect = document.getElementById('month');
+            const dateRangeSelect = document.getElementById('dateRange');
+
+            if (feeInput) feeInput.value = pending && Number.isFinite(Number(pending.fee))
+                ? Number(pending.fee)
+                : (feeParam !== null ? Number(feeParam) || 0 : 0);
+            if (fineInput) fineInput.value = pending && Number.isFinite(Number(pending.fine))
+                ? Number(pending.fine)
+                : (fineParam !== null ? Number(fineParam) || 0 : 0);
+
+            // Populate dropdowns before applying the selected pending period.
+            yearSelect.innerHTML = years.map(year => `<option value="${year}">${year}</option>`).join('');
+            monthSelect.innerHTML = months.map((month, index) => `<option value="${index + 1}">${month}</option>`).join('');
+
+            const selectedYear = Number(pending && pending.year || urlParams.get('year'));
+            const dateLabel = String(pending && pending.date || urlParams.get('date') || '').trim();
+            if (selectedYear && yearSelect.querySelector(`option[value="${selectedYear}"]`)) {
+                yearSelect.value = String(selectedYear);
+            } else {
+                yearSelect.value = String(new Date().getFullYear());
             }
-            if (fineParam !== null) {
-                const fineInput = document.getElementById('fine');
-                if (fineInput) fineInput.value = Number(fineParam) || 0;
-            }
-            // Update summary after prefilling
+
+            const monthName = dateLabel.split(/\s+/)[0];
+            const monthIndex = months.findIndex(month => month.toLowerCase() === monthName.toLowerCase());
+            monthSelect.value = String(monthIndex >= 0 ? monthIndex + 1 : new Date().getMonth() + 1);
+
+            if (dateLabel.includes('16-')) dateRangeSelect.value = '16-end';
+            else if (dateLabel.includes('1-15')) dateRangeSelect.value = '1-15';
+
             setTimeout(updateSummary, 0);
 
             // Initialize payment methods
@@ -760,16 +862,6 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
                     <div class="profile-name">${profile.name} · আপনার account</div>
                 </div>
             `).join('');
-
-            // Initialize year dropdown
-            const yearSelect = document.getElementById('year');
-            yearSelect.innerHTML = years.map(year => `<option value="${year}">${year}</option>`).join('');
-            yearSelect.value = new Date().getFullYear();
-
-            // Initialize month dropdown
-            const monthSelect = document.getElementById('month');
-            monthSelect.innerHTML = months.map((month, index) => `<option value="${index + 1}">${month}</option>`).join('');
-            monthSelect.value = new Date().getMonth() + 1;
 
             // Setup event listeners for summary update
             document.getElementById('fee').addEventListener('input', updateSummary);
@@ -903,6 +995,7 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
             const coveredDetails = getPaymentPeriodDetails(payment, pending, status, paidAt);
             const batch = db.batch();
             const paymentRef = db.collection('payments').doc(payment.id);
+            const adminNotificationRef = db.collection('notifications').doc();
             batch.set(paymentRef, {
                 ...payment,
                 profile: profileEmail,
@@ -912,6 +1005,15 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
                 status,
                 paidAt: status === 'Paid' ? firebase.firestore.Timestamp.fromDate(paidAt) : null,
                 coveredDueDetails: coveredDetails,
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+            batch.set(adminNotificationRef, {
+                to: 'sbrymsteam@gmail.com',
+                subject: `Payment confirmation required: ৳${payment.total}`,
+                message: `Payment from ${payment.profileName} (${profileEmail}) requires admin confirmation. Method: ${payment.paymentMethod}. Period: ${payment.month}/${payment.year}. Transaction: ${payment.transactionId}`,
+                paymentId: payment.id,
+                type: 'payment_confirmation',
+                read: false,
                 createdAt: firebase.firestore.FieldValue.serverTimestamp()
             });
             coveredDetails.forEach(detail => {
@@ -1009,91 +1111,37 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
                 star: document.getElementById('applyStar').checked
             };
             const isCash = selectedPaymentMethod === 'cash';
-            const status = isCash ? 'Pending Confirmation' : 'Paid';
+            const status = 'Pending Confirmation';
             if (isCash && payment.transactionId === 'N/A') payment.transactionId = `CASH-${Date.now()}`;
             const coveredDetails = getPaymentPeriodDetails(payment, pending, status, now);
 
             try {
                 await persistPayment(payment, status, pending, now);
-                savePaymentToHistory({ ...payment, status, profileEmail: ownEmail, paidAt: isCash ? '' : now.toISOString(), coveredDueDetails: coveredDetails });
-                if (isCash) {
-                    saveActivityNotification({
-                        id: `payment-pending-${payment.id}`,
-                        to: ownEmail,
-                        type: 'payment_pending',
-                        title: 'Payment awaiting confirmation',
-                        message: `আপনার ৳${payment.total.toLocaleString('en-BD')} cash payment confirmation-এর অপেক্ষায় আছে।`,
-                        amount: payment.total,
-                        status,
-                        transactionId: payment.transactionId,
-                        paymentId: payment.id,
-                        read: false,
-                        createdAt: now.toISOString()
-                    });
-                    await db.collection('notifications').add({
-                        to: 'sbrymsteam@gmail.com',
-                        subject: `Cash payment confirmation required: ৳${payment.total}`,
-                        message: `Cash payment from ${payment.profileName} requires admin confirmation. Transaction: ${payment.transactionId}`,
-                        paymentId: payment.id,
-                        type: 'cash_payment_confirmation',
-                        read: false,
-                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
-                    });
-                    sendAppPush(
-                        'sbrymsteam@gmail.com',
-                        `Cash payment confirmation required: ৳${payment.total}`,
-                        `Cash payment from ${payment.profileName} requires admin confirmation. Transaction: ${payment.transactionId}`,
-                        `cash-payment-confirmation-${payment.id}`
-                    );
-                    localStorage.removeItem('pending_payment');
-                    showSuccess('Cash payment request জমা হয়েছে। Admin confirmation-এর পর Paid হবে।');
-                } else {
-                    localStorage.setItem('last_completed_payment', JSON.stringify({
-                        ...pending,
-                        profileEmail: ownEmail,
-                        status: 'Paid',
-                        paidAt: now.toISOString(),
-                        fee: payment.fee,
-                        fine: payment.fine,
-                        transactionId: payment.transactionId,
-                        paymentRecordId: payment.id,
-                        carriedRowIds: Array.isArray(pending.carriedRowIds) ? pending.carriedRowIds : [],
-                        star: coveredDetails.length ? coveredDetails[coveredDetails.length - 1].star : 1
-                    }));
-                    saveActivityNotification({
-                        id: `payment-success-${payment.id}`,
-                        to: ownEmail,
-                        type: 'payment_success',
-                        title: 'Payment successful',
-                        message: `আপনার ৳${payment.total.toLocaleString('en-BD')} payment সফল হয়েছে। Transaction ID: ${payment.transactionId}`,
-                        amount: payment.total,
-                        status: 'Paid',
-                        transactionId: payment.transactionId,
-                        paymentId: payment.id,
-                        read: false,
-                        createdAt: now.toISOString()
-                    });
-                    await db.collection('notifications').add({
-                        to: 'sbrymsteam@gmail.com',
-                        subject: `Payment received: ${payment.profileName} ৳${payment.total}`,
-                        message: `Payment ${payment.id} received from ${payment.profileName} (${ownEmail}). Amount: ৳${payment.total}. Transaction: ${payment.transactionId}`,
-                        type: 'payment_received',
-                        paymentId: payment.id,
-                        read: false,
-                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
-                    });
-                    sendAppPush(
-                        'sbrymsteam@gmail.com',
-                        `Payment received: ${payment.profileName} ৳${payment.total}`,
-                        `Payment ${payment.id} received from ${payment.profileName} (${ownEmail}). Amount: ৳${payment.total}. Transaction: ${payment.transactionId}`,
-                        `payment-received-${payment.id}`
-                    );
-                    localStorage.removeItem('pending_payment');
-                    showSuccess('পেমেন্ট সফলভাবে রেকর্ড করা হয়েছে!');
-                }
+                savePaymentToHistory({ ...payment, status, profileEmail: ownEmail, paidAt: '', coveredDueDetails: coveredDetails });
+                saveActivityNotification({
+                    id: `payment-pending-${payment.id}`,
+                    to: ownEmail,
+                    type: 'payment_pending',
+                    title: 'Payment awaiting confirmation',
+                    message: `আপনার ৳${payment.total.toLocaleString('en-BD')} ${payment.paymentMethod} payment admin confirmation-এর অপেক্ষায় আছে।`,
+                    amount: payment.total,
+                    status,
+                    transactionId: payment.transactionId,
+                    paymentId: payment.id,
+                    read: false,
+                    createdAt: now.toISOString()
+                });
+                sendAppPush(
+                    'sbrymsteam@gmail.com',
+                    `Payment confirmation required: ৳${payment.total}`,
+                    `Payment from ${payment.profileName} requires admin confirmation. Transaction: ${payment.transactionId}`,
+                    `payment-confirmation-${payment.id}`
+                );
+                localStorage.removeItem('pending_payment');
+                showSuccess('Payment request জমা হয়েছে। Admin যাচাই করে confirm করলে Paid দেখাবে।');
                 resetForm();
                 loadTransactionHistory();
-                setTimeout(() => { window.location.href = 'deposit.html'; }, isCash ? 1800 : 1200);
+                setTimeout(() => { window.location.href = 'deposit.html'; }, 1800);
             } catch (error) {
                 console.error('Could not save payment:', error);
                 showError(error.message || 'Payment সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।');
@@ -1358,7 +1406,9 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
                     }
                     const amount = Number(pending.fee) + (Number(pending.fine) || 0)
                         || Number(new URLSearchParams(window.location.search).get('fee')) || 0;
-                    showEPSWidget(amount);
+                    // Keep the gateway open so the user can customize method, fee and fine.
+                    // EPS opens only when the final payment button is pressed.
+                    console.log('Payment details ready:', amount);
                 }
             } catch (error) {
                 console.error('Could not restore the pending payment:', error);

@@ -20,7 +20,7 @@
   if (window.location.pathname.toLowerCase().endsWith('/leaderboard.html')) {
     const leaderboardStyle = document.createElement('link');
     leaderboardStyle.rel = 'stylesheet';
-    leaderboardStyle.href = 'assets/web-leaderboard.css?v=2';
+    leaderboardStyle.href = 'assets/web-leaderboard.css?v=6';
     document.head.appendChild(leaderboardStyle);
   }
   document.documentElement.classList.add('web-category-menu-enabled');
@@ -40,6 +40,7 @@
     ['Project', 'project.html', '◇'],
     ['Team Meet', 'team-meet.html', '◌'],
     ['Notifications', 'notifications.html', '♢'],
+    ['Approval Requests', 'approval-requests.html', '✓'],
     ['My Profile', 'profile.html', '◍'],
     ['Settings', 'settings.html', '⚙'],
     ['Smart AI', 'sbryms-smart-ai.html', '✦']

@@ -2276,16 +2276,22 @@
 
     function createInAppNotification({ to, type, title, message, from }) {
       const recipient = String(to || '').trim().toLowerCase();
-      if (!recipient || recipient === currentUserEmail || !db) return;
-      db.collection('notifications').add({
-        to: recipient,
-        from: from || currentUserEmail,
-        type,
-        title,
-        message,
-        read: false,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
-      }).catch(error => console.error('Failed to create in-app notification:', error));
+      if (!recipient || !db) return;
+      const recipients = recipient === 'all'
+        ? [...new Set(members.map(member => String(member.email || '').trim().toLowerCase()))]
+        : [recipient];
+      Promise.all(recipients
+        .filter(email => email && email !== currentUserEmail)
+        .map(email => db.collection('notifications').add({
+          to: email,
+          from: from || currentUserEmail,
+          type,
+          title,
+          message,
+          read: false,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        })))
+        .catch(error => console.error('Failed to create in-app notification:', error));
       if (type === 'message') {
         const pushReady = window.sbrymsPushReady || Promise.resolve(window.sbrymsPush);
         pushReady
@@ -2811,7 +2817,17 @@
       db.collection('calls')
         .where('groupId', '==', 'team-group')
         .onSnapshot(snapshot => {
-          const call = snapshot.docs.find(doc => doc.data().status === 'ringing');
+          const activeGroupCall = snapshot.docs.find(doc => doc.id === activeIncomingCallId);
+          if (activeGroupCall && activeGroupCall.data().status !== 'ringing') {
+            stopIncomingCallTone();
+            const activeBanner = document.getElementById('incomingCall');
+            if (activeBanner) activeBanner.style.display = 'none';
+            activeIncomingCallId = null;
+          }
+          const call = snapshot.docs.find(doc =>
+            doc.data().status === 'ringing'
+            && String(doc.data().callerId || '').trim().toLowerCase() !== currentUserEmail
+          );
           if (call) showIncomingCall(call, true);
         }, error => console.error('Team group call listener failed:', error));
     }

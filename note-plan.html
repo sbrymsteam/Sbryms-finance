@@ -42,16 +42,18 @@
     #galleryInput,#cameraInput { display:none; }
     @media (max-width:420px){ main{padding:12px 28px 178px}#noteTitle{font-size:30px}#noteBody{font-size:20px}.format-grid{gap:5px}.format-btn{height:42px} }
   </style>
+  <link rel="stylesheet" href="assets/shared-notes.css?v=1">
 </head>
-<body>
+<body class="sbryms-note-feed feed-view">
   <div class="app">
     <header>
-      <button class="round-btn" type="button" onclick="history.length>1?history.back():location.href='FACE APP.html'" aria-label="Back">‹</button>
+      <button class="round-btn" type="button" id="noteBackButton" aria-label="Back">‹</button>
       <div class="history">
         <button class="round-btn" type="button" onclick="document.execCommand('undo')" aria-label="Undo">↶</button>
         <button class="round-btn" type="button" onclick="document.execCommand('redo')" aria-label="Redo">↷</button>
       </div>
       <div class="header-actions">
+        <span class="note-save-state" id="noteSaveState" role="status" aria-live="polite">Draft</span>
         <button class="round-btn" type="button" id="menuButton" aria-label="Menu">⋮</button>
       </div>
       <div class="menu-popover" id="menuPopover">
@@ -61,8 +63,31 @@
       </div>
     </header>
     <main>
-      <input id="noteTitle" maxlength="120" placeholder="Title">
-      <div id="noteBody" contenteditable="true" role="textbox" aria-multiline="true"></div>
+      <section class="note-feed" id="noteFeed" aria-label="Shared notes">
+        <div class="note-feed-header">
+          <div><h1>Notes</h1><p id="noteFeedStatus">Shared with every member</p></div>
+          <button class="note-feed-new" type="button" id="feedNewNote">＋ New note</button>
+        </div>
+      </section>
+      <section class="note-detail" id="noteDetail">
+        <button class="note-detail-back" type="button" id="noteDetailBack">‹ <span>All notes</span></button>
+        <div class="detail-author" id="detailAuthor"></div>
+        <input id="noteTitle" maxlength="120" placeholder="Title">
+        <div id="noteBody" contenteditable="true" role="textbox" aria-multiline="true"></div>
+        <div class="detail-actions">
+          <button type="button" id="likeNote">♡ Like</button>
+          <span id="likeCount">0 likes</span>
+        </div>
+        <div class="liker-row" id="likerRow"></div>
+        <section aria-label="Comments">
+          <h3 style="margin:14px 0 8px;font-size:14px">Comments</h3>
+          <div class="comment-list" id="commentList"></div>
+          <form class="comment-form" id="commentForm">
+            <input id="commentInput" maxlength="500" placeholder="Write a comment..." required>
+            <button type="submit">Post</button>
+          </form>
+        </section>
+      </section>
     </main>
   </div>
 
@@ -101,39 +126,136 @@
     const menu=document.getElementById('menuPopover');
     const formatPanel=document.getElementById('formatPanel');
     const mediaPanel=document.getElementById('mediaPanel');
-    let identity='guest';
+    const db=firebase.firestore();
+    let currentUser=null;
+    let currentProfile={name:'',photo:''};
     let currentNoteId='';
+    let currentNote=null;
+    let notes=[];
+    let stopNotes=null;
+    let stopLikes=null;
+    let stopComments=null;
+    let saveTimer=null;
+    let draftSnapshot='';
 
-    function storageKey(){ return `sbryms_note_plan_${identity}`; }
-    function loadNotes(){ try{return JSON.parse(localStorage.getItem(storageKey())||'[]')}catch(error){return[]} }
-    function saveNotes(notes){ localStorage.setItem(storageKey(),JSON.stringify(notes)); }
-    function saveCurrentNote(){
-      const cleanTitle=title.value.trim();
-      const cleanBody=body.innerHTML.trim();
-      if(!cleanTitle&&!cleanBody){return false}
-      const notes=loadNotes();
-      const note={id:currentNoteId||String(Date.now()),title:cleanTitle||'Untitled',body:cleanBody,time:new Date().toLocaleString()};
-      const index=notes.findIndex(item=>item.id===note.id);
-      if(index>=0)notes[index]=note;else notes.unshift(note);
-      currentNoteId=note.id;
-      saveNotes(notes);
-      return true;
-    }
-    function newNote(){ currentNoteId='';title.value='';body.innerHTML='';title.focus();menu.classList.remove('open'); }
-    function deleteCurrentNote(){
-      if(!currentNoteId)return;
-      saveNotes(loadNotes().filter(note=>note.id!==currentNoteId));
-      newNote();
+    function escapeHtml(value){return String(value||'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);}
+    function initials(name){const parts=String(name||'Member').trim().split(/\s+/).filter(Boolean);return parts.slice(0,2).map(part=>part.charAt(0)).join('').toUpperCase()||'M';}
+    function safePhoto(value){const photo=String(value||'').trim();return /^https:\/\//i.test(photo)||/^data:image\/(?:jpeg|png|gif|webp);base64,/i.test(photo)?photo:'';}
+    function avatarMarkup(profile,className='note-author-photo'){const photo=safePhoto(profile.photo);return photo?`<span class="${className}"><img src="${escapeHtml(photo)}" alt="" referrerpolicy="no-referrer"></span>`:`<span class="${className}">${escapeHtml(initials(profile.name))}</span>`;}
+    function textPreview(html){const el=document.createElement('div');el.innerHTML=String(html||'');return (el.textContent||el.innerText||'').replace(/\s+/g,' ').trim();}
+    function formatDate(value){const date=value&&typeof value.toDate==='function'?value.toDate():value?new Date(value):null;return date&& !Number.isNaN(date.getTime())?date.toLocaleString('bn-BD',{dateStyle:'medium',timeStyle:'short'}):'';}
+
+    async function loadProfile(user){
+      currentProfile={name:String(user.displayName||user.email||'Member').trim(),photo:safePhoto(localStorage.getItem(`user_${user.uid}_profile_photo`)||localStorage.getItem('profile_photo')||'')};
+      try{const snap=await db.collection('users').doc(user.uid).get();if(snap.exists){const data=snap.data()||{};currentProfile={name:String(data.name||data.displayName||currentProfile.name).trim(),photo:safePhoto(data.photo||data.profilePhoto||data.photoURL||data.avatar||currentProfile.photo)};}}
+      catch(error){console.warn('Could not load note author profile:',error)}
     }
 
-    let saveTimer;
-    function scheduleSave(){ clearTimeout(saveTimer);saveTimer=setTimeout(saveCurrentNote,450); }
+    function setSaveState(state){
+      const el=document.getElementById('noteSaveState');if(!el)return;
+      el.classList.toggle('is-saving',state==='Saving…'||state==='Draft');el.classList.toggle('is-saved',state==='Saved');el.textContent=state;
+    }
+    async function leaveDetailSaveThenShowFeed(){
+      if(currentUser&&currentNoteId&&currentNote?.ownerUid===currentUser.uid&&draftSnapshot!==`${title.value}\u0000${body.innerHTML}`)await saveCurrentNote();
+      showFeed();
+    }
+    function showFeed(){
+      document.body.classList.add('feed-view');document.body.classList.remove('detail-view','owner-edit-authorized');
+      if(stopLikes)stopLikes();if(stopComments)stopComments();stopLikes=null;stopComments=null;currentNoteId='';currentNote=null;
+      draftSnapshot='';renderFeed();
+    }
+    function showDetail(note){
+      currentNoteId=note.id;currentNote=note;
+      document.body.classList.remove('feed-view');document.body.classList.add('detail-view');
+      const owned=currentUser&&currentNote.ownerUid===currentUser.uid;
+      document.body.classList.toggle('owner-edit-authorized',Boolean(owned));
+      title.value=String(note.title||'Untitled');title.readOnly=!owned;body.innerHTML=String(note.body||'');body.contentEditable=owned?'true':'false';draftSnapshot=`${title.value}\u0000${body.innerHTML}`;setSaveState(owned?'Saved':'View');
+      document.getElementById('detailAuthor').innerHTML=`${avatarMarkup({name:note.authorName,photo:note.authorPhoto},'note-author-photo')}<div class="note-author-copy"><strong>${escapeHtml(note.authorName||'Member')}</strong><span>${escapeHtml(formatDate(note.updatedAt||note.createdAt))}</span></div>`;
+      subscribeDetail();
+    }
+
+    function renderFeed(){
+      const feed=document.getElementById('noteFeed');const status=document.getElementById('noteFeedStatus');
+      [...feed.querySelectorAll('.note-card')].forEach(card=>card.remove());
+      status.textContent=`${notes.length} shared ${notes.length===1?'note':'notes'}`;
+      if(!notes.length){feed.insertAdjacentHTML('beforeend','<div class="empty-state" style="padding:32px;text-align:center;color:#7f91a8">কোনো নোট নেই। প্রথম নোটটি লিখুন।</div>');return}
+      notes.forEach(note=>{
+        const likes=note.likeCount||0;const ownLike=Array.isArray(note.likes)&&note.likes.includes(currentUser?.uid);
+        const preview=textPreview(note.body)||'No additional text';
+        const card=document.createElement('article');card.className='note-card';card.dataset.noteId=note.id;
+        card.innerHTML=`<div class="note-card-author">${avatarMarkup({name:note.authorName,photo:note.authorPhoto})}<div class="note-author-copy"><strong>${escapeHtml(note.authorName||'Member')}</strong><span>${escapeHtml(formatDate(note.updatedAt||note.createdAt))}</span></div></div><h2>${escapeHtml(note.title||'Untitled')}</h2><p class="note-card-preview">${escapeHtml(preview)}</p><div class="note-card-meta"><button type="button" data-card-like="${escapeHtml(note.id)}" class="${ownLike?'liked':''}">${ownLike?'♥':'♡'} ${likes}</button><span>${Number(note.commentCount)||0} comments</span></div>`;
+        card.addEventListener('click',event=>{if(event.target.closest('[data-card-like]'))return;showDetail(note)});
+        card.querySelector('[data-card-like]').addEventListener('click',event=>{event.stopPropagation();toggleLike(note)});
+        feed.appendChild(card);
+      });
+    }
+
+    async function saveCurrentNote(){
+      if(!currentUser){setSaveState('Login required');return false}
+      const cleanTitle=title.value.trim();const cleanBody=body.innerHTML.trim();
+      if(!cleanTitle&&!cleanBody){setSaveState('Draft');return false}
+      try{
+        setSaveState('Saving…');
+        const ref=currentNoteId?db.collection('shared_notes').doc(currentNoteId):db.collection('shared_notes').doc();
+        const existed=Boolean(currentNoteId);currentNoteId=ref.id;
+        const payload={title:cleanTitle||'Untitled',body:cleanBody,ownerUid:existed&&currentNote?currentNote.ownerUid:currentUser.uid,ownerEmail:String(currentUser.email||'').trim().toLowerCase(),authorName:existed&&currentNote?currentNote.authorName:currentProfile.name,authorPhoto:existed&&currentNote?currentNote.authorPhoto:currentProfile.photo,updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
+        if(!existed)payload.createdAt=firebase.firestore.FieldValue.serverTimestamp();
+        await ref.set(payload,{merge:true});
+        currentNote={id:ref.id,...payload,updatedAt:new Date(),createdAt:existed&&currentNote?.createdAt?currentNote.createdAt:new Date()};
+        currentNoteId=ref.id;
+        if(!existed){
+          const notificationText=`${currentProfile.name} একটি নতুন নোট যোগ করেছেন: ${payload.title}`;
+          await db.collection('notifications').add({to:'all',subject:'নতুন নোট যোগ হয়েছে',message:notificationText,type:'shared_note',noteId:ref.id,read:false,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+        }
+        draftSnapshot=`${cleanTitle}\u0000${cleanBody}`;setSaveState('Saved');menu.classList.remove('open');return true;
+      }catch(error){console.error('Could not save shared note:',error);setSaveState('Save failed');alert('নোট save করা যায়নি। ইন্টারনেট সংযোগ ও login check করে আবার চেষ্টা করুন।');return false}
+    }
+
+    function newNote(){
+      currentNoteId='';currentNote=null;title.value='';body.innerHTML='';title.readOnly=false;body.contentEditable='true';
+      document.body.classList.remove('feed-view');document.body.classList.add('detail-view','owner-edit-authorized');
+      document.getElementById('detailAuthor').innerHTML=`${avatarMarkup(currentProfile)}<div class="note-author-copy"><strong>${escapeHtml(currentProfile.name)}</strong><span>New note</span></div>`;
+      document.getElementById('likerRow').innerHTML='';document.getElementById('commentList').innerHTML='';document.getElementById('likeCount').textContent='0 likes';draftSnapshot='';setSaveState('Draft');
+      title.focus();menu.classList.remove('open');
+    }
+
+    async function deleteCurrentNote(){
+      if(!currentNoteId||!currentUser||currentNote?.ownerUid!==currentUser.uid)return;
+      if(!confirm('এই নোটটি delete করবেন?'))return;
+      await db.collection('shared_notes').doc(currentNoteId).delete();showFeed();
+    }
+
+    async function toggleLike(note){
+      if(!currentUser)return;
+      const ref=db.collection('shared_notes').doc(note.id);const snap=await ref.get();if(!snap.exists)return;
+      const data=snap.data()||{};let likes=Array.isArray(data.likes)?data.likes.slice():[];
+      const index=likes.indexOf(currentUser.uid);const adding=index<0;if(adding)likes.push(currentUser.uid);else likes.splice(index,1);
+      await ref.set({likes,likeCount:likes.length,likers:adding?[...(Array.isArray(data.likers)?data.likers:[]).filter(item=>item.uid!==currentUser.uid),{uid:currentUser.uid,name:currentProfile.name,photo:currentProfile.photo}]: (Array.isArray(data.likers)?data.likers:[]).filter(item=>item.uid!==currentUser.uid)},{merge:true});
+      if(adding&&data.ownerUid&&data.ownerUid!==currentUser.uid)await db.collection('notifications').add({to:data.ownerEmail||data.ownerUid,subject:'নোটে নতুন like',message:`${currentProfile.name} আপনার নোটে like দিয়েছেন: ${data.title||'Untitled'}`,type:'shared_note_like',noteId:note.id,read:false,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+    }
+
+    function subscribeDetail(){
+      if(stopLikes)stopLikes();if(stopComments)stopComments();
+      const ref=db.collection('shared_notes').doc(currentNoteId);
+      stopLikes=ref.onSnapshot(snapshot=>{if(!snapshot.exists)return;const data=snapshot.data()||{};currentNote={id:snapshot.id,...data};const likers=Array.isArray(data.likers)?data.likers:[];const liked=likers.some(item=>item.uid===currentUser?.uid)||Array.isArray(data.likes)&&data.likes.includes(currentUser?.uid);const likeButton=document.getElementById('likeNote');likeButton.classList.toggle('liked',liked);likeButton.textContent=liked?'♥ Liked':'♡ Like';document.getElementById('likeCount').textContent=`${likers.length||data.likeCount||0} likes`;document.getElementById('likerRow').innerHTML=likers.map(liker=>`<span class="liker-chip">${escapeHtml(liker.name||'Member')}</span>`).join('');});
+      stopComments=ref.collection('comments').orderBy('createdAt','desc').onSnapshot(snapshot=>{const comments=snapshot.docs.map(doc=>({id:doc.id,...doc.data()}));document.getElementById('commentList').innerHTML=comments.length?comments.map(comment=>`<article class="comment-item">${avatarMarkup({name:comment.authorName,photo:comment.authorPhoto},'comment-avatar')}<div class="comment-copy"><strong>${escapeHtml(comment.authorName||'Member')}</strong><p>${escapeHtml(comment.text)}</p></div></article>`).join(''):'<p style="color:#7f91a8;font-size:12px">এখনো কোনো comment নেই।</p>';},error=>console.warn('Could not subscribe to note comments:',error));
+    }
+
+
+    function scheduleSave(){
+      clearTimeout(saveTimer);
+      if(!currentUser)return;
+      if(!currentNoteId||currentNote?.ownerUid===currentUser.uid){
+        setSaveState('Draft');
+        saveTimer=setTimeout(()=>{saveCurrentNote()},700);
+      }
+    }
     title.addEventListener('input',scheduleSave);
     body.addEventListener('input',scheduleSave);
 
     document.getElementById('menuButton').addEventListener('click',()=>menu.classList.toggle('open'));
     document.getElementById('newNote').addEventListener('click',newNote);
-    document.getElementById('saveNote').addEventListener('click',()=>{if(saveCurrentNote())menu.classList.remove('open')});
+    document.getElementById('saveNote').addEventListener('click',()=>{saveCurrentNote()});
     document.getElementById('deleteNote').addEventListener('click',deleteCurrentNote);
 
     document.getElementById('gridTool').addEventListener('click',()=>{formatPanel.classList.toggle('open');mediaPanel.classList.remove('open')});
@@ -163,9 +285,36 @@
     document.getElementById('galleryInput').addEventListener('change',insertSelectedImage);
     document.getElementById('recognizeText').addEventListener('click',()=>document.getElementById('galleryInput').click());
 
-    document.addEventListener('click',event=>{if(!event.target.closest('#menuButton')&&!event.target.closest('#menuPopover'))menu.classList.remove('open')});
+    document.getElementById('noteBackButton').addEventListener('click',async()=>{
+      if(document.body.classList.contains('detail-view'))await leaveDetailSaveThenShowFeed();
+      else if(history.length>1)history.back();else location.href='FACE APP.html';
+    });
+    document.getElementById('feedNewNote').addEventListener('click',newNote);
+    document.getElementById('noteDetailBack').addEventListener('click',leaveDetailSaveThenShowFeed);
+    document.getElementById('likeNote').addEventListener('click',()=>{if(currentNote)toggleLike(currentNote)});
+    document.getElementById('commentForm').addEventListener('submit',async event=>{
+      event.preventDefault();if(!currentUser||!currentNoteId)return;
+      const input=document.getElementById('commentInput');const text=input.value.trim();if(!text)return;
+      await db.collection('shared_notes').doc(currentNoteId).collection('comments').add({text,authorUid:currentUser.uid,authorName:currentProfile.name,authorPhoto:currentProfile.photo,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+      await db.collection('shared_notes').doc(currentNoteId).set({commentCount:firebase.firestore.FieldValue.increment(1)},{merge:true});
+      if(currentNote?.ownerUid&&currentNote.ownerUid!==currentUser.uid)await db.collection('notifications').add({to:currentNote.ownerEmail||currentNote.ownerUid,subject:'নোটে নতুন comment',message:`${currentProfile.name} আপনার নোটে comment করেছেন: ${text}`,type:'shared_note_comment',noteId:currentNoteId,read:false,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+      input.value='';
+    });
 
-    auth.onAuthStateChanged(user=>{ identity=user?String(user.email||user.uid).toLowerCase():`guest_${localStorage.getItem('currentUserEmail')||'account'}`;scheduleSave(); });
+    document.addEventListener('click',event=>{if(!event.target.closest('#menuButton')&&!event.target.closest('#menuPopover'))menu.classList.remove('open')});
+    window.addEventListener('beforeunload',()=>{
+      if(currentUser&&document.body.classList.contains('detail-view')&&currentNoteId&&draftSnapshot!==`${title.value}\u0000${body.innerHTML}`)saveCurrentNote();
+    });
+
+    auth.onAuthStateChanged(async user=>{
+      if(stopNotes)stopNotes();
+      currentUser=user;
+      if(!user){showFeed();document.getElementById('noteFeedStatus').textContent='Login করলে shared notes দেখা যাবে';return}
+      await loadProfile(user);
+      stopNotes=db.collection('shared_notes').orderBy('updatedAt','desc').onSnapshot(snapshot=>{
+        notes=snapshot.docs.map(doc=>({id:doc.id,...doc.data()}));document.getElementById('noteFeedStatus').textContent=`${notes.length} shared ${notes.length===1?'note':'notes'}`;renderFeed();
+      },error=>{console.error('Could not load shared notes:',error);document.getElementById('noteFeedStatus').textContent='নোট লোড করা যায়নি'});
+    });
   </script>
   <script src="assets/web-category-menu.js"></script>
 </body>

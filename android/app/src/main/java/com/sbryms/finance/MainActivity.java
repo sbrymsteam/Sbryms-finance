@@ -60,11 +60,19 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onBackPressed() {
+        WebView webView = getBridge() == null ? null : getBridge().getWebView();
+        if (webView != null && webView.getUrl() != null
+            && webView.getUrl().contains("/team-meet-call.html")) {
+            webView.evaluateJavascript(
+                "window.dispatchEvent(new Event('sbryms:end-active-call'));",
+                null
+            );
+            return;
+        }
         if (ActiveCallService.isRunning()) {
             moveTaskToBack(true);
             return;
         }
-        WebView webView = getBridge() == null ? null : getBridge().getWebView();
         if (webView != null && webView.canGoBack()) {
             webView.goBack();
             return;

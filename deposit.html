@@ -491,27 +491,54 @@ ue {
     display: grid !important;
     place-items: center !important;
     padding: 16px !important;
-    background: rgba(7, 17, 36, 0.58) !important;
+    background: rgba(4, 12, 25, 0.58) !important;
+    backdrop-filter: blur(10px) saturate(115%) !important;
+    -webkit-backdrop-filter: blur(10px) saturate(115%) !important;
 }
 .due-review-panel {
     width: min(420px, 100%) !important;
     max-height: 80vh !important;
     overflow: auto !important;
-    padding: 18px !important;
-    border-radius: 14px !important;
-    background: #edf4f9 !important;
-    color: #111827 !important;
-    box-shadow: 0 16px 40px rgba(0,0,0,.25) !important;
+    padding: 20px !important;
+    border: 1px solid rgba(210, 229, 248, 0.20) !important;
+    border-radius: 18px !important;
+    background: rgba(15, 34, 57, 0.78) !important;
+    color: #f3f8ff !important;
+    box-shadow: 0 24px 60px rgba(0,0,0,.50), inset 0 1px 0 rgba(255,255,255,.10) !important;
+    backdrop-filter: blur(24px) saturate(145%) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(145%) !important;
 }
-.due-review-panel h3 { margin: 0 0 6px !important; }
-.due-review-panel p { margin: 0 0 12px !important; font-size: 12px !important; }
-.due-review-list { display: grid !important; gap: 7px !important; }
-.due-review-list div { display: flex !important; justify-content: space-between !important; gap: 10px !important; font-size: 12px !important; }
-.due-review-total { display: block !important; margin-top: 14px !important; }
-.due-review-actions { display: flex !important; justify-content: flex-end !important; gap: 8px !important; margin-top: 16px !important; }
-.due-review-actions button { padding: 8px 14px !important; border: 0 !important; border-radius: 7px !important; cursor: pointer !important; }
-.due-review-cancel { background: #dbe3ef !important; color: #111827 !important; }
-.due-review-next { background: #2563eb !important; color: #fff !important; }
+.due-review-panel h3 { margin: 0 0 7px !important; color: #ffffff !important; font-size: 18px !important; }
+.due-review-panel p { margin: 0 0 14px !important; font-size: 12px !important; color: #b9c9db !important; line-height: 1.5 !important; }
+.due-review-list { display: grid !important; gap: 8px !important; }
+.due-review-list div {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 10px !important;
+    min-height: 42px !important;
+    padding: 9px 11px !important;
+    border: 1px solid rgba(186, 213, 239, 0.12) !important;
+    border-radius: 10px !important;
+    background: rgba(31, 54, 82, 0.92) !important;
+    color: #edf6ff !important;
+    font-size: 12px !important;
+}
+.due-review-list div b { color: #ffd0e4 !important; white-space: nowrap !important; }
+.due-review-total {
+    display: block !important;
+    margin-top: 14px !important;
+    padding: 12px !important;
+    border-radius: 10px !important;
+    background: rgba(223,20,110,.14) !important;
+    border: 1px solid rgba(255,127,184,.22) !important;
+    color: #fff3f8 !important;
+    text-align: right !important;
+}
+.due-review-actions { display: flex !important; justify-content: flex-end !important; gap: 9px !important; margin-top: 16px !important; }
+.due-review-actions button { min-height: 40px !important; padding: 8px 16px !important; border: 0 !important; border-radius: 9px !important; cursor: pointer !important; font-weight: 700 !important; }
+.due-review-cancel { background: rgba(255,255,255,.09) !important; color: #edf6ff !important; border: 1px solid rgba(186,213,239,.18) !important; }
+.due-review-next { background: linear-gradient(135deg, #d91074, #ed4e91) !important; color: #fff !important; }
     .star-badge {
         color: #111827 !important;
     }
@@ -853,6 +880,7 @@ ue {
     .all-deposit-cell.is-paid .all-deposit-status { color: #4ade80; }
     .all-deposit-cell.is-pending .all-deposit-status { color: #fbbf24; }
     .all-deposit-cell.is-unpaid .all-deposit-status { color: #fb7185; }
+    .all-deposit-cell.is-failed .all-deposit-status { color: #fb7185; }
     .all-deposit-cell.is-coming .all-deposit-status { color: #6ee7b7; }
     .all-deposit-stars { display: block; margin-top: 3px; color: #facc15; letter-spacing: 1px; }
     .all-deposit-pay {
@@ -1509,7 +1537,13 @@ ue {
                     console.warn('Ordered member query failed; loading users without ordering:', orderedQueryError);
                     snapshot = await membersDb.collection('users').get();
                 }
-                registeredMemberAccounts = snapshot.docs.map(doc => {
+                registeredMemberAccounts = snapshot.docs
+                    .filter(doc => {
+                        const data = doc.data() || {};
+                        const email = String(data.email || data.emailAddress || '').trim().toLowerCase();
+                        return email !== 'sbrymsteam@gmail.com';
+                    })
+                    .map(doc => {
                     const data = doc.data() || {};
                     const email = String(data.email || data.emailAddress || '').trim().toLowerCase();
                     const name = String(data.name || data.displayName || '').trim() || 'Member';
@@ -1649,12 +1683,18 @@ ue {
 
         function isPeriodPaid(row) {
             const status = getPeriodStatus(row);
-            return row.status === 'Paid' || Boolean(status && status.status === 'Paid');
+            return status ? status.status === 'Paid' : row.status === 'Paid';
         }
 
         function isPeriodPaymentSubmitted(row) {
+            if (!row) return false;
             const status = getPeriodStatus(row);
-            return Boolean(status && ['Paid', 'Pending Confirmation'].includes(status.status));
+            const rowStatus = String(row.status || '').trim().toLowerCase();
+            const periodStatus = String(status && status.status || '').trim().toLowerCase();
+            if (status) return ['paid', 'pending confirmation'].includes(periodStatus);
+            return rowStatus === 'paid'
+                || rowStatus === 'pending confirmation'
+                || periodStatus === 'pending confirmation';
         }
 
         function getPrivatePeriodDetail(row) {
@@ -1763,6 +1803,8 @@ ue {
                     ? 'Paid'
                     : summary && summary.status === 'Pending Confirmation'
                         ? 'Payment confirmation pending'
+                        : summary && summary.status === 'Failed Payment'
+                            ? 'Payment failed'
                         : summary && summary.status === 'Pending'
                             ? 'Payment pending'
                             : 'Unpaid';
@@ -1818,7 +1860,9 @@ ue {
                         const item = document.createElement('div');
                         item.className = 'deposit-history-item';
                         const heading = document.createElement('strong');
-                        heading.textContent = payment.status === 'Pending Confirmation' ? 'Payment pending' : 'Payment successful';
+                        heading.textContent = payment.status === 'Pending Confirmation'
+                            ? 'Payment pending'
+                            : payment.status === 'Failed Payment' ? 'Payment failed' : 'Payment successful';
                         const details = document.createElement('span');
                         const coveredDetail = Array.isArray(payment.coveredDueDetails)
                             ? payment.coveredDueDetails.find(detail =>
@@ -1846,6 +1890,8 @@ ue {
                         const star = coveredDetail ? coveredDetail.star : payment.star;
                         details.textContent = payment.status === 'Pending Confirmation'
                             ? `৳${Number(payment.total) || 0} · Admin confirmation বাকি`
+                            : payment.status === 'Failed Payment'
+                                ? `৳${Number(payment.total) || 0} · Admin payment confirm করেননি${payment.rejectionReason ? ` · ${payment.rejectionReason}` : ''}`
                             : `পরিশোধের তারিখ: ${Number.isNaN(paidAt.getTime()) ? 'তথ্য নেই' : paidAt.toLocaleString('bn-BD')} · দেরি: ${lateDays} দিন · জরিমানা: ৳${fine} · Star: ${star === 'cross' ? 'নেই' : `${Number(star) || 0}টি`} · এই payment: ৳${Number(coveredDetail && coveredDetail.fee) + Number(coveredDetail && coveredDetail.fine) || Number(payment.total) || 0}`;
                         item.append(heading, details);
                         panel.appendChild(item);
@@ -2014,6 +2060,7 @@ ue {
                             summary && ['Pending', 'Pending Confirmation'].includes(summary.status)
                             || detail && ['Pending', 'Pending Confirmation'].includes(detail.status)
                         );
+                        const failed = !paid && Boolean(summary && summary.status === 'Failed Payment');
                         const ownAccount = String(row.profileEmail || '').trim().toLowerCase()
                             === getCurrentAuthEmail();
                         const dueDate = getRowDueDate(row);
@@ -2034,7 +2081,7 @@ ue {
                             fine = getCurrentFine(row);
                         }
 
-                        cell.className = `all-deposit-cell ${paid ? 'is-paid' : pending ? 'is-pending' : coming ? 'is-coming' : 'is-unpaid'}`;
+                        cell.className = `all-deposit-cell ${paid ? 'is-paid' : pending ? 'is-pending' : failed ? 'is-failed' : coming ? 'is-coming' : 'is-unpaid'}`;
                         cell.tabIndex = 0;
                         cell.setAttribute('aria-label', `${account.name}, ${row.date} ${row.year}: payment details`);
                         cell.title = 'Open payment details';
@@ -2064,6 +2111,8 @@ ue {
                             }
                         } else if (pending) {
                             status.textContent = 'Pending';
+                        } else if (failed) {
+                            status.textContent = 'Failed · Pay again';
                         } else if (coming) {
                             status.textContent = daysUntil === 0 ? 'Due today' : `${daysUntil}d left`;
                         } else {
@@ -2174,6 +2223,7 @@ ue {
                 const privateDetail = getPrivatePeriodDetail(row);
                 const isPaid = isPeriodPaid(row);
                 const isPending = !isPaid && periodStatus && periodStatus.status === 'Pending Confirmation';
+                const isFailed = !isPaid && periodStatus && periodStatus.status === 'Failed Payment';
                 const currentEmail = getCurrentAuthEmail();
                 const isOwnAccount = String(row.profileEmail || '').trim().toLowerCase() === currentEmail;
                 const displayFee = isOwnAccount
@@ -2228,9 +2278,11 @@ ue {
                             ? '<span class="pay-pill is-paid">paid</span>'
                             : (isPending || !isOwnAccount
                                 ? '<span class="pay-pill is-pending">pending</span>'
-                                : (isOverdue
+                                : (isFailed
+                                    ? '<span class="pay-pill is-unpaid">failed · pay again</span>'
+                                    : (isOverdue
                                 ? '<span class="pay-pill is-unpaid">Unpaid</span>'
-                                : '<button class="pay-pill" type="button" data-index="'+index+'">Pay</button>'))}
+                                : '<button class="pay-pill" type="button" data-index="'+index+'">Pay</button>')))}
                     </div>
                 `;
 
@@ -2452,6 +2504,7 @@ ue {
             const selectedRows = depositData
                 .map((item, itemIndex) => ({ item, itemIndex, dueDate: getRowDueDate(item) }))
                 .filter(entry => entry.item.profileEmail === row.profileEmail
+                    && isBeforeDepositTrackingStart(entry.item) === false
                     && !isPeriodPaymentSubmitted(entry.item)
                     && entry.dueDate
                     && entry.dueDate <= selectedDueDate)

@@ -6,6 +6,12 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+  function companyAdmin() {
+    return signedIn()
+      && request.auth.token.email == 'sbrymsteam@gmail.com'
+      && request.auth.token.email_verified == true;
+  }
+
     match /users/{userId} {
       allow read: if signedIn();
       allow create, update: if signedIn() && request.auth.uid == userId;
@@ -30,12 +36,21 @@ service cloud.firestore {
         && request.resource.data.paymentRecordId == paymentId
         && request.resource.data.profileUid == request.auth.uid
         && request.resource.data.profileEmail == request.auth.token.email
-        && request.resource.data.status in ['Paid', 'Pending Confirmation'];
-      allow update: if signedIn()
-        && request.auth.token.email == 'sbrymsteam@gmail.com';
+        && request.resource.data.status == 'Pending Confirmation';
+      allow update: if companyAdmin()
+        && resource.data.status == 'Pending Confirmation'
+        && request.resource.data.status in ['Paid', 'Failed Payment']
+        && request.resource.data.reviewedBy == request.auth.token.email
+        && request.resource.data.reviewedAt == request.time
+        && request.resource.data.profileUid == resource.data.profileUid
+        && request.resource.data.profileEmail == resource.data.profileEmail
+        && request.resource.data.paymentRecordId == resource.data.paymentRecordId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'paidAt', 'coveredDueDetails', 'reviewedAt', 'reviewedBy', 'rejectionReason'
+        ]);
       allow read: if signedIn()
         && (resource.data.profileEmail == request.auth.token.email
-          || request.auth.token.email == 'sbrymsteam@gmail.com');
+          || companyAdmin());
     }
 
     match /deposit_periods/{periodId} {
@@ -51,24 +66,32 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create: if signedIn()
         && request.resource.data.profileEmail == request.auth.token.email
-        && request.resource.data.status in ['Paid', 'Pending Confirmation']
+        && request.resource.data.status == 'Pending Confirmation'
         && request.resource.data.keys().hasOnly([
           'profileEmail', 'profileName', 'year', 'month', 'dateRange', 'status',
           'paymentId', 'fee', 'fine', 'total', 'paidAt', 'daysLate', 'star',
           'transactionId', 'dueDate'
         ])
         && linkedPaymentMatches();
-      allow update: if signedIn()
-        && resource.data.profileEmail == request.auth.token.email
-        && request.resource.data.profileEmail == request.auth.token.email
-        && request.resource.data.status in ['Paid', 'Pending Confirmation']
-        && (resource.data.status != 'Paid' || request.resource.data.status == 'Paid')
-        && request.resource.data.keys().hasOnly([
-          'profileEmail', 'profileName', 'year', 'month', 'dateRange', 'status',
-          'paymentId', 'fee', 'fine', 'total', 'paidAt', 'daysLate', 'star',
-          'transactionId', 'dueDate'
-        ])
-        && linkedPaymentMatches();
+      allow update: if (signedIn()
+          && resource.data.profileEmail == request.auth.token.email
+          && request.resource.data.profileEmail == request.auth.token.email
+          && resource.data.status != 'Paid'
+          && request.resource.data.status == 'Pending Confirmation'
+          && request.resource.data.keys().hasOnly([
+            'profileEmail', 'profileName', 'year', 'month', 'dateRange', 'status',
+            'paymentId', 'fee', 'fine', 'total', 'paidAt', 'daysLate', 'star',
+            'transactionId', 'dueDate'
+          ])
+          && linkedPaymentMatches())
+        || (companyAdmin()
+          && resource.data.status == 'Pending Confirmation'
+          && request.resource.data.status in ['Paid', 'Failed Payment']
+          && request.resource.data.profileEmail == resource.data.profileEmail
+          && request.resource.data.paymentId == resource.data.paymentId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status', 'paidAt', 'daysLate', 'fine', 'total', 'star'
+          ]));
       allow delete: if false;
     }
 
@@ -86,38 +109,119 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.profileEmail == request.auth.token.email
-        && request.resource.data.status in ['Paid', 'Pending Confirmation']
+        && request.resource.data.status == 'Pending Confirmation'
         && request.resource.data.keys().hasOnly([
           'userId', 'profileEmail', 'profileName', 'year', 'month', 'dateRange',
           'status', 'fee', 'fine', 'total', 'paidAt', 'daysLate', 'star',
           'paymentId', 'updatedAt', 'dueDate'
         ])
         && linkedPaymentMatches();
-      allow update: if signedIn()
-        && resource.data.userId == request.auth.uid
-        && request.resource.data.userId == request.auth.uid
-        && request.resource.data.profileEmail == request.auth.token.email
-        && request.resource.data.status in ['Paid', 'Pending Confirmation']
-        && (resource.data.status != 'Paid' || request.resource.data.status == 'Paid')
-        && request.resource.data.keys().hasOnly([
-          'userId', 'profileEmail', 'profileName', 'year', 'month', 'dateRange',
-          'status', 'fee', 'fine', 'total', 'paidAt', 'daysLate', 'star',
-          'paymentId', 'updatedAt', 'dueDate'
-        ])
-        && linkedPaymentMatches();
+      allow update: if (signedIn()
+          && resource.data.userId == request.auth.uid
+          && request.resource.data.userId == request.auth.uid
+          && request.resource.data.profileEmail == request.auth.token.email
+          && resource.data.status != 'Paid'
+          && request.resource.data.status == 'Pending Confirmation'
+          && request.resource.data.keys().hasOnly([
+            'userId', 'profileEmail', 'profileName', 'year', 'month', 'dateRange',
+            'status', 'fee', 'fine', 'total', 'paidAt', 'daysLate', 'star',
+            'paymentId', 'updatedAt', 'dueDate'
+          ])
+          && linkedPaymentMatches())
+        || (companyAdmin()
+          && resource.data.status == 'Pending Confirmation'
+          && request.resource.data.status in ['Paid', 'Failed Payment']
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.profileEmail == resource.data.profileEmail
+          && request.resource.data.paymentId == resource.data.paymentId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status', 'paidAt', 'daysLate', 'fine', 'total', 'star', 'updatedAt'
+          ]));
       allow delete: if false;
+    }
+
+    match /company_requests/{requestId} {
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.type in [
+          'loan_borrow', 'loan_offer', 'project_expense', 'project_funding'
+        ]
+        && request.resource.data.title is string
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && request.resource.data.description is string
+        && request.resource.data.status == 'Pending'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.keys().hasOnly([
+          'userId', 'email', 'name', 'type', 'title', 'amount',
+          'description', 'status', 'createdAt'
+        ]);
+      allow read: if signedIn()
+        && (resource.data.userId == request.auth.uid || companyAdmin());
+      allow update: if companyAdmin()
+        && resource.data.status == 'Pending'
+        && request.resource.data.status in ['Approved', 'Rejected']
+        && request.resource.data.reviewedBy == request.auth.token.email
+        && request.resource.data.reviewedAt == request.time
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.type == resource.data.type
+        && request.resource.data.amount == resource.data.amount
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'reviewedAt', 'reviewedBy', 'reviewNote'
+        ]);
+      allow delete: if false;
+    }
+
+    match /company_settings/{settingId} {
+      allow read: if signedIn();
+      allow create, update: if companyAdmin()
+        && settingId == 'leadership'
+        && request.resource.data.updatedBy == request.auth.token.email
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.keys().hasOnly([
+          'ceoName', 'ceoEmail', 'termStart', 'termEnd', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /shared_notes/{noteId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerEmail == request.auth.token.email
+        && request.resource.data.title is string
+        && request.resource.data.body is string;
+      allow update: if signedIn()
+        && (
+          resource.data.ownerUid == request.auth.uid
+          || request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'likes', 'likers', 'likeCount', 'commentCount'
+          ])
+        );
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+
+      match /comments/{commentId} {
+        allow read: if signedIn();
+        allow create: if signedIn()
+          && request.resource.data.authorUid == request.auth.uid
+          && request.resource.data.text is string;
+        allow update, delete: if signedIn()
+          && resource.data.authorUid == request.auth.uid;
+      }
     }
 
     match /notifications/{notificationId} {
       allow read: if signedIn()
         && (resource.data.to == 'all'
           || resource.data.to == request.auth.token.email
-          || request.auth.token.email == 'sbrymsteam@gmail.com');
+          || companyAdmin());
       allow create: if signedIn();
       allow update: if signedIn()
         && (resource.data.to == 'all'
           || resource.data.to == request.auth.token.email
-          || request.auth.token.email == 'sbrymsteam@gmail.com');
+          || companyAdmin());
     }
 
     match /team_meet_messages_shared/{messageId} {

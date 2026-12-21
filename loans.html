@@ -138,12 +138,12 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
         <button class="back-button" type="button" aria-label="Back" onclick="goBack()">←</button>
         <h1 class="page-title" id="pageTitle">লোনের বিবরণী</h1>
       </div>
-      <button class="header-add" id="addLoanButton" type="button" aria-label="Add loan">+</button>
+      <button class="header-add" id="addLoanButton" type="button" aria-label="Offer a loan">+</button>
     </header>
 
     <section class="loan-list-view" id="loanListView">
       <nav class="loan-tabs" aria-label="Loan sections">
-        <button class="apply-loan-button" id="applyLoanButton" type="button">লোন আবেদন</button>
+        <button class="apply-loan-button" id="applyLoanButton" type="button">লোন নিতে আবেদন</button>
         <button class="loan-tab active" type="button" data-loan-filter="current">চলমান লোন</button>
         <button class="loan-tab" type="button" data-loan-filter="completed">পরিশোধিত লোন</button>
       </nav>
@@ -393,8 +393,8 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
             detailTab = button.dataset.detailTab;
             renderDetailTab();
         }));
-        document.getElementById('addLoanButton').addEventListener('click', () => openLoanModal());
-        document.getElementById('applyLoanButton').addEventListener('click', () => openLoanModal());
+        document.getElementById('addLoanButton').addEventListener('click', () => { window.location.href = 'approval-requests.html?type=loan_offer'; });
+        document.getElementById('applyLoanButton').addEventListener('click', () => { window.location.href = 'approval-requests.html?type=loan_borrow'; });
         document.getElementById('saveLoanButton').addEventListener('click', saveLoan);
         document.getElementById('deleteLoanButton').addEventListener('click', deleteLoan);
         document.getElementById('closeLoanModal').addEventListener('click', closeLoanModal);

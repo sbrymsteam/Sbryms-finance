@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090711">
+  <link rel="manifest" href="/manifest.json">
+  <title>SBRYMS Approval Requests</title>
+  <style>
+    :root{color-scheme:dark;--bg:#090711;--panel:#171222;--line:#342641;--text:#f4edf9;--muted:#b6a8c0;--purple:#b476ed;--green:#62d4a3;--red:#ff879b}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% 0,#29163b 0,transparent 42%),var(--bg);color:var(--text);font:14px/1.5 "Segoe UI",sans-serif}button,input,textarea,select{font:inherit}
+    main{width:min(920px,100%);margin:auto;padding:26px 18px 54px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}.top h1{margin:0;font-size:23px}.top a{color:#eadcf4;text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:8px 12px}.intro,.form-card,.list-card{padding:20px;border:1px solid var(--line);border-radius:17px;background:rgba(23,18,34,.92);margin:14px 0}.muted{color:var(--muted)}h2{font-size:17px;margin:0 0 12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:grid;gap:6px;color:var(--muted)}.field.full{grid-column:1/-1}input,textarea,select{width:100%;border:1px solid var(--line);border-radius:10px;background:#0f0b17;color:var(--text);padding:11px}textarea{min-height:100px;resize:vertical}.submit{margin-top:14px;border:0;border-radius:10px;padding:11px 16px;background:linear-gradient(120deg,#8a4cba,#c15da5);color:white;font-weight:750;cursor:pointer}.submit:disabled{opacity:.5}.msg{min-height:22px;color:var(--muted)}.request-list{display:grid;gap:10px}    .request{padding:14px;border:1px solid var(--line);border-radius:12px;background:#100d18}.request strong{display:block}.request p{margin:4px 0;color:var(--muted)}.status{color:#e8c793}.status.approved{color:var(--green)}.status.rejected{color:var(--red)}.empty{text-align:center;padding:20px;color:var(--muted)}.hidden{display:none!important}
+    @media(max-width:600px){main{padding:20px 12px 40px}.grid{grid-template-columns:1fr}.field.full{grid-column:1}.top h1{font-size:19px}}
+  </style>
+</head>
+<body>
+  <main>
+    <header class="top"><div><h1>Approval Requests</h1><p class="muted">লোন ও project-এর আর্থিক প্রস্তাব admin-এর কাছে পাঠান</p></div><a href="FACE APP.html">Home</a></header>
+    <div id="authMessage" class="intro">Account যাচাই হচ্ছে…</div>
+    <section id="requestContent" class="hidden">
+      <div class="intro"><strong>কীভাবে কাজ করবে</strong><p class="muted">আপনার অনুরোধ Pending থাকবে। Company admin অনুমোদন বা বাতিল করলে এখানে status দেখাবে এবং notification পাবেন। টাকা পাঠানো বা খরচ হওয়ার আগে approval নিন।</p></div>
+      <section class="form-card">
+        <h2>নতুন request</h2>
+        <form id="requestForm">
+          <div class="grid">
+            <label class="field">Request type
+              <select id="requestType" required>
+                <option value="loan_borrow">লোন নিতে চাই</option>
+                <option value="loan_offer">লোন দিতে চাই</option>
+                <option value="project_expense">Project খরচ অনুমোদন</option>
+                <option value="project_funding">Project-এ টাকা দিতে চাই</option>
+              </select>
+            </label>
+            <label class="field">Amount (৳)<input id="amount" type="number" min="1" max="999999999" step="0.01" required></label>
+            <label class="field full">লোনদাতা / Project-এর নাম<input id="title" maxlength="100" required></label>
+            <label class="field full">বিবরণ, উদ্দেশ্য বা শর্ত<textarea id="description" maxlength="1000" required></textarea></label>
+          </div>
+          <button class="submit" id="submitButton" type="submit">Admin approval-এর জন্য পাঠান</button>
+          <p class="msg" id="formMessage" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+      <section class="list-card"><h2>আমার requests</h2><div class="request-list" id="myRequests"><div class="empty">Request লোড হচ্ছে…</div></div></section>
+    </section>
+  </main>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script>
+    const firebaseConfig = {
+      apiKey: 'AIzaSyDKxpKDeoor1IQpFziQsZC5IjenkYjEtK8',
+      authDomain: 'sbryms-finance.firebaseapp.com',
+      projectId: 'sbryms-finance',
+      storageBucket: 'sbryms-finance.appspot.com',
+      messagingSenderId: '1087018056369',
+      appId: '1:1087018056369:web:81bc39017385a649500090'
+    };
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+    const authMessage = document.getElementById('authMessage');
+    const requestContent = document.getElementById('requestContent');
+    const requestForm = document.getElementById('requestForm');
+    const formMessage = document.getElementById('formMessage');
+    const myRequests = document.getElementById('myRequests');
+    const typeLabels = {
+      loan_borrow: 'লোন নেওয়ার আবেদন',
+      loan_offer: 'লোন দেওয়ার প্রস্তাব',
+      project_expense: 'Project খরচ অনুমোদন',
+      project_funding: 'Project-এ অর্থ দেওয়ার প্রস্তাব'
+    };
+    const requestType = new URLSearchParams(window.location.search).get('type');
+    if (Object.prototype.hasOwnProperty.call(typeLabels, requestType)) {
+      document.getElementById('requestType').value = requestType;
+    }
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[char]);
+    let activeUser = null;
+    let stopRequests = null;
+    let submitting = false;
+    function renderRequests(snapshot) {
+      const items = snapshot.docs.map(document => ({ id: document.id, ...document.data() }));
+      myRequests.innerHTML = items.length ? items.map(item => {
+        const status = String(item.status || 'Pending').toLowerCase();
+        const created = item.createdAt && item.createdAt.toDate
+          ? item.createdAt.toDate().toLocaleString('bn-BD')
+          : '';
+        return `<article class="request"><strong>${escapeHtml(typeLabels[item.type] || item.type)} · ৳${Number(item.amount || 0).toLocaleString('bn-BD')}</strong><p>${escapeHtml(item.title)}</p><p>${escapeHtml(item.description)}</p><p class="status ${escapeHtml(status)}">${escapeHtml(item.status)}${item.reviewNote ? ` · ${escapeHtml(item.reviewNote)}` : ''}${created ? ` · ${escapeHtml(created)}` : ''}</p></article>`;
+      }).join('') : '<div class="empty">আপনি এখনো কোনো request পাঠাননি।</div>';
+    }
+    auth.onAuthStateChanged(user => {
+      if (stopRequests) stopRequests();
+      activeUser = user;
+      if (!user || !user.email) {
+        authMessage.textContent = 'Request পাঠাতে login করুন।';
+        return;
+      }
+      authMessage.classList.add('hidden');
+      requestContent.classList.remove('hidden');
+      stopRequests = db.collection('company_requests')
+        .where('userId', '==', user.uid)
+        .onSnapshot(renderRequests, error => {
+          console.error('Could not load your approval requests:', error);
+          myRequests.innerHTML = '<div class="empty">Request লোড করা যায়নি। Firestore rules যাচাই করুন।</div>';
+        });
+    }, error => {
+      console.error('Could not verify request page session:', error);
+      authMessage.textContent = 'Login যাচাই করা যায়নি। আবার চেষ্টা করুন।';
+    });
+    requestForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (submitting) return;
+      if (!activeUser || !activeUser.email) {
+        formMessage.textContent = 'Login session পাওয়া যায়নি। আবার login করুন।';
+        return;
+      }
+      const amount = Number(document.getElementById('amount').value);
+      const title = document.getElementById('title').value.trim();
+      const description = document.getElementById('description').value.trim();
+      if (!Number.isFinite(amount) || amount <= 0 || !title || !description) {
+        formMessage.textContent = 'সঠিক amount, নাম ও বিবরণ পূরণ করুন।';
+        return;
+      }
+      submitting = true;
+      document.getElementById('submitButton').disabled = true;
+      formMessage.textContent = 'Request পাঠানো হচ্ছে…';
+      try {
+        const userEmail = activeUser.email.trim().toLowerCase();
+        const userDoc = await db.collection('users').doc(activeUser.uid).get();
+        const userData = userDoc.exists ? userDoc.data() : {};
+        const requestRef = db.collection('company_requests').doc();
+        const notificationRef = db.collection('notifications').doc();
+        const batch = db.batch();
+        batch.set(requestRef, {
+          userId: activeUser.uid,
+          email: userEmail,
+          name: String(userData.name || activeUser.displayName || userEmail.split('@')[0]),
+          type: document.getElementById('requestType').value,
+          title,
+          amount,
+          description,
+          status: 'Pending',
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        const message = `${title}: ৳${amount.toLocaleString('bn-BD')} approval-এর অপেক্ষায় আছে।`;
+        batch.set(notificationRef, {
+          to: 'sbrymsteam@gmail.com',
+          subject: `নতুন approval request · ${title}`,
+          message: `${userEmail} থেকে ${message}`,
+          type: 'company_approval_request',
+          requestId: requestRef.id,
+          read: false,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        await batch.commit();
+        if (window.sbrymsPushReady) {
+          window.sbrymsPushReady.then(push => push.send({
+            recipient: 'sbrymsteam@gmail.com',
+            type: 'app',
+            title: `Approval request · ${title}`,
+            body: `${userEmail} থেকে ৳${amount.toLocaleString('bn-BD')} request এসেছে।`,
+            notificationId: `company-request-${requestRef.id}`
+          })).catch(error => console.error('Could not send admin push notification:', error));
+        }
+        requestForm.reset();
+        formMessage.textContent = 'Request জমা হয়েছে। Admin সিদ্ধান্ত নিলে status এখানে দেখবেন।';
+      } catch (error) {
+        console.error('Could not submit approval request:', error);
+        formMessage.textContent = error.message || 'Request জমা হয়নি। আবার চেষ্টা করুন।';
+      } finally {
+        submitting = false;
+        document.getElementById('submitButton').disabled = false;
+      }
+    });
+  </script>
+  <script src="assets/push-notifications.js"></script>
+  <script src="assets/web-category-menu.js"></script>
+</body>
+</html>

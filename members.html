@@ -126,12 +126,14 @@ body { background-color: #071124 !important; background-image: radial-gradient(1
 
             db.collection('users').orderBy('name').get().then(snapshot => {
                 loadingText.style.display = 'none';
-                if (snapshot.empty) {
+                const memberDocs = snapshot.docs.filter(doc =>
+                    String(doc.data().email || '').trim().toLowerCase() !== 'sbrymsteam@gmail.com');
+                if (!memberDocs.length) {
                     emptyMessage.style.display = 'block';
                     return;
                 }
 
-                snapshot.forEach(doc => {
+                memberDocs.forEach(doc => {
                     const data = doc.data();
                     renderMemberCard({
                         uid: doc.id,

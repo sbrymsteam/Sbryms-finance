@@ -5,7 +5,6 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
-import android.app.KeyguardManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
@@ -14,7 +13,6 @@ import android.graphics.Path;
 import android.graphics.RectF;
 import android.media.AudioAttributes;
 import android.os.Build;
-import android.os.PowerManager;
 import android.util.Log;
 import android.widget.RemoteViews;
 import androidx.core.app.NotificationCompat;
@@ -37,10 +35,9 @@ final class IncomingCallNotifier {
     static final String EXTRA_CALLER_PHOTO = "com.sbryms.finance.CALLER_PHOTO";
     static final String EXTRA_CALL_ID = "com.sbryms.finance.CALL_ID";
     static final String EXTRA_NOTIFICATION_ID = "com.sbryms.finance.NOTIFICATION_ID";
-    static final String CHANNEL_CALLS = "sbryms_incoming_calls_dnd_v4";
-    static final String CHANNEL_CALLS_STANDARD = "sbryms_incoming_calls_v4";
-    static final String CHANNEL_CALLS_FOREGROUND = "sbryms_incoming_calls_foreground_v4";
-    static final String CHANNEL_MESSAGES = "sbryms_app_alerts_v4";
+    static final String CHANNEL_CALLS = "sbryms_incoming_calls_dnd_v5";
+    static final String CHANNEL_CALLS_STANDARD = "sbryms_incoming_calls_v5";
+    static final String CHANNEL_MESSAGES = "sbryms_app_alerts_v5";
     private static final String TAG = "IncomingCallNotifier";
     private static final int MAX_PROFILE_PHOTO_BYTES = 4 * 1024 * 1024;
     private static final String DISMISSED_CALLS_PREFS = "dismissed_incoming_calls";
@@ -73,13 +70,10 @@ final class IncomingCallNotifier {
         NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         boolean bypassDnd = call && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
             && manager.isNotificationPolicyAccessGranted();
-        boolean launchCallScreenDirectly = call && shouldOpenCallScreen(context);
         String channelId = call
-            ? (launchCallScreenDirectly
-                ? CHANNEL_CALLS_FOREGROUND
-                : (bypassDnd ? CHANNEL_CALLS : CHANNEL_CALLS_STANDARD))
+            ? (bypassDnd ? CHANNEL_CALLS : CHANNEL_CALLS_STANDARD)
             : CHANNEL_MESSAGES;
-        createChannel(context, manager, channelId, call, bypassDnd, launchCallScreenDirectly);
+        createChannel(context, manager, channelId, call, bypassDnd);
 
         Intent openIntent;
         PendingIntent fullScreenIntent = null;
@@ -138,9 +132,7 @@ final class IncomingCallNotifier {
 
         RemoteViews messageView = null;
         if (call) {
-            if (!launchCallScreenDirectly) {
-                notification.setFullScreenIntent(fullScreenIntent, true);
-            }
+            notification.setFullScreenIntent(fullScreenIntent, true);
         } else {
             messageView = createMessageNotification(context, senderName, body);
             notification
@@ -153,18 +145,6 @@ final class IncomingCallNotifier {
         NotificationManagerCompat.from(context).notify(notificationId, notification.build());
         if (!call && messageView != null) {
             loadSenderPhoto(context, notificationId, messageView, notification, data.get("senderPhoto"));
-        }
-        if (launchCallScreenDirectly) {
-            openIntent.addFlags(
-                Intent.FLAG_ACTIVITY_NEW_TASK
-                    | Intent.FLAG_ACTIVITY_CLEAR_TOP
-                    | Intent.FLAG_ACTIVITY_SINGLE_TOP
-            );
-            try {
-                context.startActivity(openIntent);
-            } catch (SecurityException error) {
-                Log.w(TAG, "Android blocked the direct call-screen launch; using the full-screen notification.", error);
-            }
         }
     }
 
@@ -195,16 +175,6 @@ final class IncomingCallNotifier {
         dismissed.add(callId);
         while (dismissed.size() > 40) dismissed.remove(dismissed.iterator().next());
         preferences.edit().putStringSet(DISMISSED_CALLS_KEY, dismissed).apply();
-    }
-
-    private static boolean shouldOpenCallScreen(Context context) {
-        PowerManager powerManager = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
-        KeyguardManager keyguardManager = (KeyguardManager) context.getSystemService(Context.KEYGUARD_SERVICE);
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH
-            && powerManager != null
-            && powerManager.isInteractive()
-            && keyguardManager != null
-            && !keyguardManager.isKeyguardLocked();
     }
 
     private static RemoteViews createMessageNotification(Context context, String senderName, String body) {
@@ -313,15 +283,14 @@ final class IncomingCallNotifier {
         NotificationManager manager,
         String channelId,
         boolean call,
-        boolean bypassDnd,
-        boolean foregroundCall
+        boolean bypassDnd
     ) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         if (manager.getNotificationChannel(channelId) != null) return;
         NotificationChannel channel = new NotificationChannel(
             channelId,
             call ? "Incoming calls" : "Messages and app alerts",
-            foregroundCall ? NotificationManager.IMPORTANCE_DEFAULT : NotificationManager.IMPORTANCE_HIGH
+            NotificationManager.IMPORTANCE_HIGH
         );
         channel.setLockscreenVisibility(call ? android.app.Notification.VISIBILITY_PUBLIC : android.app.Notification.VISIBILITY_PRIVATE);
         if (call) {

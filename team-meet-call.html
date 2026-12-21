@@ -816,6 +816,44 @@
         { urls: 'stun:stun1.l.google.com:19302' }
       ]
     };
+    async function getRtcConfig() {
+      const config = { iceServers: rtcConfig.iceServers.slice() };
+      const user = firebase.auth().currentUser;
+      if (!user) throw new Error('Please sign in again before connecting a call.');
+
+      const isNativeApp = Boolean(
+        window.Capacitor
+        && typeof window.Capacitor.isNativePlatform === 'function'
+        && window.Capacitor.isNativePlatform()
+      );
+      const apiOrigin = isNativeApp ? 'https://sbryms.vercel.app' : window.location.origin;
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 8000);
+      try {
+        const response = await fetch(`${apiOrigin}/api/ice-servers`, {
+          headers: { Authorization: `Bearer ${await user.getIdToken()}` },
+          signal: controller.signal
+        });
+        if (response.status === 503) {
+          document.getElementById('roomInfo').textContent =
+            'TURN relay is not configured. Trying a direct connection; some mobile networks may block calls.';
+          return config;
+        }
+        if (!response.ok) throw new Error(`Call network settings returned HTTP ${response.status}.`);
+        const result = await response.json();
+        if (!result || !Array.isArray(result.iceServers) || !result.iceServers.length) {
+          throw new Error('Call network settings did not include any relay servers.');
+        }
+        config.iceServers = config.iceServers.concat(result.iceServers);
+      } catch (error) {
+        console.warn('TURN relay settings are unavailable; trying STUN only:', error);
+        document.getElementById('roomInfo').textContent =
+          'TURN relay could not be reached. Trying a direct connection; some mobile networks may block calls.';
+      } finally {
+        clearTimeout(timeout);
+      }
+      return config;
+    }
     let peerConnection = null;
     let localStream = null;
     let localVideoSender = null;
@@ -828,6 +866,8 @@
     let directCallRef = null;
     let directCallUnsubscribe = null;
     let directCandidateUnsubscribe = null;
+    let groupCallRef = null;
+    let groupCallUnsubscribe = null;
     let connectingToneTimer = null;
     let outgoingToneAudio = null;
     let outgoingToneRequest = 0;
@@ -950,22 +990,9 @@
       }
     }
 
-    async function minimizeCallToNotification() {
-      const controls = getCallControls();
-      if (!controls || typeof controls.minimize !== 'function') return false;
-      await controls.minimize();
-      return true;
-    }
-
     function handleCallBack() {
       if (callEnding) {
         window.location.href = 'team-meet-chat.html#chat=' + encodeURIComponent(chatEmail);
-        return;
-      }
-      if ((callStartedAt || callNotificationStarted) && getCallControls()) {
-        startNativeCallNotification()
-          .then(minimizeCallToNotification)
-          .catch(error => console.error('Could not minimize the active call:', error));
         return;
       }
       endCall();
@@ -1226,9 +1253,21 @@
         directCallUnsubscribe();
         directCallUnsubscribe = null;
       }
+      if (groupCallUnsubscribe) {
+        groupCallUnsubscribe();
+        groupCallUnsubscribe = null;
+      }
+      if (roomUnsubscribe) {
+        roomUnsubscribe();
+        roomUnsubscribe = null;
+      }
       if (directCandidateUnsubscribe) {
         directCandidateUnsubscribe();
         directCandidateUnsubscribe = null;
+      }
+      if (candidateUnsubscribe) {
+        candidateUnsubscribe();
+        candidateUnsubscribe = null;
       }
       if (peerConnection) {
         peerConnection.close();
@@ -1597,7 +1636,7 @@
     }
 
     async function preparePeerConnection(ref) {
-      peerConnection = await new RTCPeerConnection(rtcConfig);
+      peerConnection = new RTCPeerConnection(await getRtcConfig());
       const connection = peerConnection;
       const stream = await openUserMedia();
       stream.getTracks().forEach(track => {
@@ -1705,17 +1744,31 @@
         status: 'ringing',
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       });
-      if (window.sbrymsPush) window.sbrymsPush.send({
-        recipient: chatEmail.toLowerCase(),
-        type: 'team_call',
-        title: `${callType === 'video' ? 'Video' : 'Audio'} call`,
-        body: `${localStorage.getItem('currentUserName') || 'A member'} is calling you`,
-        callId: directCallId,
-        chat: chatEmail.toLowerCase(),
-        callType,
-        callerName: callerProfile.name,
-        senderPhoto: callerProfile.photo
-      }).catch(error => console.error('Could not send call push notification:', error));
+      const pushReady = window.sbrymsPushReady || Promise.resolve(window.sbrymsPush);
+      pushReady
+        .then(push => {
+          if (!push) throw new Error('Push notification service is unavailable.');
+          return push.send({
+            recipient: chatEmail.toLowerCase(),
+            type: 'team_call',
+            title: `${callType === 'video' ? 'Video' : 'Audio'} call`,
+            body: `${localStorage.getItem('currentUserName') || 'A member'} is calling you`,
+            callId: directCallId,
+            chat: chatEmail.toLowerCase(),
+            callType,
+            callerName: callerProfile.name,
+            senderPhoto: callerProfile.photo
+          });
+        })
+        .then(result => {
+          if (result.targets === 0) {
+            document.getElementById('roomInfo').textContent =
+              'Calling, but the other member has no registered notification device.';
+          } else if (result.sent === 0) {
+            console.error('Call notification delivery failed:', result.errorCodes);
+          }
+        })
+        .catch(error => console.error('Could not send call push notification:', error));
       db.collection('notifications').add({
         to: chatEmail.toLowerCase(),
         from: authenticatedUser.email.trim().toLowerCase(),
@@ -1987,10 +2040,32 @@
           directCallRef.update({
             status: 'ended',
             endedReason,
-            endedBy: currentUserEmail
+            endedBy: currentUserEmail,
+            endedAt: firebase.firestore.FieldValue.serverTimestamp()
           }).then(() => notifyCallDevices('ended'))
             .catch(error => console.error('Failed to notify the other member that the call ended:', error))
         );
+      }
+      if (isGroupCall && directCallId) {
+        groupCallRef = groupCallRef || db.collection('calls').doc(directCallId);
+        persistenceTasks.push(
+          groupCallRef.update({
+            status: 'ended',
+            endedReason,
+            endedBy: currentUserEmail,
+            endedAt: firebase.firestore.FieldValue.serverTimestamp()
+          }).catch(error => console.error('Failed to end the group call for other members:', error))
+        );
+        if (roomRef) {
+          persistenceTasks.push(
+            roomRef.set({
+              status: 'ended',
+              endedReason,
+              endedBy: currentUserEmail,
+              endedAt: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true }).catch(error => console.error('Failed to close the group call room:', error))
+          );
+        }
       }
       persistenceTasks.push(saveCallHistory(callOutcome));
       stopConnectingTone();
@@ -2032,12 +2107,10 @@
     }
 
     window.history.replaceState({ sbrymsCallPage: true, callId: directCallId }, '', window.location.href);
-    window.addEventListener('popstate', event => {
-      if (event.state && event.state.sbrymsCallPage) {
-        window.history.replaceState({ sbrymsCallEnded: true, chatEmail }, '', 'team-meet-chat.html#chat=' + encodeURIComponent(chatEmail));
-        window.location.replace('team-meet-chat.html#chat=' + encodeURIComponent(chatEmail));
-      }
+    window.addEventListener('popstate', () => {
+      if (!callEnding) endCall();
     });
+    window.addEventListener('sbryms:end-active-call', () => endCall());
 
     document.getElementById('callBackButton').addEventListener('click', handleCallBack);
     document.querySelector('[aria-label="End call"]').addEventListener('click', () => endCall());
@@ -2080,13 +2153,23 @@
       loadMemberFromFirestore();
 
       if (isGroupCall && directCallId && !initialRoomId) {
-        const groupCallSnapshot = await db.collection('calls').doc(directCallId).get();
+        groupCallRef = db.collection('calls').doc(directCallId);
+        const groupCallSnapshot = await groupCallRef.get();
         const groupCall = groupCallSnapshot.data();
-        if (!groupCallSnapshot.exists || !groupCall || !groupCall.roomId) {
+        if (!groupCallSnapshot.exists || !groupCall || !groupCall.roomId
+          || (groupCall.status === 'ended' && params.get('action') !== 'end')) {
           throw new Error('This group call has expired or is no longer available.');
         }
         initialRoomId = String(groupCall.roomId).trim();
         autoJoin = Boolean(initialRoomId);
+        groupCallUnsubscribe = groupCallRef.onSnapshot(snapshot => {
+          const call = snapshot.data();
+          if (call && call.status === 'ended') {
+            handleRemoteCallEnded(call.endedReason || 'completed').catch(error => {
+              console.error('Could not finish the ended group call:', error);
+            });
+          }
+        }, error => console.error('Group call status listener failed:', error));
       }
 
       if (params.get('action') === 'decline' && directCallId) {
@@ -2109,11 +2192,22 @@
       }
 
       if (params.get('action') === 'end' && directCallId) {
-        await db.collection('calls').doc(directCallId).update({
+        const callRef = db.collection('calls').doc(directCallId);
+        await callRef.update({
           status: 'ended',
           endedReason: 'completed',
-          endedBy: currentUserEmail
+          endedBy: currentUserEmail,
+          endedAt: firebase.firestore.FieldValue.serverTimestamp()
         });
+        await notifyCallDevices('ended');
+        if (isGroupCall && initialRoomId) {
+          await db.collection('rooms').doc(initialRoomId).set({
+            status: 'ended',
+            endedReason: 'completed',
+            endedBy: currentUserEmail,
+            endedAt: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true });
+        }
         stopNativeCallNotification();
         window.location.replace('team-meet-chat.html#chat=' + encodeURIComponent(chatEmail));
         return;
