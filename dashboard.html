@@ -156,7 +156,7 @@
                 <a href="team-meet.html"><span class="nav-icon">♧</span><span>Team Meet</span></a>
                 <a href="settings.html"><span class="nav-icon">⚙</span><span>Settings</span></a>
             </nav>
-            <div class="sidebar-footer"><small>Manage your finance and team activity from one place.</small><button class="logout" id="sideLogout">Logout</button></div>
+            <div class="sidebar-footer"><small>Manage your finance and team activity from one place.</small></div>
         </aside>
         <main class="main">
             <header class="topbar">
@@ -183,31 +183,6 @@
         document.getElementById('userName').textContent = name;
         document.getElementById('userEmail').textContent = email;
         document.getElementById('userInitial').textContent = name.charAt(0).toUpperCase();
-        async function logout() {
-            if (localStorage.getItem('browserNotificationsEnabled') === 'true' && window.sbrymsPush) {
-                try {
-                    await window.sbrymsPush.disable();
-                    localStorage.setItem('browserNotificationsEnabled', 'false');
-                } catch (error) {
-                    console.error('Could not unregister push notifications during logout:', error);
-                }
-            }
-            if (window.sbrymsPresence) {
-                try {
-                    await window.sbrymsPresence.stop();
-                } catch (error) {
-                    console.error('Could not stop background presence service:', error);
-                }
-            }
-            if (window.sbrymsDeviceSessionsCloseCurrent) {
-                await window.sbrymsDeviceSessionsCloseCurrent();
-            }
-            await firebase.auth().signOut();
-            localStorage.removeItem('currentUserEmail');
-            localStorage.removeItem('currentUserUid');
-            window.location.replace('index.html');
-        }
-        document.getElementById('sideLogout').addEventListener('click', logout);
     </script>
     <script src="assets/push-notifications.js"></script>
     <script src="assets/device-sessions.js"></script>

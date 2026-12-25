@@ -8,38 +8,62 @@
   <title>SBRYMS Approval Requests</title>
   <style>
     :root{color-scheme:dark;--bg:#090711;--panel:#171222;--line:#342641;--text:#f4edf9;--muted:#b6a8c0;--purple:#b476ed;--green:#62d4a3;--red:#ff879b}
-    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% 0,#29163b 0,transparent 42%),var(--bg);color:var(--text);font:14px/1.5 "Segoe UI",sans-serif}button,input,textarea,select{font:inherit}
-    main{width:min(920px,100%);margin:auto;padding:26px 18px 54px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}.top h1{margin:0;font-size:23px}.top a{color:#eadcf4;text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:8px 12px}.intro,.form-card,.list-card{padding:20px;border:1px solid var(--line);border-radius:17px;background:rgba(23,18,34,.92);margin:14px 0}.muted{color:var(--muted)}h2{font-size:17px;margin:0 0 12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:grid;gap:6px;color:var(--muted)}.field.full{grid-column:1/-1}input,textarea,select{width:100%;border:1px solid var(--line);border-radius:10px;background:#0f0b17;color:var(--text);padding:11px}textarea{min-height:100px;resize:vertical}.submit{margin-top:14px;border:0;border-radius:10px;padding:11px 16px;background:linear-gradient(120deg,#8a4cba,#c15da5);color:white;font-weight:750;cursor:pointer}.submit:disabled{opacity:.5}.msg{min-height:22px;color:var(--muted)}.request-list{display:grid;gap:10px}    .request{padding:14px;border:1px solid var(--line);border-radius:12px;background:#100d18}.request strong{display:block}.request p{margin:4px 0;color:var(--muted)}.status{color:#e8c793}.status.approved{color:var(--green)}.status.rejected{color:var(--red)}.empty{text-align:center;padding:20px;color:var(--muted)}.hidden{display:none!important}
-    @media(max-width:600px){main{padding:20px 12px 40px}.grid{grid-template-columns:1fr}.field.full{grid-column:1}.top h1{font-size:19px}}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% 0,#29163b 0,transparent 42%),var(--bg);color:var(--text);font:14px/1.5 "Segoe UI",sans-serif}button,textarea{font:inherit}
+    main{width:min(920px,100%);margin:auto;padding:26px 18px 54px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}.top h1{margin:0;font-size:23px}.top a{color:#eadcf4;text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:8px 12px}.intro,.list-card{padding:20px;border:1px solid var(--line);border-radius:17px;background:rgba(23,18,34,.92);margin:14px 0}.muted{color:var(--muted)}h2{font-size:17px;margin:0 0 12px}.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}.tab{border:1px solid var(--line);border-radius:12px;padding:12px;background:#171222;color:var(--text);font-weight:700;cursor:pointer}.tab[aria-selected="true"]{border-color:var(--purple);background:#342044}.panel{padding:18px;border:1px solid var(--line);border-radius:17px;background:rgba(23,18,34,.92)}.panel h2{display:flex;align-items:center;justify-content:space-between;gap:10px}.request-list{display:grid;gap:10px}.request{padding:14px;border:1px solid var(--line);border-radius:12px;background:#100d18}    .request strong{display:block}.request p{margin:4px 0;color:var(--muted)}.status{color:#e8c793}.status.approved,.status.paid{color:var(--green)}.status.rejected,.status.failed-payment{color:var(--red)}.empty{text-align:center;padding:20px;color:var(--muted)}.hidden{display:none!important}.review-note{width:100%;min-height:64px;margin:8px 0;border:1px solid var(--line);border-radius:10px;background:#0f0b17;color:var(--text);padding:10px;resize:vertical}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button,.refresh{border:1px solid var(--line);border-radius:9px;padding:8px 12px;background:#241b30;color:var(--text);cursor:pointer}.actions button:disabled{opacity:.5;cursor:wait}.actions .approve{background:#145a43}.actions .reject{background:#6c2635}.fee-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}.fee-form label,.monthly-fees label{display:grid;gap:5px;color:var(--muted)}.fee-form input,.monthly-fees input{width:100%;border:1px solid var(--line);border-radius:9px;background:#0f0b17;color:var(--text);padding:9px}.monthly-fees{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:10px 0 14px}.fee-save{border:1px solid #4f8f72;border-radius:9px;background:#145a43;color:var(--text);padding:9px 14px;cursor:pointer}.fee-save:disabled{opacity:.5;cursor:wait}
+    .ceo-subtabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;margin:12px 0;scrollbar-width:thin}.ceo-subtab{flex:1 0 auto;min-width:max-content;border:1px solid var(--line);border-radius:10px;padding:10px 13px;background:#171222;color:var(--text);font-weight:700;cursor:pointer}.ceo-subtab[aria-selected="true"]{border-color:var(--purple);background:#342044}
+    @media(max-width:600px){main{padding:20px 12px 40px}.grid{grid-template-columns:1fr}.field.full{grid-column:1}.top h1{font-size:19px}.monthly-fees{grid-template-columns:repeat(2,minmax(0,1fr))}}
   </style>
 </head>
 <body>
   <main>
-    <header class="top"><div><h1>Approval Requests</h1><p class="muted">লোন ও project-এর আর্থিক প্রস্তাব admin-এর কাছে পাঠান</p></div><a href="FACE APP.html">Home</a></header>
+    <header class="top"><div><h1>SBRYMS Approval</h1><p class="muted">আবেদনের অবস্থা দেখুন; অনুমোদিত দায়িত্বপ্রাপ্তরা pending আবেদন যাচাই করবেন</p></div><a href="FACE APP.html">Home</a></header>
     <div id="authMessage" class="intro">Account যাচাই হচ্ছে…</div>
     <section id="requestContent" class="hidden">
-      <div class="intro"><strong>কীভাবে কাজ করবে</strong><p class="muted">আপনার অনুরোধ Pending থাকবে। Company admin অনুমোদন বা বাতিল করলে এখানে status দেখাবে এবং notification পাবেন। টাকা পাঠানো বা খরচ হওয়ার আগে approval নিন।</p></div>
-      <section class="form-card">
-        <h2>নতুন request</h2>
-        <form id="requestForm">
-          <div class="grid">
-            <label class="field">Request type
-              <select id="requestType" required>
-                <option value="loan_borrow">লোন নিতে চাই</option>
-                <option value="loan_offer">লোন দিতে চাই</option>
-                <option value="project_expense">Project খরচ অনুমোদন</option>
-                <option value="project_funding">Project-এ টাকা দিতে চাই</option>
-              </select>
-            </label>
-            <label class="field">Amount (৳)<input id="amount" type="number" min="1" max="999999999" step="0.01" required></label>
-            <label class="field full">লোনদাতা / Project-এর নাম<input id="title" maxlength="100" required></label>
-            <label class="field full">বিবরণ, উদ্দেশ্য বা শর্ত<textarea id="description" maxlength="1000" required></textarea></label>
-          </div>
-          <button class="submit" id="submitButton" type="submit">Admin approval-এর জন্য পাঠান</button>
-          <p class="msg" id="formMessage" role="status" aria-live="polite"></p>
-        </form>
+    <div class="intro"><strong>Approval status</strong><p class="muted">এই পেজে নতুন আবেদন জমা দেওয়া যাবে না। CEO loan/project আবেদন দেখবেন, Manager deposit payment যাচাই করবেন। HR approval queue চালু হলে এখানে দেখানো হবে।</p></div>
+    <nav class="tabs" aria-label="Approval categories">
+      <button class="tab" type="button" data-tab="ceo" aria-selected="true">CEO</button>
+      <button class="tab" type="button" data-tab="manager" aria-selected="false">Manager</button>
+      <button class="tab" type="button" data-tab="hr" aria-selected="false">HR</button>
+    </nav>
+    <section id="ceoPanel" class="panel" data-panel="ceo">
+      <h2>CEO · Financial requests <button class="refresh" type="button" data-refresh>Refresh</button></h2>
+      <nav class="ceo-subtabs" aria-label="CEO approval categories">
+        <button class="ceo-subtab" type="button" data-ceo-category="all" aria-selected="true">All requests</button>
+        <button class="ceo-subtab" type="button" data-ceo-category="project" aria-selected="false">Project approve</button>
+        <button class="ceo-subtab" type="button" data-ceo-category="loan" aria-selected="false">Loan approve</button>
+        <button class="ceo-subtab" type="button" data-ceo-category="expense" aria-selected="false">Expense</button>
+        <button class="ceo-subtab" type="button" data-ceo-category="fee-schedule" aria-selected="false">Fee schedule</button>
+      </nav>
+      <section id="ceoRequestView" data-ceo-view="requests">
+      <section id="ceoFeeSchedule" class="list-card hidden">
+        <h2>Deposit fee schedule</h2>
+        <p id="feeScheduleAccess" class="muted" role="status"></p>
+        <p class="muted">প্রতি মাসে দুইটি deposit period আছে। Default fee প্রতিটি period-এর জন্য; কোনো মাসের fee আলাদা হলে সেই অঙ্কটি মাসের দুই period-এই প্রযোজ্য হবে।</p>
+        <div class="fee-form">
+          <label for="feeScheduleYear">Year<input id="feeScheduleYear" type="number" min="2022" max="2100" value="2027"></label>
+          <label for="feeScheduleDefault">Default fee per period (৳)<input id="feeScheduleDefault" type="number" min="1" max="100000" step="1" value="150"></label>
+        </div>
+        <strong>মাসভিত্তিক fee override (ঐচ্ছিক)</strong>
+        <p class="muted">ফাঁকা রাখলে ওই মাসে default fee থাকবে।</p>
+        <div id="monthlyFeeInputs" class="monthly-fees"></div>
+        <button id="saveFeeSchedule" class="fee-save" type="button" disabled>Save fee schedule</button>
+        <span id="feeScheduleMessage" class="muted" role="status" aria-live="polite"></span>
       </section>
-      <section class="list-card"><h2>আমার requests</h2><div class="request-list" id="myRequests"><div class="empty">Request লোড হচ্ছে…</div></div></section>
+      </section>
+      <section id="ceoApprovalLists">
+      <section id="ceoInbox" class="list-card hidden"><h2>আপনার pending approvals · <span id="ceoPendingCount">0</span></h2><div class="request-list" id="ceoRequests"><div class="empty">লোড হচ্ছে…</div></div></section>
+      <h2>সিদ্ধান্ত হওয়া আবেদন</h2><div class="request-list" id="ceoStatuses"><div class="empty">লোড হচ্ছে…</div></div>
+      </section>
+    </section>
+    <section id="managerPanel" class="panel hidden" data-panel="manager">
+      <h2>Manager · Deposit verification <button class="refresh" type="button" data-refresh>Refresh</button></h2>
+      <section id="managerInbox" class="list-card hidden"><h2>আপনার pending approvals · <span id="managerPendingCount">0</span></h2><div class="request-list" id="managerPayments"><div class="empty">লোড হচ্ছে…</div></div></section>
+      <section id="managerLoanInbox" class="list-card hidden"><h2>Loan repayment confirmation · <span id="managerLoanPendingCount">0</span></h2><div class="request-list" id="managerLoanRepayments"><div class="empty">লোড হচ্ছে…</div></div></section>
+      <h2>সিদ্ধান্ত হওয়া payment</h2><div class="request-list" id="managerStatuses"><div class="empty">লোড হচ্ছে…</div></div>
+    </section>
+    <section id="hrPanel" class="panel hidden" data-panel="hr">
+      <h2>HR approvals</h2><div class="empty">HR-এর জন্য এখনো কোনো approval request type চালু নেই।</div>
+    </section>
     </section>
   </main>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -56,120 +80,340 @@
     };
     if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
     const auth = firebase.auth();
-    const db = firebase.firestore();
     const authMessage = document.getElementById('authMessage');
     const requestContent = document.getElementById('requestContent');
-    const requestForm = document.getElementById('requestForm');
-    const formMessage = document.getElementById('formMessage');
-    const myRequests = document.getElementById('myRequests');
+    const ceoInbox = document.getElementById('ceoInbox');
+    const managerInbox = document.getElementById('managerInbox');
+    const ceoRequests = document.getElementById('ceoRequests');
+    const managerPayments = document.getElementById('managerPayments');
+    const managerLoanInbox = document.getElementById('managerLoanInbox');
+    const managerLoanRepayments = document.getElementById('managerLoanRepayments');
+    const ceoPendingCount = document.getElementById('ceoPendingCount');
+    const managerPendingCount = document.getElementById('managerPendingCount');
+    const managerLoanPendingCount = document.getElementById('managerLoanPendingCount');
+    const ceoStatuses = document.getElementById('ceoStatuses');
+    const managerStatuses = document.getElementById('managerStatuses');
+    const ceoFeeSchedule = document.getElementById('ceoFeeSchedule');
+    const ceoApprovalLists = document.getElementById('ceoApprovalLists');
+    const feeScheduleYear = document.getElementById('feeScheduleYear');
+    const feeScheduleDefault = document.getElementById('feeScheduleDefault');
+    const monthlyFeeInputs = document.getElementById('monthlyFeeInputs');
+    const feeScheduleMessage = document.getElementById('feeScheduleMessage');
+    const feeScheduleAccess = document.getElementById('feeScheduleAccess');
+    const feeMonthNames = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
     const typeLabels = {
       loan_borrow: 'লোন নেওয়ার আবেদন',
       loan_offer: 'লোন দেওয়ার প্রস্তাব',
       project_expense: 'Project খরচ অনুমোদন',
       project_funding: 'Project-এ অর্থ দেওয়ার প্রস্তাব'
     };
-    const requestType = new URLSearchParams(window.location.search).get('type');
-    if (Object.prototype.hasOwnProperty.call(typeLabels, requestType)) {
-      document.getElementById('requestType').value = requestType;
-    }
+    monthlyFeeInputs.innerHTML = feeMonthNames.map((month, index) => `
+      <label>${month} (৳/period)<input type="number" min="1" max="100000" step="1" data-month-fee="${index + 1}" inputmode="numeric" placeholder="Default"></label>
+    `).join('');
     const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     })[char]);
     let activeUser = null;
-    let stopRequests = null;
-    let submitting = false;
-    function renderRequests(snapshot) {
-      const items = snapshot.docs.map(document => ({ id: document.id, ...document.data() }));
-      myRequests.innerHTML = items.length ? items.map(item => {
-        const status = String(item.status || 'Pending').toLowerCase();
-        const created = item.createdAt && item.createdAt.toDate
-          ? item.createdAt.toDate().toLocaleString('bn-BD')
-          : '';
-        return `<article class="request"><strong>${escapeHtml(typeLabels[item.type] || item.type)} · ৳${Number(item.amount || 0).toLocaleString('bn-BD')}</strong><p>${escapeHtml(item.title)}</p><p>${escapeHtml(item.description)}</p><p class="status ${escapeHtml(status)}">${escapeHtml(item.status)}${item.reviewNote ? ` · ${escapeHtml(item.reviewNote)}` : ''}${created ? ` · ${escapeHtml(created)}` : ''}</p></article>`;
-      }).join('') : '<div class="empty">আপনি এখনো কোনো request পাঠাননি।</div>';
+    let loadingDashboard = false;
+    let activeCeoCategory = 'all';
+    let ceoRequestItems = [];
+    let ceoStatusItems = [];
+    async function callApprovalApi(action, extra = {}) {
+      if (!activeUser) throw new Error('Login session পাওয়া যায়নি।');
+      const token = await activeUser.getIdToken();
+      const response = await fetch('/api/company-approvals', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ action, ...extra })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Approval action সম্পন্ন হয়নি।');
+      return result;
+    }
+    function renderStatuses(element, items) {
+      element.innerHTML = items.length ? items.map(item => {
+        const status = String(item.status || '').toLowerCase().replace(/\s+/g, '-');
+        const date = item.reviewedAt ? new Date(item.reviewedAt).toLocaleDateString('bn-BD') : '';
+        const type = item.type === 'deposit_payment' ? 'Deposit payment' : typeLabels[item.type] || 'Financial request';
+        const labels = { approved: 'গৃহীত', rejected: 'বাতিল', paid: 'নিশ্চিত', 'failed-payment': 'বাতিল' };
+        return `<article class="request"><strong>${escapeHtml(item.name || 'Community member')}</strong><p>${escapeHtml(type)}</p><p class="status ${escapeHtml(status)}">${escapeHtml(labels[status] || item.status)}${date ? ` · ${escapeHtml(date)}` : ''}</p></article>`;
+      }).join('') : '<div class="empty">এখনো কোনো সিদ্ধান্ত হওয়া আবেদন নেই।</div>';
+    }
+    function renderCeoRequests(items) {
+      ceoRequests.innerHTML = items.length ? items.map(item => `
+        <article class="request" data-request-card="${escapeHtml(item.id)}" data-recipient="${escapeHtml(item.email || '')}">
+          <strong>${escapeHtml(typeLabels[item.type] || item.type)} · ৳${Number(item.amount || 0).toLocaleString('bn-BD')}</strong>
+          <p>${escapeHtml(item.title)}</p><p>${escapeHtml(item.description)}</p>
+          <p class="muted">আবেদনকারী: ${escapeHtml(item.name || item.email)}</p>
+          ${item.type === 'loan_borrow' ? `<p class="muted">পরিশোধের সময়: ${Number(item.loanDurationDays) === 30 ? '১ মাস' : `${Number(item.loanDurationDays) || '-'} দিন`} · টাকা গ্রহণের নম্বর: ${escapeHtml(item.disbursementPhone || '-')} · বিলম্ব ফি: প্রতিদিন ${Number(item.lateFeeRatePerDay) || 1}%</p>` : ''}
+          <textarea class="review-note" maxlength="500" placeholder="সিদ্ধান্তের নোট (ঐচ্ছিক)"></textarea>
+          <div class="actions">
+            <button type="button" class="approve" data-review-request="Approved" data-id="${escapeHtml(item.id)}">Approve</button>
+            <button type="button" class="reject" data-review-request="Rejected" data-id="${escapeHtml(item.id)}">Reject</button>
+          </div>
+        </article>`).join('') : '<div class="empty">কোনো pending financial request নেই।</div>';
+    }
+    function matchesCeoCategory(item, category) {
+        if (category === 'project') return item.type === 'project_funding';
+        if (category === 'loan') return ['loan_borrow', 'loan_offer'].includes(item.type);
+        if (category === 'expense') return item.type === 'project_expense';
+        return category === 'all';
+    }
+    function renderActiveCeoCategory() {
+        const isFeeSchedule = activeCeoCategory === 'fee-schedule';
+        ceoFeeSchedule.classList.toggle('hidden', !isFeeSchedule);
+        ceoApprovalLists.classList.toggle('hidden', isFeeSchedule);
+        document.querySelectorAll('[data-ceo-category]').forEach(button => {
+          button.setAttribute('aria-selected', String(button.dataset.ceoCategory === activeCeoCategory));
+        });
+        const requests = ceoRequestItems.filter(item => matchesCeoCategory(item, activeCeoCategory));
+        const statuses = ceoStatusItems.filter(item => matchesCeoCategory(item, activeCeoCategory));
+        ceoPendingCount.textContent = String(requests.length);
+        renderCeoRequests(requests);
+        renderStatuses(ceoStatuses, statuses);
+    }
+    function renderManagerPayments(items) {
+      managerPayments.innerHTML = items.length ? items.map(item => `
+        <article class="request" data-payment-card="${escapeHtml(item.id)}" data-recipient="${escapeHtml(item.profileEmail || '')}">
+          <strong>৳${Number(item.total || 0).toLocaleString('bn-BD')} · ${escapeHtml(item.paymentMethod || 'Payment')}</strong>
+          <p>${escapeHtml(item.profileName || item.profileEmail)} · ${escapeHtml(item.profileEmail)}</p>
+          <p>Transaction: ${escapeHtml(item.transactionId || 'N/A')} · Period: ${escapeHtml(item.month || '')}/${escapeHtml(item.year || '')} (${escapeHtml(item.dateRange || '')})</p>
+          <p>${escapeHtml(item.notes || 'কোনো অতিরিক্ত note নেই')}</p>
+          <textarea class="review-note" maxlength="500" placeholder="Reject reason বা review note (ঐচ্ছিক)"></textarea>
+          <div class="actions">
+            <button type="button" class="approve" data-review-payment="Paid" data-id="${escapeHtml(item.id)}">Confirm payment</button>
+            <button type="button" class="reject" data-review-payment="Failed Payment" data-id="${escapeHtml(item.id)}">Reject payment</button>
+          </div>
+        </article>`).join('') : '<div class="empty">কোনো pending deposit payment নেই।</div>';
+    }
+    function renderManagerLoanRepayments(items) {
+        managerLoanRepayments.innerHTML = items.length ? items.map(item => `
+          <article class="request" data-loan-repayment-card="${escapeHtml(item.id)}" data-recipient="${escapeHtml(item.email || '')}">
+            <strong>৳${Number(item.amount || 0).toLocaleString('bn-BD')} · ${escapeHtml(item.paymentMethod || '')}</strong>
+            <p>আবেদনকারী: ${escapeHtml(item.name || item.email || '')} · Loan ID: ${escapeHtml(item.requestId || '')}</p>
+            <p>মূল টাকা ৳${Number(item.principal || 0).toLocaleString('bn-BD')} · Fine ৳${Number(item.fine || 0).toLocaleString('bn-BD')} · Late ${Number(item.daysLate || 0)} দিন</p>
+            <p>Transaction/reference: ${escapeHtml(item.transactionId || 'Cash')}</p>
+            <textarea class="review-note" maxlength="500" placeholder="Reject reason বা review note (ঐচ্ছিক)"></textarea>
+            <div class="actions">
+              <button type="button" class="approve" data-review-loan-repayment="Paid" data-id="${escapeHtml(item.id)}">Confirm loan repayment</button>
+              <button type="button" class="reject" data-review-loan-repayment="Failed Payment" data-id="${escapeHtml(item.id)}">Reject repayment</button>
+            </div>
+          </article>`).join('') : '<div class="empty">কোনো pending loan repayment নেই।</div>';
+    }
+    async function loadFeeScheduleEditor() {
+      const year = Number(feeScheduleYear.value);
+      const schedule = await callApprovalApi('getDepositFeeSchedule', { year });
+      feeScheduleDefault.value = String(schedule.defaultFee);
+      monthlyFeeInputs.querySelectorAll('[data-month-fee]').forEach(input => {
+          input.value = schedule.monthlyFees?.[input.dataset.monthFee] ?? '';
+      });
+      feeScheduleMessage.textContent = `${year} সালের schedule লোড হয়েছে।`;
+    }
+    async function refreshDashboard() {
+      if (!activeUser || loadingDashboard) return;
+      loadingDashboard = true;
+      ceoRequests.innerHTML = '<div class="empty">লোড হচ্ছে…</div>';
+      managerPayments.innerHTML = '<div class="empty">লোড হচ্ছে…</div>';
+      managerLoanRepayments.innerHTML = '<div class="empty">লোড হচ্ছে…</div>';
+      ceoStatuses.innerHTML = '<div class="empty">লোড হচ্ছে…</div>';
+      managerStatuses.innerHTML = '<div class="empty">লোড হচ্ছে…</div>';
+      try {
+        const dashboard = await callApprovalApi('getDashboard');
+        ceoInbox.classList.toggle('hidden', !dashboard.isCeo);
+        feeScheduleYear.disabled = !dashboard.isCeo;
+        feeScheduleDefault.disabled = !dashboard.isCeo;
+        monthlyFeeInputs.querySelectorAll('input').forEach(input => {
+          input.disabled = !dashboard.isCeo;
+        });
+        document.getElementById('saveFeeSchedule').disabled = !dashboard.isCeo;
+        feeScheduleAccess.textContent = dashboard.isCeo
+          ? 'আপনি বর্তমান CEO; fee schedule পরিবর্তন করতে পারবেন।'
+          : dashboard.ceoHolder
+            ? `${dashboard.ceoHolder} বর্তমান CEO। fee schedule পরিবর্তন শুধু বর্তমান CEO করতে পারবেন।`
+            : 'এখনো কোনো CEO নির্বাচিত হননি। CEO নির্বাচিত হলে তিনি এখান থেকে fee schedule পরিবর্তন করতে পারবেন।';
+        managerInbox.classList.toggle('hidden', !dashboard.isManager);
+        managerLoanInbox.classList.toggle('hidden', !dashboard.isManager);
+        ceoPendingCount.textContent = String(dashboard.requests?.length || 0);
+        managerPendingCount.textContent = String(dashboard.payments?.length || 0);
+        managerLoanPendingCount.textContent = String(dashboard.loanRepayments?.length || 0);
+        ceoRequestItems = dashboard.requests || [];
+        if (dashboard.isManager) {
+          renderManagerPayments(dashboard.payments || []);
+          renderManagerLoanRepayments(dashboard.loanRepayments || []);
+        }
+        try {
+          await loadFeeScheduleEditor();
+        } catch (error) {
+          console.error('Could not load deposit fee schedule:', error);
+          feeScheduleMessage.textContent = error.message || 'Fee schedule লোড করা যায়নি।';
+        }
+        ceoStatusItems = dashboard.statuses?.ceo || [];
+        renderActiveCeoCategory();
+        renderStatuses(managerStatuses, dashboard.statuses?.manager || []);
+      } catch (error) {
+        console.error('Could not load approval inbox:', error);
+        ceoRequests.innerHTML = '<div class="empty">CEO inbox লোড করা যায়নি। আবার চেষ্টা করুন।</div>';
+        managerPayments.innerHTML = '<div class="empty">Manager inbox লোড করা যায়নি। আবার চেষ্টা করুন।</div>';
+        managerLoanRepayments.innerHTML = '<div class="empty">Loan repayment inbox লোড করা যায়নি। আবার চেষ্টা করুন।</div>';
+        ceoStatuses.innerHTML = '<div class="empty">Status লোড করা যায়নি। আবার চেষ্টা করুন।</div>';
+        managerStatuses.innerHTML = '<div class="empty">Status লোড করা যায়নি। আবার চেষ্টা করুন।</div>';
+      } finally {
+        loadingDashboard = false;
+      }
+    }
+    function sendDecisionPush(recipient, title, body, notificationId) {
+      if (!recipient || !window.sbrymsPushReady) return;
+      window.sbrymsPushReady.then(push => {
+        if (!push) throw new Error('Push notification service is unavailable.');
+        return push.send({
+          recipient,
+          type: 'app',
+          title,
+          body,
+          notificationId,
+          url: '/notifications.html'
+        });
+      }).catch(error => console.error('Could not send approval decision push:', error));
     }
     auth.onAuthStateChanged(user => {
-      if (stopRequests) stopRequests();
       activeUser = user;
       if (!user || !user.email) {
-        authMessage.textContent = 'Request পাঠাতে login করুন।';
+        authMessage.textContent = 'Approval status দেখতে login করুন।';
         return;
       }
       authMessage.classList.add('hidden');
       requestContent.classList.remove('hidden');
-      stopRequests = db.collection('company_requests')
-        .where('userId', '==', user.uid)
-        .onSnapshot(renderRequests, error => {
-          console.error('Could not load your approval requests:', error);
-          myRequests.innerHTML = '<div class="empty">Request লোড করা যায়নি। Firestore rules যাচাই করুন।</div>';
-        });
+      refreshDashboard();
     }, error => {
       console.error('Could not verify request page session:', error);
       authMessage.textContent = 'Login যাচাই করা যায়নি। আবার চেষ্টা করুন।';
     });
-    requestForm.addEventListener('submit', async event => {
-      event.preventDefault();
-      if (submitting) return;
-      if (!activeUser || !activeUser.email) {
-        formMessage.textContent = 'Login session পাওয়া যায়নি। আবার login করুন।';
-        return;
-      }
-      const amount = Number(document.getElementById('amount').value);
-      const title = document.getElementById('title').value.trim();
-      const description = document.getElementById('description').value.trim();
-      if (!Number.isFinite(amount) || amount <= 0 || !title || !description) {
-        formMessage.textContent = 'সঠিক amount, নাম ও বিবরণ পূরণ করুন।';
-        return;
-      }
-      submitting = true;
-      document.getElementById('submitButton').disabled = true;
-      formMessage.textContent = 'Request পাঠানো হচ্ছে…';
-      try {
-        const userEmail = activeUser.email.trim().toLowerCase();
-        const userDoc = await db.collection('users').doc(activeUser.uid).get();
-        const userData = userDoc.exists ? userDoc.data() : {};
-        const requestRef = db.collection('company_requests').doc();
-        const notificationRef = db.collection('notifications').doc();
-        const batch = db.batch();
-        batch.set(requestRef, {
-          userId: activeUser.uid,
-          email: userEmail,
-          name: String(userData.name || activeUser.displayName || userEmail.split('@')[0]),
-          type: document.getElementById('requestType').value,
-          title,
-          amount,
-          description,
-          status: 'Pending',
-          createdAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
-        const message = `${title}: ৳${amount.toLocaleString('bn-BD')} approval-এর অপেক্ষায় আছে।`;
-        batch.set(notificationRef, {
-          to: 'sbrymsteam@gmail.com',
-          subject: `নতুন approval request · ${title}`,
-          message: `${userEmail} থেকে ${message}`,
-          type: 'company_approval_request',
-          requestId: requestRef.id,
-          read: false,
-          createdAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
-        await batch.commit();
-        if (window.sbrymsPushReady) {
-          window.sbrymsPushReady.then(push => push.send({
-            recipient: 'sbrymsteam@gmail.com',
-            type: 'app',
-            title: `Approval request · ${title}`,
-            body: `${userEmail} থেকে ৳${amount.toLocaleString('bn-BD')} request এসেছে।`,
-            notificationId: `company-request-${requestRef.id}`
-          })).catch(error => console.error('Could not send admin push notification:', error));
+    feeScheduleYear.addEventListener('change', () => {
+      loadFeeScheduleEditor().catch(error => {
+        console.error('Could not load selected deposit fee schedule:', error);
+        feeScheduleMessage.textContent = error.message || 'Fee schedule লোড করা যায়নি।';
+      });
+    });
+    document.addEventListener('click', async event => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (target.closest('#saveFeeSchedule')) {
+        const button = document.getElementById('saveFeeSchedule');
+        button.disabled = true;
+        feeScheduleMessage.textContent = 'সংরক্ষণ হচ্ছে…';
+        try {
+          const year = Number(feeScheduleYear.value);
+          const defaultFee = Number(feeScheduleDefault.value);
+          if (!Number.isInteger(year) || year < 2022 || year > 2100
+            || !Number.isInteger(defaultFee) || defaultFee < 1 || defaultFee > 100000) {
+            throw new Error('বছর এবং default fee সঠিকভাবে লিখুন। Fee ৳1 থেকে ৳100,000-এর মধ্যে হতে হবে।');
+          }
+          const monthlyFees = {};
+          monthlyFeeInputs.querySelectorAll('[data-month-fee]').forEach(input => {
+            if (!input.value.trim()) return;
+            const amount = Number(input.value);
+            if (!Number.isInteger(amount) || amount < 1 || amount > 100000) {
+              throw new Error('মাসের fee ৳1 থেকে ৳100,000-এর মধ্যে পূর্ণ সংখ্যা হতে হবে।');
+            }
+            monthlyFees[input.dataset.monthFee] = amount;
+          });
+          const saved = await callApprovalApi('saveDepositFeeSchedule', { year, defaultFee, monthlyFees });
+          feeScheduleDefault.value = String(saved.defaultFee);
+          feeScheduleMessage.textContent = `${year} সালের deposit fee schedule সংরক্ষিত হয়েছে।`;
+          window.dispatchEvent(new CustomEvent('deposit-fee-schedule-updated', { detail: saved }));
+        } catch (error) {
+          console.error('Could not save deposit fee schedule:', error);
+          feeScheduleMessage.textContent = error.message || 'Fee schedule সংরক্ষণ করা যায়নি।';
+        } finally {
+          button.disabled = false;
         }
-        requestForm.reset();
-        formMessage.textContent = 'Request জমা হয়েছে। Admin সিদ্ধান্ত নিলে status এখানে দেখবেন।';
+        return;
+      }
+      const tab = target.closest('[data-tab]');
+      if (tab) {
+        const selected = tab.dataset.tab;
+        document.querySelectorAll('[data-tab]').forEach(button => {
+          button.setAttribute('aria-selected', String(button === tab));
+        });
+        document.querySelectorAll('[data-panel]').forEach(panel => {
+          panel.classList.toggle('hidden', panel.dataset.panel !== selected);
+        });
+        return;
+      }
+      const ceoCategory = target.closest('[data-ceo-category]');
+      if (ceoCategory) {
+        activeCeoCategory = ceoCategory.dataset.ceoCategory || 'all';
+        renderActiveCeoCategory();
+        if (activeCeoCategory === 'fee-schedule') {
+          loadFeeScheduleEditor().catch(error => {
+            console.error('Could not load deposit fee schedule:', error);
+            feeScheduleMessage.textContent = error.message || 'Fee schedule লোড করা যায়নি।';
+          });
+        }
+        return;
+      }
+      if (target.closest('[data-refresh]')) {
+        refreshDashboard();
+        return;
+      }
+      const requestButton = target.closest('[data-review-request]');
+      const paymentButton = target.closest('[data-review-payment]');
+      const loanRepaymentButton = target.closest('[data-review-loan-repayment]');
+      const button = requestButton || paymentButton || loanRepaymentButton;
+      if (!button || button.disabled) return;
+      const card = button.closest('.request');
+      const note = card ? card.querySelector('.review-note')?.value || '' : '';
+      button.disabled = true;
+      try {
+        if (requestButton) {
+          await callApprovalApi('reviewRequest', {
+            requestId: requestButton.dataset.id,
+            decision: requestButton.dataset.reviewRequest,
+            note
+          });
+          sendDecisionPush(
+            card.dataset.recipient,
+            `CEO ${requestButton.dataset.reviewRequest.toLowerCase()}`,
+            `আপনার "${card.querySelector('strong')?.textContent || 'request'}" request-এর সিদ্ধান্ত হয়েছে।`,
+            `company-request-result-${requestButton.dataset.id}`
+          );
+        } else if (paymentButton) {
+          await callApprovalApi('reviewPayment', {
+            paymentId: paymentButton.dataset.id,
+            decision: paymentButton.dataset.reviewPayment,
+            note
+          });
+          sendDecisionPush(
+            card.dataset.recipient,
+            paymentButton.dataset.reviewPayment === 'Paid' ? 'Deposit confirmed' : 'Deposit rejected',
+            paymentButton.dataset.reviewPayment === 'Paid'
+              ? 'Manager আপনার deposit payment confirm করেছেন।'
+              : `Manager payment confirm করতে পারেননি.${note ? ` ${note}` : ''}`,
+            `payment-result-${paymentButton.dataset.id}`
+          );
+        } else {
+          await callApprovalApi('reviewLoanRepayment', {
+            repaymentId: loanRepaymentButton.dataset.id,
+            decision: loanRepaymentButton.dataset.reviewLoanRepayment,
+            note
+          });
+          sendDecisionPush(
+            card.dataset.recipient,
+            loanRepaymentButton.dataset.reviewLoanRepayment === 'Paid' ? 'Loan repayment confirmed' : 'Loan repayment rejected',
+            loanRepaymentButton.dataset.reviewLoanRepayment === 'Paid'
+              ? 'Manager আপনার loan repayment confirm করেছেন।'
+              : `Manager loan repayment confirm করতে পারেননি.${note ? ` ${note}` : ''}`,
+            `loan-repayment-result-${loanRepaymentButton.dataset.id}`
+          );
+        }
+        await refreshDashboard();
       } catch (error) {
-        console.error('Could not submit approval request:', error);
-        formMessage.textContent = error.message || 'Request জমা হয়নি। আবার চেষ্টা করুন।';
-      } finally {
-        submitting = false;
-        document.getElementById('submitButton').disabled = false;
+        console.error('Could not complete approval decision:', error);
+        window.alert(error.message || 'সিদ্ধান্ত সংরক্ষণ করা যায়নি।');
+        button.disabled = false;
       }
     });
   </script>

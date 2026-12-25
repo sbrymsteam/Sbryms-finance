@@ -7,6 +7,8 @@ const sendPush = require('./api/send-push');
 const pushConfig = require('./api/push-config');
 const cloudinarySignature = require('./api/cloudinary-signature');
 const sbrymsSmartAi = require('./api/sbryms-smart-ai');
+const companyRoles = require('./api/company-roles');
+const companyApprovals = require('./api/company-approvals');
 require('dotenv').config({ path: '.env.local' });
 require('dotenv').config();
 
@@ -21,6 +23,8 @@ app.all('/api/send-push', sendPush);
 app.all('/api/push-config', pushConfig);
 app.all('/api/cloudinary-signature', cloudinarySignature);
 app.all('/api/sbryms-smart-ai', sbrymsSmartAi);
+app.all('/api/company-roles', companyRoles);
+app.all('/api/company-approvals', companyApprovals);
 app.get('/assets/login.html', (req, res) => {
   res.redirect(302, '/login.html');
 });

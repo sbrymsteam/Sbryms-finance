@@ -12,6 +12,27 @@ service cloud.firestore {
       && request.auth.token.email_verified == true;
   }
 
+  function currentCeo() {
+    return signedIn()
+      && exists(/databases/$(database)/documents/company_role_state/ceo)
+      && get(/databases/$(database)/documents/company_role_state/ceo).data.holder.uid == request.auth.uid;
+  }
+
+  function currentManager() {
+    return signedIn()
+      && exists(/databases/$(database)/documents/company_role_state/manager)
+      && get(/databases/$(database)/documents/company_role_state/manager).data.holder.uid == request.auth.uid;
+  }
+
+  function noOverdueLoan() {
+    let statusPath = /databases/$(database)/documents/member_financial_status/$(request.auth.uid);
+    return signedIn()
+      && (!exists(statusPath)
+        || (get(statusPath).data.userId == request.auth.uid
+          && (get(statusPath).data.get('earliestUnpaidLoanDueAt', null) == null
+            || get(statusPath).data.earliestUnpaidLoanDueAt > request.time)));
+  }
+
     match /users/{userId} {
       allow read: if signedIn();
       allow create, update: if signedIn() && request.auth.uid == userId;
@@ -36,21 +57,12 @@ service cloud.firestore {
         && request.resource.data.paymentRecordId == paymentId
         && request.resource.data.profileUid == request.auth.uid
         && request.resource.data.profileEmail == request.auth.token.email
-        && request.resource.data.status == 'Pending Confirmation';
-      allow update: if companyAdmin()
-        && resource.data.status == 'Pending Confirmation'
-        && request.resource.data.status in ['Paid', 'Failed Payment']
-        && request.resource.data.reviewedBy == request.auth.token.email
-        && request.resource.data.reviewedAt == request.time
-        && request.resource.data.profileUid == resource.data.profileUid
-        && request.resource.data.profileEmail == resource.data.profileEmail
-        && request.resource.data.paymentRecordId == resource.data.paymentRecordId
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'status', 'paidAt', 'coveredDueDetails', 'reviewedAt', 'reviewedBy', 'rejectionReason'
-        ]);
+        && request.resource.data.status == 'Pending Confirmation'
+        && noOverdueLoan();
+      allow update: if false;
       allow read: if signedIn()
         && (resource.data.profileEmail == request.auth.token.email
-          || companyAdmin());
+          || currentManager());
     }
 
     match /deposit_periods/{periodId} {
@@ -67,6 +79,7 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.profileEmail == request.auth.token.email
         && request.resource.data.status == 'Pending Confirmation'
+        && noOverdueLoan()
         && request.resource.data.keys().hasOnly([
           'profileEmail', 'profileName', 'year', 'month', 'dateRange', 'status',
           'paymentId', 'fee', 'fine', 'total', 'paidAt', 'daysLate', 'star',
@@ -78,20 +91,13 @@ service cloud.firestore {
           && request.resource.data.profileEmail == request.auth.token.email
           && resource.data.status != 'Paid'
           && request.resource.data.status == 'Pending Confirmation'
+          && noOverdueLoan()
           && request.resource.data.keys().hasOnly([
             'profileEmail', 'profileName', 'year', 'month', 'dateRange', 'status',
             'paymentId', 'fee', 'fine', 'total', 'paidAt', 'daysLate', 'star',
             'transactionId', 'dueDate'
           ])
-          && linkedPaymentMatches())
-        || (companyAdmin()
-          && resource.data.status == 'Pending Confirmation'
-          && request.resource.data.status in ['Paid', 'Failed Payment']
-          && request.resource.data.profileEmail == resource.data.profileEmail
-          && request.resource.data.paymentId == resource.data.paymentId
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'status', 'paidAt', 'daysLate', 'fine', 'total', 'star'
-          ]));
+          && linkedPaymentMatches());
       allow delete: if false;
     }
 
@@ -110,6 +116,7 @@ service cloud.firestore {
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.profileEmail == request.auth.token.email
         && request.resource.data.status == 'Pending Confirmation'
+        && noOverdueLoan()
         && request.resource.data.keys().hasOnly([
           'userId', 'profileEmail', 'profileName', 'year', 'month', 'dateRange',
           'status', 'fee', 'fine', 'total', 'paidAt', 'daysLate', 'star',
@@ -122,21 +129,13 @@ service cloud.firestore {
           && request.resource.data.profileEmail == request.auth.token.email
           && resource.data.status != 'Paid'
           && request.resource.data.status == 'Pending Confirmation'
+          && noOverdueLoan()
           && request.resource.data.keys().hasOnly([
             'userId', 'profileEmail', 'profileName', 'year', 'month', 'dateRange',
             'status', 'fee', 'fine', 'total', 'paidAt', 'daysLate', 'star',
             'paymentId', 'updatedAt', 'dueDate'
           ])
-          && linkedPaymentMatches())
-        || (companyAdmin()
-          && resource.data.status == 'Pending Confirmation'
-          && request.resource.data.status in ['Paid', 'Failed Payment']
-          && request.resource.data.userId == resource.data.userId
-          && request.resource.data.profileEmail == resource.data.profileEmail
-          && request.resource.data.paymentId == resource.data.paymentId
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'status', 'paidAt', 'daysLate', 'fine', 'total', 'star', 'updatedAt'
-          ]));
+          && linkedPaymentMatches());
       allow delete: if false;
     }
 
@@ -158,20 +157,20 @@ service cloud.firestore {
           'description', 'status', 'createdAt'
         ]);
       allow read: if signedIn()
-        && (resource.data.userId == request.auth.uid || companyAdmin());
-      allow update: if companyAdmin()
-        && resource.data.status == 'Pending'
-        && request.resource.data.status in ['Approved', 'Rejected']
-        && request.resource.data.reviewedBy == request.auth.token.email
-        && request.resource.data.reviewedAt == request.time
-        && request.resource.data.userId == resource.data.userId
-        && request.resource.data.email == resource.data.email
-        && request.resource.data.type == resource.data.type
-        && request.resource.data.amount == resource.data.amount
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'status', 'reviewedAt', 'reviewedBy', 'reviewNote'
-        ]);
+        && (resource.data.userId == request.auth.uid || currentCeo());
+      allow update: if false;
       allow delete: if false;
+    }
+
+    match /member_financial_status/{userId} {
+      allow read: if signedIn() && request.auth.uid == userId;
+      allow write: if false;
+    }
+
+    match /loan_repayments/{repaymentId} {
+      allow read: if signedIn()
+        && (resource.data.userId == request.auth.uid || currentManager());
+      allow write: if false;
     }
 
     match /company_settings/{settingId} {
@@ -184,6 +183,26 @@ service cloud.firestore {
           'ceoName', 'ceoEmail', 'termStart', 'termEnd', 'updatedBy', 'updatedAt'
         ]);
       allow delete: if false;
+    }
+
+    match /deposit_fee_schedules/{year} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /company_role_state/{roleKey} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /company_role_resignations/{roleKey} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /company_role_requests/{roleKey} {
+      allow read: if signedIn();
+      allow write: if false;
     }
 
     match /shared_notes/{noteId} {
@@ -217,7 +236,52 @@ service cloud.firestore {
         && (resource.data.to == 'all'
           || resource.data.to == request.auth.token.email
           || companyAdmin());
-      allow create: if signedIn();
+      allow create: if signedIn()
+        && (
+          (request.resource.data.get('type', '') == 'company_approval_request'
+            && currentCeo()
+            && request.resource.data.to == request.auth.token.email
+            && existsAfter(/databases/$(database)/documents/company_requests/$(request.resource.data.requestId))
+            && getAfter(/databases/$(database)/documents/company_requests/$(request.resource.data.requestId)).data.status == 'Pending')
+          || (request.resource.data.get('type', '') == 'company_approval_request'
+            && companyAdmin()
+            && request.resource.data.to == 'sbrymsteam@gmail.com'
+            && existsAfter(/databases/$(database)/documents/company_requests/$(request.resource.data.requestId))
+            && getAfter(/databases/$(database)/documents/company_requests/$(request.resource.data.requestId)).data.status == 'Pending')
+          || (request.resource.data.get('type', '') == 'payment_confirmation'
+            && currentManager()
+            && request.resource.data.to == request.auth.token.email
+            && existsAfter(/databases/$(database)/documents/payments/$(request.resource.data.paymentId))
+            && getAfter(/databases/$(database)/documents/payments/$(request.resource.data.paymentId)).data.status == 'Pending Confirmation')
+          || (request.resource.data.get('type', '') == 'payment_confirmation'
+            && companyAdmin()
+            && request.resource.data.to == 'sbrymsteam@gmail.com'
+            && existsAfter(/databases/$(database)/documents/payments/$(request.resource.data.paymentId))
+            && getAfter(/databases/$(database)/documents/payments/$(request.resource.data.paymentId)).data.status == 'Pending Confirmation')
+          || (request.resource.data.get('type', '') == 'company_role_request'
+            && companyAdmin()
+            && request.resource.data.roleRequestId in ['ceo', 'manager', 'hr']
+            && request.resource.data.to is string
+            && request.resource.data.role is string
+            && getAfter(/databases/$(database)/documents/company_role_requests/$(request.resource.data.roleRequestId)).data.status == 'Pending'
+            && getAfter(/databases/$(database)/documents/company_role_requests/$(request.resource.data.roleRequestId)).data.memberEmail == request.resource.data.to
+            && getAfter(/databases/$(database)/documents/company_role_requests/$(request.resource.data.roleRequestId)).data.role == request.resource.data.role
+            && getAfter(/databases/$(database)/documents/company_role_requests/$(request.resource.data.roleRequestId)).data.notificationId == notificationId
+            && request.resource.data.status == 'Pending')
+          || (request.resource.data.get('type', '') == 'company_role_response'
+            && request.resource.data.to == 'sbrymsteam@gmail.com'
+            && request.resource.data.roleRequestId in ['ceo', 'manager', 'hr']
+            && getAfter(/databases/$(database)/documents/company_role_requests/$(request.resource.data.roleRequestId)).data.memberUid == request.auth.uid
+            && getAfter(/databases/$(database)/documents/company_role_requests/$(request.resource.data.roleRequestId)).data.status in ['Accepted', 'Rejected']
+            && getAfter(/databases/$(database)/documents/company_role_requests/$(request.resource.data.roleRequestId)).data.respondedBy == request.auth.token.email
+            && getAfter(/databases/$(database)/documents/company_role_requests/$(request.resource.data.roleRequestId)).data.role == request.resource.data.role
+            && getAfter(/databases/$(database)/documents/company_role_requests/$(request.resource.data.roleRequestId)).data.status == request.resource.data.status)
+          || (request.resource.data.get('type', '') != 'company_role_request'
+            && request.resource.data.get('type', '') != 'company_role_response'
+            && request.resource.data.get('type', '') != 'company_role_election'
+            && request.resource.data.get('type', '') != 'company_approval_request'
+            && request.resource.data.get('type', '') != 'payment_confirmation')
+        );
       allow update: if signedIn()
         && (resource.data.to == 'all'
           || resource.data.to == request.auth.token.email

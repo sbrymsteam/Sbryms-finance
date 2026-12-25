@@ -13,6 +13,9 @@ html:root:root body :is(#sbryms-theme-specificity-anchor, *) {
   background-color: transparent !important;
   background-image: none !important;
   box-shadow: none !important;
+}
+
+html:root:root body:not(.light) :is(#sbryms-theme-specificity-anchor, *) {
   color: #fff !important;
 }
 
@@ -402,17 +405,111 @@ html:root:root body {
   background-image: none !important;
 }
 
+html:root:root body.dark {
+  background-color: #071124 !important;
+  background-image: linear-gradient(145deg, #101a2b 0%, #1d2940 100%) !important;
+  color: #f3f6ff !important;
+}
+
+html:root:root body.light {
+  background-color: #eef3fb !important;
+  background-image: linear-gradient(145deg, #f8fbff 0%, #e9eff8 100%) !important;
+  color: #172033 !important;
+}
+
+html:root:root body.dark :is(h1, h2, h3, strong, p, small, span, label, button, a) {
+  color: inherit !important;
+}
+
+html:root:root body.light,
+html:root:root body.light :is(h1, h2, h3, strong, p, small, span, label, td, th, li),
+html:root:root body.light .card :is(h1, h2, h3, strong, p, small, span, label, td, th, li),
+html:root:root body.light .panel :is(h1, h2, h3, strong, p, small, span, label, td, th, li),
+html:root:root body.light .grid-container :is(h1, h2, h3, strong, p, small, span, label, td, th, li) {
+  color: #172033 !important;
+}
+
+html:root:root body.light {
+  --text: #172033 !important;
+  --ink: #172033 !important;
+  --muted: #59677d !important;
+}
+
+html:root:root body.light :is(button, a) {
+  color: #26344c !important;
+}
+
+html:root:root body.light .app-header,
+html:root:root body.light .bottom-nav,
+html:root:root body.light .side-menu,
+html:root:root body.light .sbryms-mobile-nav,
+html:root:root body.light .card,
+html:root:root body.light .panel,
+html:root:root body.light .metric,
+html:root:root body.light .settings-card,
+html:root:root body.light .table-card,
+html:root:root body.light .modal-content,
+html:root:root body.light .profile-card,
+html:root:root body.light .section {
+  background-color: rgba(255, 255, 255, .96) !important;
+  background-image: none !important;
+  border-color: rgba(52,73,110,.16) !important;
+  box-shadow: 0 10px 28px rgba(43,58,82,.08) !important;
+}
+
+html:root:root body.light :is(.grid-container, .grid, .container, .main-content, .page-content) {
+  background: transparent !important;
+}
+
+html:root:root body.light input,
+html:root:root body.light textarea,
+html:root:root body.light select {
+  background: #fff !important;
+  border-color: rgba(52,73,110,.22) !important;
+  color: #172033 !important;
+}
+
+html:root:root body.light input::placeholder,
+html:root:root body.light textarea::placeholder {
+  color: #738096 !important;
+}
+
+html:root:root body.light .section {
+  background: rgba(255,255,255,.94) !important;
+  border-color: rgba(52,73,110,.16) !important;
+}
+
+html:root:root body.light .row {
+  border-color: rgba(52,73,110,.1) !important;
+}
+
+html:root:root body.light .choice.active,
+html:root:root body.light .ringtone.active {
+  color: #9d104f !important;
+}
+
 body::before,
 body::after {
   display: none !important;
   content: none !important;
 }
 
+html:root:root body.dark button,
+html:root:root body.dark input,
+html:root:root body.dark textarea,
+html:root:root body.dark select,
 button,
 input,
 textarea,
 select {
   color: #fff !important;
+}
+
+html:root:root body.light button,
+html:root:root body.light input,
+html:root:root body.light textarea,
+html:root:root body.light select {
+  color: #26344c !important;
 }
 
 button {

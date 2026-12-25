@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/app-icon-192.png?v=22">
+  <link rel="apple-touch-icon" href="/assets/app-icon-192.png?v=22">
+  <link rel="manifest" href="/manifest.json">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SBRYMS Community</title>
+    <link id="webCategoryMenuStyles" rel="stylesheet" href="assets/web-category-menu.css">
+    <link rel="stylesheet" href="assets/members-page.css">
+</head>
+<body class="members-page">
+    <header class="page-header">
+        <div class="header-top">
+            <a href="FACE APP.html" class="back-btn"><span aria-hidden="true">←</span><span>Back</span></a>
+            <a href="#" class="logout-btn" onclick="logout()">Logout</a>
+        </div>
+        <div class="header-copy">
+            <h1>SBRYMS COMMUNITY</h1>
+            <p>সদস্যদের পরিচিতি দেখুন, প্রোফাইল খুলুন অথবা সরাসরি চ্যাট শুরু করুন।</p>
+        </div>
+    </header>
+
+    <div class="content">
+        <section id="companyRoles" class="roles-section" aria-labelledby="rolesTitle">
+            <div class="roles-heading">
+                <div>
+                    <p class="section-eyebrow">LEADERSHIP &amp; TEAM</p>
+                    <h2 id="rolesTitle">পদ ও দায়িত্ব</h2>
+                    <p>প্রার্থী সুপারিশ গ্রহণ করলে তবেই ভোট গণনা হবে; আবেদন ও সিদ্ধান্তের অবস্থা সবাই দেখতে পাবেন।</p>
+                </div>
+                <span class="roles-lock">সদস্যদের ভোটে নেতৃত্ব</span>
+            </div>
+            <div id="roleCards" class="role-cards"></div>
+            <p id="roleStatus" class="role-status" role="status" aria-live="polite"></p>
+        </section>
+        <section class="members-section" aria-labelledby="membersSectionTitle">
+            <div class="members-toolbar">
+                <div>
+                    <p class="section-eyebrow">YOUR NETWORK</p>
+                    <h2 id="membersSectionTitle">All members</h2>
+                    <p class="section-description">আপনার টিমের সদস্যদের সাথে যোগাযোগ করুন।</p>
+                </div>
+                <label class="member-search">
+                    <span aria-hidden="true">⌕</span>
+                    <input id="memberSearch" type="search" placeholder="নাম বা username খুঁজুন" aria-label="সদস্য খুঁজুন">
+                </label>
+            </div>
+            <p id="memberCount" class="member-count" aria-live="polite"></p>
+            <div id="loading" class="loading">সদস্যদের তথ্য লোড হচ্ছে...</div>
+            <div id="membersGrid" class="members-grid"></div>
+            <div id="emptyMessage" class="empty-message" style="display:none;">কোনো সদস্য পাওয়া যায়নি।</div>
+        </section>
+    </div>
+
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script src="assets/native-presence.js"></script>
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyDKxpKDeoor1IQpFziQsZC5IjenkYjEtK8",
+            authDomain: "sbryms-finance.firebaseapp.com",
+            projectId: "sbryms-finance",
+            storageBucket: "sbryms-finance.appspot.com",
+            messagingSenderId: "1087018056369",
+            appId: "1:1087018056369:web:81bc39017385a649500090"
+        };
+
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+        const membersGrid = document.getElementById('membersGrid');
+        const loadingText = document.getElementById('loading');
+        const emptyMessage = document.getElementById('emptyMessage');
+        const roleCards = document.getElementById('roleCards');
+        const roleStatus = document.getElementById('roleStatus');
+        const memberSearch = document.getElementById('memberSearch');
+        const memberCount = document.getElementById('memberCount');
+        const roleDefinitions = [
+            { key: 'ceo', name: 'CEO', legacyField: 'ceoUid' },
+            { key: 'manager', name: 'Manager', legacyField: 'managerUid' },
+            { key: 'hr', name: 'HR', legacyField: 'hrUid' }
+        ];
+        let members = [];
+        let roleAssignments = { ceoUid: '', managerUid: '', hrUid: '' };
+        let roleRequests = {};
+        let roleStates = {};
+        let roleResignations = {};
+        let currentUser = null;
+
+        memberSearch.addEventListener('input', filterMembers);
+
+        auth.onAuthStateChanged(user => {
+            if (!user) {
+                window.location.href = 'index.html';
+                return;
+            }
+            currentUser = user;
+            loadMembers();
+        });
+
+        async function loadMembers() {
+            loadingText.style.display = 'block';
+            membersGrid.innerHTML = '';
+            emptyMessage.style.display = 'none';
+
+            try {
+                const results = await Promise.allSettled([
+                    db.collection('users').orderBy('name').get(),
+                    db.collection('company_settings').doc('member_roles').get(),
+                    ...roleDefinitions.map(role => db.collection('company_role_requests').doc(role.key).get()),
+                    fetchRoleState()
+                ]);
+                if (results[0].status === 'rejected') throw results[0].reason;
+                const memberSnapshot = results[0].value;
+                const assignmentsSnapshot = results[1].status === 'fulfilled' ? results[1].value : null;
+                roleAssignments = assignmentsSnapshot && assignmentsSnapshot.exists
+                    ? {
+                        ceoUid: assignmentsSnapshot.data().ceoUid || '',
+                        managerUid: assignmentsSnapshot.data().managerUid || '',
+                        hrUid: assignmentsSnapshot.data().hrUid || ''
+                    }
+                    : { ceoUid: '', managerUid: '', hrUid: '' };
+                roleRequests = {};
+                roleStates = results[5].status === 'fulfilled' ? results[5].value.roles || {} : {};
+                roleResignations = results[5].status === 'fulfilled' ? results[5].value.resignations || {} : {};
+                roleDefinitions.forEach((role, index) => {
+                    const snapshot = results[index + 2];
+                    if (snapshot.status === 'fulfilled' && snapshot.value.exists) {
+                        roleRequests[role.key] = snapshot.value.data();
+                    } else if (snapshot.status === 'rejected') {
+                        console.error(`Could not load ${role.name} role request:`, snapshot.reason);
+                    }
+                });
+                members = memberSnapshot.docs
+                    .filter(doc => String(doc.data().email || '').trim().toLowerCase() !== 'sbrymsteam@gmail.com')
+                    .map(doc => {
+                        const data = doc.data();
+                        const adminRole = roleDefinitions.find(role => getRoleHolderUid(role) === doc.id);
+                        return {
+                            uid: doc.id,
+                            email: data.email || '',
+                            name: data.name || extractNameFromEmail(data.email || ''),
+                            username: data.username || extractNameFromEmail(data.email || '').replace(/\s+/g, '').toLowerCase(),
+                            designation: adminRole ? adminRole.name : 'Not set',
+                            photo: data.photo || '',
+                            status: data.status || 'offline',
+                            location: data.location || 'Not set',
+                            bio: data.bio || ''
+                        };
+                    });
+                loadingText.style.display = 'none';
+                renderRoleCards();
+                if (results[5].status === 'rejected') {
+                    roleStatus.textContent = 'নির্বাচনের তথ্য লোড করা যায়নি। API service ও Firebase configuration পরীক্ষা করুন।';
+                    console.error('Could not load company role state:', results[5].reason);
+                }
+                if (!members.length) {
+                    memberCount.textContent = '০ জন সদস্য';
+                    emptyMessage.style.display = 'block';
+                    return;
+                }
+                members.forEach(renderMemberCard);
+                filterMembers();
+            } catch (error) {
+                loadingText.textContent = 'দুঃখিত, সদস্য তালিকা লোড করা যায়নি।';
+                console.error(error);
+            }
+        }
+
+        function filterMembers() {
+            const query = memberSearch.value.trim().toLowerCase();
+            const cards = membersGrid.querySelectorAll('.member-card');
+            let visibleCount = 0;
+            cards.forEach(card => {
+                const matches = !query || card.dataset.search.includes(query);
+                card.hidden = !matches;
+                if (matches) visibleCount++;
+            });
+            memberCount.textContent = `${visibleCount.toLocaleString('bn-BD')} জন সদস্য`;
+            emptyMessage.style.display = members.length && visibleCount === 0 ? 'block' : 'none';
+            if (members.length && visibleCount === 0) emptyMessage.textContent = 'এই নামে কোনো সদস্য পাওয়া যায়নি।';
+            else emptyMessage.textContent = 'কোনো সদস্য পাওয়া যায়নি।';
+        }
+
+        async function fetchRoleState() {
+            if (!currentUser) throw new Error('Sign-in is required.');
+            const token = await currentUser.getIdToken();
+            const response = await fetch(`${getCompanyRolesApiBase()}/api/company-roles`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                body: JSON.stringify({ action: 'getState' })
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || 'Could not load role state.');
+            return result;
+        }
+
+        function getRoleHolderUid(role) {
+            const state = roleStates[role.key];
+            if (state && Object.prototype.hasOwnProperty.call(state, 'holder')) {
+                return String(state.holder && state.holder.uid || '');
+            }
+            const request = roleRequests[role.key];
+            if (request && request.status === 'Accepted') return String(request.assignedUid || request.memberUid || '');
+            return String(roleAssignments[role.legacyField] || '');
+        }
+
+        function renderRoleCards() {
+            roleCards.innerHTML = '';
+            roleDefinitions.forEach(role => {
+                const state = roleStates[role.key] || {};
+                const election = state.election || null;
+                const resignation = roleResignations[role.key] || null;
+                const pendingNominations = Object.values(election?.nominations || {})
+                    .filter(nomination => nomination.status === 'pending');
+                const anotherRoleProcessActive = roleDefinitions.some(otherRole => {
+                    if (otherRole.key === role.key) return false;
+                    const otherElection = roleStates[otherRole.key]?.election;
+                    const otherResignation = roleResignations[otherRole.key];
+                    return Boolean(
+                        (otherElection && ['open', 'runoff_required'].includes(otherElection.status))
+                        || (otherResignation && otherResignation.status === 'voting')
+                    );
+                });
+                const assignedUid = getRoleHolderUid(role);
+                const assignedMember = members.find(member => member.uid === assignedUid)
+                    || (state.holder ? {
+                        uid: state.holder.uid,
+                        name: state.holder.name || 'Member',
+                        email: state.holder.email || '',
+                        photo: state.holder.photo || ''
+                    } : null);
+                const card = document.createElement('article');
+                card.className = 'role-card election-card';
+                const dropdown = document.createElement('details');
+                dropdown.className = 'role-dropdown';
+                const topLine = document.createElement('div');
+                topLine.className = 'role-card-topline';
+                const header = document.createElement('summary');
+                header.className = 'role-card-header';
+                const title = document.createElement('h3');
+                title.textContent = role.name;
+                const badge = document.createElement('span');
+                const activeElection = election && ['open', 'runoff_required'].includes(election.status);
+                badge.className = `role-badge ${activeElection ? 'pending' : assignedMember ? 'accepted' : ''}`;
+                badge.textContent = election && election.status === 'runoff_required'
+                    ? 'Tie — runoff needed'
+                    : election && election.status === 'open' ? `Round ${election.round} voting`
+                        : assignedMember ? 'Elected' : 'পদ খালি';
+                header.append(title, badge);
+                dropdown.appendChild(header);
+                topLine.appendChild(dropdown);
+                const content = document.createElement('div');
+                content.className = 'role-dropdown-content';
+                dropdown.open = Boolean(activeElection || (resignation && resignation.status === 'voting')
+                    || pendingNominations.some(nomination => nomination.candidateUid === currentUser?.uid));
+
+                const holderView = document.createElement('div');
+                holderView.className = 'role-person';
+                setRolePerson(holderView, assignedMember, 'বর্তমান দায়িত্বপ্রাপ্ত');
+                content.appendChild(holderView);
+                if (assignedMember) {
+                    const startDate = document.createElement('p');
+                    startDate.className = 'role-incumbent';
+                    const legacyRequest = roleRequests[role.key];
+                    startDate.textContent = `দায়িত্ব শুরু: ${formatRoleDate(
+                        state.startedAt || (election && election.completedAt)
+                        || (legacyRequest && (legacyRequest.respondedAt || legacyRequest.requestedAt))
+                    )}`;
+                    content.appendChild(startDate);
+                }
+
+                if (!assignedMember && !election) {
+                    const notice = document.createElement('p');
+                    notice.className = 'role-notice';
+                    notice.textContent = anotherRoleProcessActive
+                        ? 'অন্য পদের নির্বাচন বা পদত্যাগ ভোট চলছে। সেটি শেষ হলে এই পদের নির্বাচন শুরু করা যাবে।'
+                        : 'এই পদটি খালি। নির্বাচন শুরু করলে সব সদস্য ভোট দিতে পারবেন।';
+                    content.appendChild(notice);
+                }
+
+                if (!assignedMember
+                    && !anotherRoleProcessActive
+                    && (!election || !['open', 'runoff_required'].includes(election.status))) {
+                    const startButton = createRoleButton('নির্বাচন শুরু', () => performRoleAction({
+                        action: 'startElection',
+                        roleKey: role.key
+                    }, role.name));
+                    startButton.setAttribute('aria-label', `${role.name} পদের নির্বাচন শুরু করুন`);
+                    topLine.appendChild(startButton);
+                } else if (election && election.status === 'runoff_required') {
+                    const tied = (election.tiedCandidates || []).map(uid => election.candidates?.[uid]?.name || 'সদস্য');
+                    const tieNote = document.createElement('p');
+                    tieNote.className = 'role-notice';
+                    tieNote.textContent = `সমান ভোট: ${tied.join(', ')} — শুধু তাঁদের মধ্যে runoff প্রয়োজন।`;
+                    content.appendChild(tieNote);
+                    const runoffButton = createRoleButton('Runoff শুরু', () => performRoleAction({
+                        action: 'startRunoff',
+                        roleKey: role.key
+                    }, role.name));
+                    runoffButton.setAttribute('aria-label', `${role.name} পদের runoff নির্বাচন শুরু করুন`);
+                    topLine.appendChild(runoffButton);
+                }
+
+                if (election && election.rounds && election.rounds.length) {
+                    renderElectionRounds(content, election);
+                }
+                if (election && election.status === 'open') renderActiveElection(content, role, election);
+                if (resignation && resignation.status === 'voting') renderResignationVote(content, role, resignation);
+                if (assignedMember && currentUser && assignedMember.uid === currentUser.uid
+                    && (!resignation || resignation.status !== 'voting')) {
+                    content.appendChild(createRoleButton('পদত্যাগের ভোট চান', () => performRoleAction({
+                        action: 'requestResignation',
+                        roleKey: role.key
+                    }, role.name)));
+                }
+                if (resignation && ['approved', 'rejected'].includes(resignation.status)) {
+                    const result = document.createElement('p');
+                    result.className = 'role-notice';
+                    result.textContent = resignation.status === 'approved'
+                        ? 'পদত্যাগ সদস্যদের সংখ্যাগরিষ্ঠ ভোটে অনুমোদিত; এই পদের নতুন নির্বাচন চলছে।'
+                        : 'পদত্যাগের প্রস্তাব প্রয়োজনীয় সংখ্যাগরিষ্ঠতা পায়নি।';
+                    content.appendChild(result);
+                }
+                dropdown.appendChild(content);
+                card.appendChild(topLine);
+                roleCards.appendChild(card);
+            });
+        }
+
+        function createRoleButton(label, callback) {
+            const button = document.createElement('button');
+            button.className = 'role-send-button';
+            button.type = 'button';
+            button.textContent = label;
+            button.addEventListener('click', async () => {
+                button.disabled = true;
+                await callback();
+                button.disabled = false;
+            });
+            return button;
+        }
+
+        function formatRoleDate(value) {
+            if (!value) return '—';
+            const date = value.toDate ? value.toDate() : new Date(value);
+            return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('bn-BD', {
+                year: 'numeric', month: 'long', day: 'numeric'
+            });
+        }
+
+        function renderActiveElection(card, role, election) {
+            const eligible = election.eligibleVoters || {};
+            const votes = election.votes || {};
+            const candidates = election.candidates || {};
+            const nominations = election.nominations || {};
+            const summary = document.createElement('p');
+            summary.className = 'role-notice';
+            const pendingCount = Object.values(nominations).filter(nomination => nomination.status === 'pending').length;
+            summary.textContent = `গণনাকৃত ভোট: ${Object.keys(votes).length}/${Object.keys(eligible).length}${pendingCount ? ` · প্রার্থীর উত্তরের অপেক্ষায়: ${pendingCount}` : ''} — প্রার্থী গ্রহণ করলেই ভোট গণনা হবে।`;
+            card.appendChild(summary);
+            renderCandidateNominationInbox(card, role, nominations);
+            const tallies = Object.fromEntries(Object.keys(candidates).map(uid => [uid, 0]));
+            Object.values(votes).forEach(vote => {
+                if (Object.prototype.hasOwnProperty.call(tallies, vote.candidateUid)) {
+                    tallies[vote.candidateUid]++;
+                }
+            });
+            const leadingCount = Math.max(0, ...Object.values(tallies));
+            if (leadingCount > 0) {
+                Object.entries(tallies).filter(([, count]) => count === leadingCount).forEach(([uid, count]) => {
+                    const leader = document.createElement('div');
+                    leader.className = 'role-person role-leader';
+                    setRolePerson(leader, candidates[uid], `${count} ভোটে এগিয়ে`);
+                    card.appendChild(leader);
+                });
+            }
+            const myNomination = currentUser ? nominations[currentUser.uid] : null;
+            if (currentUser && eligible[currentUser.uid] && !votes[currentUser.uid]
+                && (!myNomination || myNomination.status !== 'pending')) {
+                const list = document.createElement('div');
+                list.className = 'election-candidates';
+                Object.entries(candidates).forEach(([uid, candidate]) => {
+                    const button = createRoleButton(`ভোট দিন: ${candidate.name}`, () => performRoleAction({
+                        action: 'voteElection',
+                        roleKey: role.key,
+                        candidateUid: uid
+                    }, role.name));
+                    list.appendChild(button);
+                });
+                card.appendChild(list);
+                if (myNomination && myNomination.status === 'rejected') {
+                    const rejectedNote = document.createElement('p');
+                    rejectedNote.className = 'role-notice';
+                    rejectedNote.textContent = `${myNomination.candidateName} সুপারিশটি গ্রহণ করেননি। আপনার ভোট গণনা হয়নি; অন্য সদস্যকে নির্বাচন করুন।`;
+                    card.appendChild(rejectedNote);
+                }
+            } else if (myNomination && myNomination.status === 'pending') {
+                const note = document.createElement('p');
+                note.className = 'role-notice';
+                note.textContent = `${myNomination.candidateName}-এর উত্তরের অপেক্ষায় আছে। গ্রহণ করলে তবেই আপনার ভোট গণনা হবে।`;
+                card.appendChild(note);
+            } else if (currentUser && votes[currentUser.uid]) {
+                const note = document.createElement('p');
+                note.className = 'role-notice';
+                note.textContent = 'সুপারিশকৃত সদস্য গ্রহণ করেছেন—এই round-এ আপনার ভোট গণনা হয়েছে।';
+                card.appendChild(note);
+            }
+            renderNominationStatuses(card, election);
+        }
+
+        function renderCandidateNominationInbox(card, role, nominations) {
+            if (!currentUser) return;
+            const pending = Object.values(nominations).filter(nomination =>
+                nomination.status === 'pending' && nomination.candidateUid === currentUser.uid
+            );
+            if (!pending.length) return;
+            const inbox = document.createElement('section');
+            inbox.className = 'nomination-inbox';
+            const heading = document.createElement('h4');
+            heading.textContent = 'আপনার কাছে আসা সুপারিশ';
+            inbox.appendChild(heading);
+            pending.forEach(nomination => {
+                const row = document.createElement('div');
+                row.className = 'nomination-inbox-row';
+                const message = document.createElement('p');
+                message.textContent = `${nomination.voterName} আপনাকে ${role.name} পদের জন্য সুপারিশ করেছেন।`;
+                const actions = document.createElement('div');
+                actions.className = 'role-response-actions';
+                actions.append(
+                    createRoleButton('গ্রহণ করুন', () => performRoleAction({
+                        action: 'respondNomination',
+                        roleKey: role.key,
+                        voterUid: nomination.voterUid,
+                        nominationId: nomination.id,
+                        decision: 'accepted'
+                    }, role.name)),
+                    createRoleButton('প্রত্যাখ্যান', () => performRoleAction({
+                        action: 'respondNomination',
+                        roleKey: role.key,
+                        voterUid: nomination.voterUid,
+                        nominationId: nomination.id,
+                        decision: 'rejected'
+                    }, role.name))
+                );
+                row.append(message, actions);
+                inbox.appendChild(row);
+            });
+            card.appendChild(inbox);
+        }
+
+        function renderNominationStatuses(card, election) {
+            const history = [...(election.nominationHistory || Object.values(election.nominations || {}))];
+            if (!history.length) {
+                Object.values(election.votes || {}).forEach(vote => {
+                    history.push({ ...vote, status: 'accepted' });
+                });
+            }
+            if (!history.length) return;
+            const caption = document.createElement('p');
+            caption.className = 'role-vote-caption';
+            caption.textContent = 'সুপারিশ ও ভোটের অবস্থা';
+            const list = document.createElement('ul');
+            list.className = 'nomination-status-list';
+            history.forEach(nomination => {
+                const item = document.createElement('li');
+                const summary = document.createElement('span');
+                summary.textContent = `${nomination.voterName || 'সদস্য'} → ${nomination.candidateName || 'সদস্য'}`;
+                const status = document.createElement('strong');
+                status.className = `nomination-status nomination-${nomination.status || 'pending'}`;
+                status.textContent = nomination.status === 'accepted'
+                    ? 'গৃহীত · ভোট গণনা হয়েছে'
+                    : nomination.status === 'rejected' ? 'প্রত্যাখ্যাত · গণনা হয়নি' : 'উত্তরের অপেক্ষায়';
+                item.append(summary, status);
+                list.appendChild(item);
+            });
+            card.append(caption, list);
+        }
+
+        function renderElectionRounds(card, election) {
+            (election.rounds || []).forEach(round => {
+                const summary = document.createElement('p');
+                summary.className = 'role-notice';
+                const tiedNames = (round.tiedCandidates || []).map(uid => round.candidates?.[uid]?.name || 'সদস্য');
+                summary.textContent = tiedNames.length
+                    ? `Round ${round.round}: টাই — ${tiedNames.join(', ')}-এর মধ্যে runoff হবে।`
+                    : `Round ${round.round}: ফলাফল সম্পন্ন।`;
+                card.appendChild(summary);
+                renderPublicVotes(card, round.votes || {}, `Round ${round.round} ভোট`);
+            });
+        }
+
+        function renderPublicVotes(card, votes, label) {
+            const entries = Object.values(votes || {});
+            if (!entries.length) return;
+            const list = document.createElement('ul');
+            list.className = 'public-vote-list';
+            entries.forEach(vote => {
+                const item = document.createElement('li');
+                const voter = vote.voterName || 'সদস্য';
+                item.textContent = `${voter} → ${vote.candidateName || vote.vote || '—'}`;
+                list.appendChild(item);
+            });
+            const caption = document.createElement('p');
+            caption.className = 'role-vote-caption';
+            caption.textContent = `${label} — প্রকাশ্য ভোট`;
+            card.append(caption, list);
+        }
+
+        function renderResignationVote(card, role, resignation) {
+            const eligible = resignation.eligibleVoters || {};
+            const votes = resignation.votes || {};
+            const approvals = Object.values(votes).filter(vote => vote.vote === 'approve').length;
+            const summary = document.createElement('p');
+            summary.className = 'role-notice';
+            summary.textContent = `পদত্যাগ ভোট: ${Object.keys(votes).length}/${Object.keys(eligible).length}; Yes ${approvals}/${resignation.approvalsRequired} প্রয়োজন।`;
+            card.appendChild(summary);
+            if (currentUser && eligible[currentUser.uid] && !votes[currentUser.uid]) {
+                const actions = document.createElement('div');
+                actions.className = 'role-response-actions';
+                actions.append(
+                    createRoleButton('Yes', () => performRoleAction({
+                        action: 'voteResignation', roleKey: role.key, resignationId: role.key, vote: 'yes'
+                    }, role.name)),
+                    createRoleButton('No', () => performRoleAction({
+                        action: 'voteResignation', roleKey: role.key, resignationId: role.key, vote: 'no'
+                    }, role.name))
+                );
+                card.appendChild(actions);
+            }
+            renderPublicVotes(card, votes, 'পদত্যাগ ভোট');
+        }
+
+        async function performRoleAction(payload, roleName) {
+            roleStatus.textContent = `${roleName} পদের অনুরোধ প্রক্রিয়াধীন...`;
+            try {
+                const token = await currentUser.getIdToken();
+                const response = await fetch(`${getCompanyRolesApiBase()}/api/company-roles`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error || 'কাজটি সম্পন্ন করা যায়নি।');
+                roleStatus.textContent = result.message || 'আপডেট সংরক্ষিত হয়েছে।';
+                if (result.notification && window.sbrymsPush) {
+                    try {
+                        await window.sbrymsPush.send({
+                            recipient: 'all',
+                            type: 'app',
+                            title: `${roleName} পদের ভোট আপডেট`,
+                            body: String(result.message || 'Members পেজে ফলাফল দেখুন।').slice(0, 200),
+                            url: '/community.html#companyRoles'
+                        });
+                    } catch (pushError) {
+                        console.warn('Role notice was saved, but push delivery failed:', pushError);
+                    }
+                }
+                await loadMembers();
+            } catch (error) {
+                console.error('Company role action failed:', error);
+                roleStatus.textContent = error.message || 'কাজটি সম্পন্ন করা যায়নি।';
+            }
+        }
+
+        function setRolePerson(container, member, caption) {
+            container.innerHTML = '';
+            if (!member) {
+                const empty = document.createElement('div');
+                empty.className = 'role-empty-person';
+                empty.textContent = 'এখনো কোনো সদস্য নির্বাচিত হয়নি';
+                container.appendChild(empty);
+                return;
+            }
+            const avatar = document.createElement('span');
+            avatar.className = 'role-avatar';
+            if (member.photo) {
+                const image = document.createElement('img');
+                image.src = member.photo;
+                image.alt = '';
+                avatar.appendChild(image);
+            } else {
+                avatar.textContent = member.name.substring(0, 2).toUpperCase();
+            }
+            const details = document.createElement('span');
+            details.className = 'role-person-details';
+            const name = document.createElement('strong');
+            name.textContent = member.name;
+            const label = document.createElement('small');
+            label.textContent = caption;
+            details.append(name, label);
+            container.append(avatar, details);
+        }
+
+        function getCompanyRolesApiBase() {
+            const capacitor = window.Capacitor;
+            return capacitor && typeof capacitor.isNativePlatform === 'function'
+                && capacitor.isNativePlatform()
+                ? 'https://sbryms.vercel.app'
+                : window.location.origin;
+        }
+
+        function renderMemberCard(member) {
+            const card = document.createElement('div');
+            card.className = 'member-card';
+            card.dataset.search = `${member.name} ${member.username} ${member.email}`.toLowerCase();
+
+            const head = document.createElement('div');
+            head.className = 'member-head';
+
+            const avatarContainer = document.createElement('div');
+            avatarContainer.className = 'avatar-container';
+            const avatar = document.createElement('div');
+            avatar.className = 'member-avatar';
+            if (member.photo) {
+                const img = document.createElement('img');
+                img.className = 'avatar-img';
+                img.src = member.photo;
+                img.alt = member.name;
+                avatar.appendChild(img);
+            } else {
+                avatar.textContent = member.name.substring(0, 2).toUpperCase();
+            }
+            const status = member.status === 'online' ? 'online' : 'offline';
+            const statusBadge = document.createElement('span');
+            statusBadge.className = `status-badge ${status}`;
+            statusBadge.setAttribute('aria-label', `Status: ${status}`);
+            avatarContainer.appendChild(avatar);
+            avatarContainer.appendChild(statusBadge);
+
+            const info = document.createElement('div');
+            info.className = 'member-info';
+            const heading = document.createElement('h3');
+            heading.textContent = member.name;
+            const email = document.createElement('p');
+            email.textContent = `@${member.username}`;
+            info.appendChild(heading);
+            info.appendChild(email);
+
+            head.appendChild(avatarContainer);
+            head.appendChild(info);
+            card.appendChild(head);
+
+            const tag = document.createElement('div');
+            tag.className = 'tag';
+            tag.textContent = member.designation;
+            card.appendChild(tag);
+
+            const statusLabel = document.createElement('span');
+            statusLabel.className = `member-status ${status}`;
+            statusLabel.textContent = status === 'online' ? 'Online' : 'Offline';
+            card.appendChild(statusLabel);
+
+            const actions = document.createElement('div');
+            actions.className = 'member-actions';
+            const profileBtn = document.createElement('button');
+            profileBtn.className = 'btn-profile';
+            profileBtn.textContent = 'View Profile';
+            profileBtn.addEventListener('click', () => viewProfile(member));
+            const chatBtn = document.createElement('button');
+            chatBtn.className = 'btn-chat';
+            chatBtn.textContent = 'Chat';
+            chatBtn.addEventListener('click', () => chatWith(member));
+            actions.appendChild(profileBtn);
+            actions.appendChild(chatBtn);
+            card.appendChild(actions);
+
+            membersGrid.appendChild(card);
+        }
+
+        function extractNameFromEmail(email) {
+            const local = email.split('@')[0];
+            return local.split(/[._-]/).filter(Boolean).map(part => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase()).join(' ') || 'Member';
+        }
+
+        function viewProfile(member) {
+            if (!member || !member.email) return;
+            localStorage.setItem('selectedProfileName', member.name);
+            localStorage.setItem('selectedProfileEmail', member.email);
+            localStorage.setItem('selectedProfilePhoto', member.photo || '');
+            localStorage.setItem('selectedProfileAvatar', member.photo ? '' : member.name.substring(0, 2).toUpperCase());
+            localStorage.setItem('selectedProfileUsername', member.username || '');
+            localStorage.setItem('selectedProfileDesignation', member.designation || 'Not set');
+            localStorage.setItem('selectedProfileCurrent', 'false');
+            window.location.href = 'profile.html?view=member';
+        }
+
+        function chatWith(member) {
+            if (!member || !member.email) return;
+            const currentUserEmail = localStorage.getItem('currentUserEmail') || '';
+            if (member.email === currentUserEmail) {
+                alert('আপনি নিজেই। অন্য কাউকে চ্যাট করুন।');
+                return;
+            }
+            localStorage.setItem('chatWithEmail', member.email);
+            localStorage.setItem('chatWithName', member.name);
+            localStorage.setItem('chatWithPhoto', member.photo || '');
+            localStorage.setItem('chatWithAvatar', member.photo ? '' : member.name.substring(0, 2).toUpperCase());
+            window.location.href = 'team-meet.html';
+        }
+
+        async function logout() {
+            if (window.sbrymsPresence) {
+                try {
+                    await window.sbrymsPresence.stop();
+                } catch (error) {
+                    console.error('Could not stop background presence service:', error);
+                }
+            }
+            if (window.sbrymsDeviceSessionsCloseCurrent) {
+                await window.sbrymsDeviceSessionsCloseCurrent();
+            }
+            auth.signOut().then(() => {
+                localStorage.removeItem('currentUserEmail');
+                localStorage.removeItem('currentUserUid');
+                window.location.href = 'index.html';
+            }).catch(error => {
+                console.error(error);
+                alert('Logout ব্যর্থ হয়েছে। আবার চেষ্টা করুন।');
+            });
+        }
+    </script>
+<script src="assets/background-settings.js"></script>
+<script src="assets/device-sessions.js"></script>
+<script src="assets/push-notifications.js"></script>
+<script src="assets/web-category-menu.js"></script>
+</body>
+</html>

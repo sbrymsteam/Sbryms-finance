@@ -104,6 +104,22 @@
     .status-tag.failed { background: rgba(248,113,113,.13); color: #ff9d9d; }
     .amount { color: #6de0bc; font-weight: 800; }
     .amount.negative { color: #ff9b9b; }
+    .nomination-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 11px; }
+    .nomination-actions button {
+      min-height: 38px; padding: 0 15px; border: 1px solid transparent; border-radius: 10px;
+      color: #fff; font: inherit; font-size: 12px; font-weight: 750; cursor: pointer;
+    }
+    .nomination-actions button:disabled { opacity: .55; cursor: wait; }
+    .nomination-accept { background: linear-gradient(135deg, #15966e, #20b889); }
+    .nomination-reject { border-color: rgba(255,157,157,.26) !important; background: rgba(248,113,113,.13); color: #ffb0b0 !important; }
+    .resignation-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 11px; }
+    .resignation-actions button {
+      min-height: 38px; padding: 0 15px; border: 1px solid transparent; border-radius: 10px;
+      color: #fff; font: inherit; font-size: 12px; font-weight: 750; cursor: pointer;
+    }
+    .resignation-actions button:disabled { opacity: .55; cursor: wait; }
+    .resignation-yes { background: linear-gradient(135deg, #15966e, #20b889); }
+    .resignation-no { border-color: rgba(255,157,157,.26) !important; background: rgba(248,113,113,.13); color: #ffb0b0 !important; }
     .empty-state, .loading-state, .error-state {
       padding: 35px 20px; border: 1px dashed rgba(148,163,184,.22); border-radius: 16px;
       color: var(--muted); text-align: center;
@@ -232,6 +248,7 @@
       function typeFor(item) {
         const type = String(item.type || '').toLowerCase().replace(/[\s-]+/g, '_');
         const words = `${item.title || ''} ${item.subject || ''} ${item.message || ''} ${item.status || ''}`.toLowerCase();
+        if (/company_role/.test(type)) return 'company_role';
         if (/deposit_reminder|deposit_fine|fine|জরিমানা/.test(type) || /fine reminder|fine due|জরিমানা/.test(words)) return 'fine_reminder';
         if (/rank|level|star/.test(type) || /rank|level|র‍্যাংক|র‍্যাঙ্ক|স্তর/.test(words)) return 'rank_level';
         if (/fail|declin|unsuccess|ব্যর্থ/.test(type) || /payment failed|payment unsuccessful|পেমেন্ট ব্যর্থ/.test(words)) return 'payment_failed';
@@ -253,6 +270,7 @@
           payment_failed: '<circle cx="12" cy="12" r="9"></circle><path d="m9 9 6 6m0-6-6 6"></path>',
           fine_reminder: '<path d="M12 3 2.8 19h18.4L12 3Z"></path><path d="M12 9v4m0 3h.01"></path>',
           rank_level: '<path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z"></path>',
+          company_role: '<path d="M12 3 4 7v5c0 5 3.4 8 8 9 4.6-1 8-4 8-9V7l-8-4Z"></path><path d="m9 12 2 2 4-4"></path>',
           message: '<path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-5.2A7.5 7.5 0 1 1 20 11.5Z"></path><path d="M8 11h8m-8 3h5"></path>'
         };
         return `<svg viewBox="0 0 24 24" aria-hidden="true">${paths[type] || '<path d="M12 3a7 7 0 0 0-7 7v3l-2 3h18l-2-3v-3a7 7 0 0 0-7-7Zm-2 16a2 2 0 0 0 4 0"></path>'}</svg>`;
@@ -380,11 +398,52 @@
         const amount = Number(item.amount ?? item.total);
         const statusText = String(item.status || '').toLowerCase();
         const statusClass = type === 'payment_failed' ? 'failed'
+          : type === 'company_role' && statusText === 'rejected' ? 'failed'
+          : type === 'company_role' && statusText === 'pending' ? 'pending'
           : type === 'payment_pending' || statusText.includes('pending') ? 'pending' : '';
         const statusLabel = type === 'payment_failed' ? 'Unsuccessful'
+          : type === 'company_role' && statusText === 'pending' ? 'উত্তরের অপেক্ষায়'
+          : type === 'company_role' && statusText === 'accepted' ? 'গৃহীত · ভোট গণনা হয়েছে'
+          : type === 'company_role' && statusText === 'rejected' ? 'প্রত্যাখ্যাত · ভোট গণনা হয়নি'
+          : type === 'company_role' && statusText === 'yes' ? 'Yes · অব্যাহতির পক্ষে'
+          : type === 'company_role' && statusText === 'no' ? 'No · অব্যাহতির বিপক্ষে'
+          : type === 'company_role' && statusText === 'approved' ? 'অনুমোদিত · নতুন নির্বাচন শুরু'
+          : type === 'company_role' ? item.status || ''
           : type === 'payment_pending' || statusText.includes('pending') ? 'Pending'
             : type === 'payment_success' || type === 'payment_received' ? 'Successful' : '';
         const transactionId = item.transactionId || item.paymentId || '';
+        const canRespondToNomination = !transaction
+          && item.type === 'company_role_election'
+          && statusText === 'pending'
+          && item.to !== 'all'
+          && normalizeEmail(item.to) === normalizeEmail(state.user && state.user.email)
+          && String(item.candidateUid || '') === String(state.user && state.user.uid || '')
+          && ['ceo', 'manager', 'hr'].includes(String(item.roleKey || ''));
+        const nominationActions = canRespondToNomination ? `
+          <div class="nomination-actions" aria-label="সুপারিশের উত্তর">
+            <button type="button" class="nomination-reject" data-nomination-decision="rejected"
+              data-role-key="${escapeHtml(item.roleKey)}" data-voter-uid="${escapeHtml(item.voterUid)}"
+              data-nomination-id="${escapeHtml(item.nominationId)}">Reject</button>
+            <button type="button" class="nomination-accept" data-nomination-decision="accepted"
+              data-role-key="${escapeHtml(item.roleKey)}" data-voter-uid="${escapeHtml(item.voterUid)}"
+              data-nomination-id="${escapeHtml(item.nominationId)}">Accept</button>
+          </div>` : '';
+        const canVoteOnResignation = !transaction
+          && item.type === 'company_role_election'
+          && statusText === 'pending'
+          && item.to !== 'all'
+          && normalizeEmail(item.to) === normalizeEmail(state.user && state.user.email)
+          && String(item.voterUid || '') === String(state.user && state.user.uid || '')
+          && String(item.holderUid || '') !== String(state.user && state.user.uid || '')
+          && ['ceo', 'manager', 'hr'].includes(String(item.roleKey || ''))
+          && String(item.resignationId || '') === String(item.roleKey || '');
+        const resignationActions = canVoteOnResignation ? `
+          <div class="resignation-actions" aria-label="পদত্যাগ প্রস্তাবে Yes অথবা No ভোট দিন">
+            <button type="button" class="resignation-no" data-resignation-vote="no"
+              data-role-key="${escapeHtml(item.roleKey)}" data-resignation-id="${escapeHtml(item.resignationId)}">No</button>
+            <button type="button" class="resignation-yes" data-resignation-vote="yes"
+              data-role-key="${escapeHtml(item.roleKey)}" data-resignation-id="${escapeHtml(item.resignationId)}">Yes</button>
+          </div>` : '';
         return `
           <article class="${transaction ? 'transaction-card' : `notification-card type-${type} ${read ? '' : 'unread'}`}" data-id="${escapeHtml(item.id)}" tabindex="0" role="button" aria-label="${escapeHtml(title)}">
             <div class="notification-icon">${iconFor(type)}</div>
@@ -396,6 +455,8 @@
                 ${Number.isFinite(amount) && amount > 0 ? `<span class="amount ${type === 'payment_failed' ? 'negative' : ''}">৳${amount.toLocaleString('en-BD')}</span>` : ''}
                 ${transactionId ? `<span>TrxID: ${escapeHtml(transactionId)}</span>` : ''}
               </div>
+              ${nominationActions}
+              ${resignationActions}
             </div>
           </article>`;
       }
@@ -481,6 +542,70 @@
             status.classList.remove('hidden');
           }
         }
+      }
+
+      async function respondToNomination(button) {
+        const nominationCard = button.closest('[data-id]');
+        const notification = nominationCard && state.notifications.find(item =>
+          String(item.id) === nominationCard.dataset.id
+        );
+        if (!notification || !state.user
+          || String(notification.candidateUid || '') !== String(state.user.uid)
+          || normalizeEmail(notification.to) !== normalizeEmail(state.user.email)) {
+          throw new Error('এই সুপারিশের উত্তর দেওয়ার অনুমতি আপনার নেই।');
+        }
+        const token = await state.user.getIdToken();
+        const response = await fetch('/api/company-roles', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            action: 'respondNomination',
+            roleKey: button.dataset.roleKey,
+            voterUid: button.dataset.voterUid,
+            nominationId: button.dataset.nominationId,
+            decision: button.dataset.nominationDecision
+          })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'সুপারিশের উত্তর সংরক্ষণ করা যায়নি।');
+        status.textContent = result.message || 'আপনার উত্তর সংরক্ষণ হয়েছে।';
+        status.classList.remove('hidden');
+        await refresh();
+      }
+
+      async function voteOnResignation(button) {
+        const voteCard = button.closest('[data-id]');
+        const notification = voteCard && state.notifications.find(item =>
+          String(item.id) === voteCard.dataset.id
+        );
+        if (!notification || !state.user
+          || String(notification.voterUid || '') !== String(state.user.uid)
+          || String(notification.holderUid || '') === String(state.user.uid)
+          || normalizeEmail(notification.to) !== normalizeEmail(state.user.email)) {
+          throw new Error('এই পদত্যাগ ভোট দেওয়ার অনুমতি আপনার নেই।');
+        }
+        const token = await state.user.getIdToken();
+        const response = await fetch('/api/company-roles', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            action: 'voteResignation',
+            roleKey: button.dataset.roleKey,
+            resignationId: button.dataset.resignationId,
+            vote: button.dataset.resignationVote
+          })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'আপনার পদত্যাগ ভোট জমা হয়নি।');
+        status.textContent = result.message || 'আপনার ভোট সংরক্ষণ হয়েছে।';
+        status.classList.remove('hidden');
+        await refresh();
       }
 
       async function clearAll() {
@@ -571,10 +696,50 @@
         render();
       });
       list.addEventListener('click', async event => {
+        const decisionButton = event.target.closest('[data-nomination-decision]');
+        if (decisionButton) {
+          event.preventDefault();
+          event.stopPropagation();
+          const actionButtons = decisionButton.closest('.nomination-actions').querySelectorAll('button');
+          actionButtons.forEach(button => { button.disabled = true; });
+          try {
+            await respondToNomination(decisionButton);
+          } catch (error) {
+            console.error('Could not respond to role nomination:', error);
+            status.textContent = error.message || 'সুপারিশের উত্তর সংরক্ষণ করা যায়নি।';
+            status.classList.remove('hidden');
+            actionButtons.forEach(button => { button.disabled = false; });
+          }
+          return;
+        }
+        const resignationButton = event.target.closest('[data-resignation-vote]');
+        if (resignationButton) {
+          event.preventDefault();
+          event.stopPropagation();
+          const actionButtons = resignationButton.closest('.resignation-actions').querySelectorAll('button');
+          actionButtons.forEach(button => { button.disabled = true; });
+          try {
+            await voteOnResignation(resignationButton);
+          } catch (error) {
+            console.error('Could not submit resignation vote:', error);
+            status.textContent = error.message || 'আপনার পদত্যাগ ভোট জমা হয়নি।';
+            status.classList.remove('hidden');
+            actionButtons.forEach(button => { button.disabled = false; });
+          }
+          return;
+        }
         const card = event.target.closest('[data-id]');
         if (!card) return;
         const item = [...state.notifications, ...state.transactions].find(entry => String(entry.id) === card.dataset.id);
         if (item) await markAsRead(item);
+        if (item && ['company_role_request', 'company_role_response', 'company_role_election'].includes(item.type)) {
+          window.location.href = 'community.html#companyRoles';
+          return;
+        }
+        if (item && ['company_approval_request', 'payment_confirmation'].includes(item.type)) {
+          window.location.href = 'approval-requests.html';
+          return;
+        }
         render();
       });
       list.addEventListener('keydown', event => {

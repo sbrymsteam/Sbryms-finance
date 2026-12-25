@@ -3,7 +3,7 @@
 ## Project shape
 
 - This repository is a static finance web app, not a React/Vite/Next.js app or a backend service.
-- The key entry points are the root-level HTML pages such as `index.html`, `FACE APP.html`, `dashboard.html`, `members.html`, and `team-meet.html`.
+- The key entry points are the root-level HTML pages such as `index.html`, `FACE APP.html`, `dashboard.html`, `community.html`, and `team-meet.html`.
 - The app is designed as a mobile-friendly, installable PWA using `manifest.json` and `sw.js`.
 - Deployment is set up for static hosting through `vercel.json` (`@vercel/static`), with a catch-all route back to `index.html`.
 
@@ -21,7 +21,7 @@
 
 - The front end is organized as many standalone HTML pages with embedded CSS and inline JavaScript, rather than a shared component library or bundler-based app.
 - Each page is mostly self-contained: styling and logic live in the same file, and navigation is done with relative links between HTML pages.
-- Firebase powers the app's auth and data layer on the client side. Pages such as `members.html` and `team-meet.html` load `firebase-app-compat.js`, `firebase-auth-compat.js`, and `firebase-firestore-compat.js`, then gate access with `auth.onAuthStateChanged(...)`.
+- Firebase powers the app's auth and data layer on the client side. Pages such as `community.html` and `team-meet.html` load `firebase-app-compat.js`, `firebase-auth-compat.js`, and `firebase-firestore-compat.js`, then gate access with `auth.onAuthStateChanged(...)`.
 - User data is read from Firebase Firestore collections such as `users` rather than from a local server or API folder.
 - `sw.js` caches assets for offline/standalone behavior, and `manifest.json` defines the app install metadata.
 - This is a browser-first finance dashboard and member portal, not a server-rendered or API-driven application.
@@ -31,10 +31,10 @@
 - Keep changes compatible with a static HTML app: prefer relative links, inline script blocks, and CSS that does not depend on a bundler.
 - Do not introduce a framework or build pipeline unless the project is explicitly being migrated to one.
 - Preserve the existing page-by-page pattern instead of refactoring everything into shared modules; this repo is intentionally simple and file-centric.
-- When editing auth or member flows, check the existing Firebase pattern used by pages like `members.html` and confirm auth state checks still match the current behavior.
+- When editing auth or member flows, check the existing Firebase pattern used by pages like `community.html` and confirm auth state checks still match the current behavior.
 - When adding static assets or new pages, keep them aligned with the PWA metadata and service-worker cache assumptions in `manifest.json` and `sw.js`.
 - The app uses browser storage and Firestore directly; do not assume a backend API exists in this repository.
-- Keep navigation consistent with the current pattern of links such as `window.location.href = 'members.html'` and page-level actions.
+- Keep navigation consistent with the current pattern of links such as `window.location.href = 'community.html'` and page-level actions.
 
 ## Working rules for this repo
 

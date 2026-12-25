@@ -868,6 +868,31 @@ option { background: #0b1728; color: #f7fbff; }
             document.getElementById('fine').addEventListener('input', updateSummary);
 
             loadTransactionHistory();
+            try {
+                await verifyDepositEligibility(user);
+            } catch (error) {
+                showError(error.message || 'আপনার deposit eligibility যাচাই করা যায়নি।');
+            }
+        }
+
+        async function verifyDepositEligibility(user) {
+            if (!user) throw new Error('Deposit করতে আগে login করুন।');
+            const token = await user.getIdToken();
+            const response = await fetch('/api/company-approvals', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify({ action: 'getFinancialEligibility' })
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || 'Eligibility যাচাই করা যায়নি।');
+            if (!result.canPayDeposit && result.overdueLoans && result.overdueLoans.length) {
+                const loan = result.overdueLoans[0];
+                throw new Error(`আপনার loan ${loan.daysLate} দিন overdue। আগে ৳${Number(loan.amount).toLocaleString('bn-BD')} loan পরিশোধ করে Manager confirmation নিন; তারপর deposit করতে পারবেন।`);
+            }
+            return result;
         }
 
         function selectProfile(email) {
@@ -996,6 +1021,17 @@ option { background: #0b1728; color: #f7fbff; }
             const batch = db.batch();
             const paymentRef = db.collection('payments').doc(payment.id);
             const adminNotificationRef = db.collection('notifications').doc();
+            const contactResponse = await fetch('/api/company-approvals', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${await signedInUser.getIdToken()}`
+                },
+                body: JSON.stringify({ action: 'getManagerContact' })
+            });
+            const contactResult = await contactResponse.json();
+            if (!contactResponse.ok) throw new Error(contactResult.error || 'Manager contact পাওয়া যায়নি।');
+            const managerEmail = String(contactResult.email || 'sbrymsteam@gmail.com').trim().toLowerCase();
             batch.set(paymentRef, {
                 ...payment,
                 profile: profileEmail,
@@ -1008,9 +1044,9 @@ option { background: #0b1728; color: #f7fbff; }
                 createdAt: firebase.firestore.FieldValue.serverTimestamp()
             });
             batch.set(adminNotificationRef, {
-                to: 'sbrymsteam@gmail.com',
-                subject: `Payment confirmation required: ৳${payment.total}`,
-                message: `Payment from ${payment.profileName} (${profileEmail}) requires admin confirmation. Method: ${payment.paymentMethod}. Period: ${payment.month}/${payment.year}. Transaction: ${payment.transactionId}`,
+                to: managerEmail,
+                subject: `Deposit confirmation required: ৳${payment.total}`,
+                message: `Payment from ${payment.profileName} (${profileEmail}) requires Manager confirmation. Method: ${payment.paymentMethod}. Period: ${payment.month}/${payment.year}. Transaction: ${payment.transactionId}`,
                 paymentId: payment.id,
                 type: 'payment_confirmation',
                 read: false,
@@ -1063,7 +1099,7 @@ option { background: #0b1728; color: #f7fbff; }
                 }, { merge: true });
             });
             await batch.commit();
-            return coveredDetails;
+            return { coveredDetails, managerEmail };
         }
 
         async function submitPayment(event) {
@@ -1111,19 +1147,25 @@ option { background: #0b1728; color: #f7fbff; }
                 star: document.getElementById('applyStar').checked
             };
             const isCash = selectedPaymentMethod === 'cash';
-            const status = 'Paid';
+            const status = 'Pending Confirmation';
             if (isCash && payment.transactionId === 'N/A') payment.transactionId = `CASH-${Date.now()}`;
-            const coveredDetails = getPaymentPeriodDetails(payment, pending, status, now);
 
             try {
-                await persistPayment(payment, status, pending, now);
-                savePaymentToHistory({ ...payment, status, profileEmail: ownEmail, paidAt: now.toISOString(), coveredDueDetails: coveredDetails });
+                await verifyDepositEligibility(user);
+                const savedPayment = await persistPayment(payment, status, pending, now);
+                savePaymentToHistory({
+                    ...payment,
+                    status,
+                    profileEmail: ownEmail,
+                    paidAt: '',
+                    coveredDueDetails: savedPayment.coveredDetails
+                });
                 saveActivityNotification({
-                    id: `payment-paid-${payment.id}`,
+                    id: `payment-pending-${payment.id}`,
                     to: ownEmail,
-                    type: 'payment_paid',
-                    title: 'Payment successful',
-                    message: `আপনার ৳${payment.total.toLocaleString('en-BD')} ${payment.paymentMethod} payment সফলভাবে Paid করা হয়েছে।`, 
+                    type: 'payment_pending',
+                    title: 'Payment confirmation pending',
+                    message: `আপনার ৳${payment.total.toLocaleString('en-BD')} ${payment.paymentMethod} payment Manager-এর confirmation-এর অপেক্ষায় আছে।`,
                     amount: payment.total,
                     status,
                     transactionId: payment.transactionId,
@@ -1132,21 +1174,13 @@ option { background: #0b1728; color: #f7fbff; }
                     createdAt: now.toISOString()
                 });
                 sendAppPush(
-                    ownEmail,
-                    `Payment paid: ৳${payment.total}`,
-                    `Your deposit payment was saved successfully. Transaction: ${payment.transactionId}`,
-                    `payment-paid-${payment.id}`
+                    savedPayment.managerEmail,
+                    `Deposit confirmation: ৳${payment.total}`,
+                    `A ${payment.paymentMethod} deposit from ${ownEmail} is waiting for Manager confirmation.`,
+                    `payment-pending-${payment.id}`
                 );
                 localStorage.removeItem('pending_payment');
-                localStorage.setItem('last_completed_payment', JSON.stringify({
-                    id: pending.id || payment.id,
-                    profileEmail: ownEmail,
-                    date: pending.date || '',
-                    year: payment.year,
-                    paidAt: now.toISOString(),
-                    carriedRowIds: (pending.carriedDueDetails || []).map(detail => detail.id).filter(Boolean)
-                }));
-                showSuccess('Payment সফলভাবে সংরক্ষিত হয়েছে এবং Paid হিসাবে আপডেট হয়েছে।');
+                showSuccess('Payment জমা হয়েছে। Manager confirmation-এর পর Paid status দেখাবে।');
                 resetForm();
                 loadTransactionHistory();
                 setTimeout(() => { window.location.href = 'deposit.html'; }, 1800);

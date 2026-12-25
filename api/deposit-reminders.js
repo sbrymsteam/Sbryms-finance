@@ -122,6 +122,11 @@ function makeNotification(user, period, type, extras = {}) {
     month: 'long',
     timeZone
   })}`;
+  const periodMonth = Number(period.month);
+  const periodMonthName = periodMonth >= 1 && periodMonth <= 12
+    ? new Intl.DateTimeFormat('bn-BD', { month: 'long', timeZone }).format(new Date(Date.UTC(Number(period.year), periodMonth - 1, 15)))
+    : '';
+  const periodLabel = `${periodMonthName}${period.year ? ` ${period.year}` : ''} (${period.dateRange})`.trim();
   const idBase = `${user.uid}-${period.periodId}`;
   if (type === 'deposit_reminder') {
     return {
@@ -141,7 +146,7 @@ function makeNotification(user, period, type, extras = {}) {
     to: user.email,
     type: 'deposit_fine',
     title: 'জমার জরিমানা যোগ হয়েছে',
-    message: `${accountName}, ${period.dateRange} জমা ${extras.daysLate} দিন দেরি হয়েছে। প্রতিদিন ৳${finePerDay} হিসেবে বর্তমান জরিমানা ৳${extras.fine}। দ্রুত payment করে জরিমানা আর বাড়া থেকে বাঁচুন।`,
+    message: `${accountName}, আপনার ${periodLabel} deposit ${extras.daysLate} দিন late হয়েছে। প্রতিদিন ৳${finePerDay} হিসেবে বর্তমান fine ৳${extras.fine}। দ্রুত payment করে জরিমানা আর বাড়া থেকে বাঁচুন।`,
     year: period.year,
     month: period.month,
     dateRange: period.dateRange,
@@ -341,7 +346,7 @@ module.exports = async function depositReminders(req, res) {
     }
 
     const pendingSnapshot = await services.db.collection('deposit_period_details')
-      .where('status', '==', 'Pending')
+      .where('status', 'in', ['Pending', 'Pending Confirmation', 'Failed Payment'])
       .get();
     const usersByUid = new Map(users.map(user => [user.uid, user]));
     for (const document of pendingSnapshot.docs) {
@@ -370,7 +375,7 @@ module.exports = async function depositReminders(req, res) {
         year: data.year,
         month: data.month,
         dateRange: data.dateRange,
-        status: 'Pending',
+        status: data.status,
         fee: Number(data.fee) || defaultFee,
         fine,
         total: (Number(data.fee) || defaultFee) + fine,

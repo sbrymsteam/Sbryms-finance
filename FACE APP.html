@@ -113,6 +113,57 @@
             color: #e0e0e0;
         }
 
+        body.light {
+            background: linear-gradient(145deg, #f8fbff 0%, #e9eff8 100%) !important;
+            color: #172033 !important;
+        }
+
+        body.light,
+        body.light * {
+            color: #172033 !important;
+        }
+
+        body.light h1,
+        body.light h2,
+        body.light h3,
+        body.light p,
+        body.light strong,
+        body.light small,
+        body.light span,
+        body.light label,
+        body.light a,
+        body.light button {
+            color: #172033 !important;
+        }
+
+        body.light .app-header {
+            background: #ffffff !important;
+            color: #172033 !important;
+            border: 1px solid rgba(52,73,110,.12) !important;
+        }
+
+        body.light .balance-container,
+        body.light .header-action,
+        body.light .bottom-nav,
+        body.light .sbryms-mobile-nav,
+        body.light .grid-container > .card,
+        body.light .settings-row,
+        body.light .section,
+        body.light .panel,
+        body.light .card {
+            background: rgba(255,255,255,.96) !important;
+            background-image: none !important;
+            color: #172033 !important;
+            border: 1px solid rgba(52,73,110,.12) !important;
+            box-shadow: 0 8px 24px rgba(43,58,82,.08) !important;
+        }
+
+        body.light .side-menu,
+        body.light .main-content,
+        body.light .container {
+            background: transparent !important;
+        }
+
         body.dark-mode .container,
         body.dark-mode .bottom-nav,
         body.dark-mode .app-header,
@@ -631,7 +682,7 @@ body.custom-image-background::before {
  filter: none;
 }
 </style>
-<link rel="stylesheet" href="assets/bg.css?v=33">
+<link rel="stylesheet" href="assets/bg.css?v=37">
 <link rel="stylesheet" href="assets/web-dashboard.css?v=1">
 </head>
 <body class="motion-background">
@@ -737,7 +788,7 @@ body.custom-image-background::before {
                             <path d="m20.5 21 1.3 3.2 3.2 1.3-3.2 1.3-1.3 3.2-1.3-3.2-3.2-1.3 3.2-1.3z"></path>
                         </svg>
                     </div><h3>Note Plan</h3></div>
-                    <div class="card" onclick="window.location.href='members.html'" style="cursor:pointer"><div class="icon-box c-9">
+                    <div class="card" onclick="window.location.href='community.html'" style="cursor:pointer"><div class="icon-box c-9">
                         <svg class="cat-svg" viewBox="0 0 32 32" aria-hidden="true">
                             <circle class="icon-fill" cx="12" cy="10" r="4"></circle>
                             <circle class="icon-fill" cx="23" cy="11" r="3.5"></circle>
@@ -745,7 +796,7 @@ body.custom-image-background::before {
                             <path d="M20 20c4.5-.8 7.5 1.7 8.5 6"></path>
                             <path d="M21 5.5a4 4 0 0 1 0 7"></path>
                         </svg>
-                    </div><h3>Members</h3></div>
+                    </div><h3>Community</h3></div>
                     <div class="card" onclick="window.location.href='income.html'" style="cursor:pointer"><div class="icon-box c-4">
                         <svg class="cat-svg" viewBox="0 0 32 32" aria-hidden="true">
                             <path class="icon-fill" d="M5 21h5v7H5zm9-7h5v14h-5zm9-6h5v20h-5z"></path>
@@ -784,6 +835,16 @@ body.custom-image-background::before {
                             <path d="m10 21 2 2 4-4M19 21h4"></path>
                         </svg>
                     </div><h3>Project</h3></div>
+                    <a class="card card-link" href="approval-requests.html" aria-label="Open Approval Requests">
+                        <div class="icon-box c-10">
+                            <svg class="cat-svg" viewBox="0 0 32 32" aria-hidden="true">
+                                <rect class="icon-fill" x="6" y="5" width="20" height="23" rx="3"></rect>
+                                <path d="M12 5V3h8v2M11 12h10M11 17h5"></path>
+                                <path d="m18 22 2.2 2.2 4.3-4.4"></path>
+                            </svg>
+                        </div>
+                        <h3>Approval</h3>
+                    </a>
                     <a class="card card-link team-meet-card" href="team-meet.html" aria-label="Open Team Meet">
                         <span class="category-badge" id="teamMeetUnreadBadge" style="display:none;">0</span>
                         <div class="icon-box c-9">
@@ -1357,7 +1418,12 @@ body.custom-image-background::before {
         }
 
         function applyThemeSettings() {
+            currentTheme = currentTheme === 'bright' ? 'light' : currentTheme;
             document.body.classList.toggle('dark-mode', currentTheme === 'dark');
+            document.body.classList.toggle('dark', currentTheme === 'dark');
+            document.body.classList.toggle('light', currentTheme === 'light');
+            document.documentElement.classList.toggle('light-theme', currentTheme === 'light');
+            document.documentElement.dataset.theme = currentTheme;
             const darkIcon = document.getElementById('dark-mode-toggle');
             if (darkIcon) {
                 darkIcon.textContent = currentTheme === 'dark' ? '☀️' : '🌙';
@@ -1372,12 +1438,14 @@ body.custom-image-background::before {
         function toggleDarkMode() {
             currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
             localStorage.setItem('theme', currentTheme);
+            localStorage.setItem('appTheme', currentTheme === 'light' ? 'bright' : 'dark');
             applyThemeSettings();
         }
 
         function toggleTheme(theme) {
-            currentTheme = theme;
+            currentTheme = theme === 'bright' ? 'light' : theme;
             localStorage.setItem('theme', currentTheme);
+            localStorage.setItem('appTheme', currentTheme === 'light' ? 'bright' : 'dark');
             applyThemeSettings();
             updateSettingsControls();
         }
@@ -1555,7 +1623,8 @@ body.custom-image-background::before {
 
         // Load saved preferences
         window.onload = function() {
-            currentTheme = localStorage.getItem('theme') || 'light';
+            const savedTheme = localStorage.getItem('appTheme') || localStorage.getItem('theme') || 'light';
+            currentTheme = savedTheme === 'bright' ? 'light' : savedTheme === 'dark' ? 'dark' : savedTheme;
             applyBackgroundSettings();
             applyThemeSettings();
             loadProfileHeader();
@@ -1577,6 +1646,13 @@ body.custom-image-background::before {
         background: transparent !important;
         outline: none !important;
     }
+        html.face-app-page:root:root body.light:not(#sbryms-theme-specificity-anchor):not(#sbryms-theme-specificity-anchor-2) .grid-container > .card {
+            background: rgba(255,255,255,.96) !important;
+            border: 1px solid rgba(52,73,110,.12) !important;
+            box-shadow: 0 8px 24px rgba(43,58,82,.08) !important;
+            color: #172033 !important;
+        }
+
         html.face-app-page:root:root body:not(#sbryms-theme-specificity-anchor):not(#sbryms-theme-specificity-anchor-2) .grid-container > .card {
             min-height: 72px;
             padding: 10px 6px !important;

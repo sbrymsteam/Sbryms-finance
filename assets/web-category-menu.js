@@ -7,10 +7,13 @@
     && typeof capacitor.isNativePlatform === 'function'
     && capacitor.isNativePlatform())) return;
 
-  const style = document.createElement('link');
-  style.rel = 'stylesheet';
-  style.href = 'assets/web-category-menu.css?v=3';
-  document.head.appendChild(style);
+  if (!document.getElementById('webCategoryMenuStyles')) {
+    const style = document.createElement('link');
+    style.id = 'webCategoryMenuStyles';
+    style.rel = 'stylesheet';
+    style.href = 'assets/web-category-menu.css?v=4';
+    document.head.appendChild(style);
+  }
   if (window.location.pathname.toLowerCase().endsWith('/loans.html')) {
     const loansStyle = document.createElement('link');
     loansStyle.rel = 'stylesheet';
@@ -32,7 +35,7 @@
     ['Personal Dashboard', 'personal-dashboard.html', '◉'],
     ['Leader Board', 'leaderboard.html', '♛'],
     ['Note Plan', 'note-plan.html', '▤'],
-    ['Members', 'members.html', '♧'],
+    ['Community', 'community.html', '♧'],
     ['Income', 'income.html', '↗'],
     ['Loans', 'loans.html', '⇄'],
     ['Expense', 'expense.html', '↙'],

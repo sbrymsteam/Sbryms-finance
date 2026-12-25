@@ -12,6 +12,7 @@
   </script>
   <style>
     :root { color-scheme: dark; }
+    :root.light-theme { color-scheme: light; }
     * { box-sizing: border-box; }
     body {
       margin: 0;
@@ -74,12 +75,37 @@
     .toggle.on::after { transform: translateX(16px); }
     .danger { width: 100%; margin-top: 16px; border: 1px solid rgba(255,90,120,.35); border-radius: 12px; padding: 11px; color: #ffb4c3; background: rgba(160,20,55,.15); cursor: pointer; }
     .push-test-status { min-height: 16px; margin: 0 0 8px; color: #aeb9ce; font-size: 12px; }
-    body.light { color: #172033; background: #eef3fb; }
-    body.light::before { background: rgba(255,255,255,.44); }
-    body.light .section { background: rgba(255,255,255,.78); border-color: rgba(20,35,60,.12); }
-    body.light .row { border-color: rgba(20,35,60,.1); }
-    body.light .subtitle, body.light .row small, body.light .section-title { color: #647089; }
-    body.light .choice, body.light .open-link, body.light .back, body.light .icon-button { color: #283650; background: rgba(255,255,255,.72); border-color: rgba(20,35,60,.15); }
+    body.light {
+      color: #172033;
+      background: #eef3fb;
+      background-image: linear-gradient(145deg, #f8fbff 0%, #e9eff8 100%);
+    }
+    body.light::before { background: rgba(255,255,255,.28); }
+    body.light h1, body.light .row strong { color: #111827; }
+    body.light .section { background: rgba(255,255,255,.94); border-color: rgba(52,73,110,.16); box-shadow: 0 10px 28px rgba(43,58,82,.08); }
+    body.light .row { border-color: rgba(52,73,110,.1); }
+    body.light .subtitle, body.light .row small, body.light .section-title, body.light .push-test-status { color: #59677d; }
+    body.light .choice, body.light .open-link, body.light .back, body.light .icon-button,
+    body.light .ringtone { color: #26344c; background: #f7f9fc; border-color: rgba(52,73,110,.18); }
+    body.light .ringtone small { color: #647089; }
+    body.light .ringtone.active { color: #9d104f; border-color: #df146e; background: #fff1f7; }
+    body.light .choice.active { color: #fff; background: #df146e; }
+    body.light .toggle { background: #9aa7ba; }
+    body.light .toggle.on { background: #df146e; }
+    body.light .danger { color: #a3153d; background: #fff1f4; border-color: rgba(190,45,83,.28); }
+
+    body.dark {
+      color: #f3f6ff;
+      background: #071124;
+      background-image: linear-gradient(145deg, #101a2b 0%, #1d2940 100%);
+    }
+    body.dark::before { background: rgba(2,7,20,.56); }
+    body.dark h1, body.dark .row strong { color: #f7f9ff; }
+    body.dark .section { background: rgba(7,17,36,.88); border-color: rgba(202,215,242,.14); box-shadow: 0 12px 30px rgba(0,0,0,.18); }
+    body.dark .subtitle, body.dark .row small, body.dark .section-title, body.dark .push-test-status,
+    body.dark .ringtone small { color: #b0bdd2; }
+    body.dark .choice, body.dark .open-link, body.dark .back, body.dark .icon-button,
+    body.dark .ringtone { color: #edf3ff; background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.16); }
   </style>
   <link rel="stylesheet" href="assets/bg.css?v=29">
 </head>
@@ -117,6 +143,13 @@
 
     <div class="section">
       <p class="section-title">Personalization</p>
+      <div class="row">
+        <div><strong>App theme</strong><small id="themeStatus">Choose a comfortable appearance</small></div>
+        <div class="actions" role="group" aria-label="App theme">
+          <button class="choice" type="button" data-theme="dark">Dark</button>
+          <button class="choice" type="button" data-theme="bright">Bright</button>
+        </div>
+      </div>
       <div class="row ringtone-row">
         <div><strong>Call ringtone</strong><small>Preview and choose incoming call sound</small></div>
         <div class="ringtone-grid" id="ringtoneOptions">
@@ -155,6 +188,33 @@
       appId: "1:1087018056369:web:81bc39017385a649500090"
     };
     if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+
+    const applyTheme = theme => {
+      const mode = theme === 'bright' ? 'bright' : 'dark';
+      document.body.classList.toggle('light', mode === 'bright');
+      document.body.classList.toggle('dark', mode === 'dark');
+      document.documentElement.classList.toggle('light-theme', mode === 'bright');
+      document.documentElement.setAttribute('data-theme', mode);
+      localStorage.setItem('appTheme', mode);
+      localStorage.setItem('theme', mode);
+      document.querySelectorAll('[data-theme]').forEach(button => {
+        const active = button.dataset.theme === (mode === 'bright' ? 'bright' : 'dark');
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+      const status = document.getElementById('themeStatus');
+      if (status) status.textContent = mode === 'bright'
+        ? 'Bright theme selected — clear dark text on a light background'
+        : 'Dark theme selected — readable light text on a dark background';
+      const themeColor = document.querySelector('meta[name="theme-color"]');
+      if (themeColor) themeColor.setAttribute('content', mode === 'bright' ? '#eef3fb' : '#071124');
+    };
+
+    const savedTheme = localStorage.getItem('appTheme') || localStorage.getItem('theme') || 'dark';
+    applyTheme(savedTheme);
+    document.querySelectorAll('[data-theme]').forEach(button => {
+      button.addEventListener('click', () => applyTheme(button.dataset.theme));
+    });
 
     const ringtoneFiles = {
       'uploaded-1': 'assets/ringtone-upload-1.mp3',

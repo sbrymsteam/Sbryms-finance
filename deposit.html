@@ -882,6 +882,7 @@ ue {
     .all-deposit-cell.is-unpaid .all-deposit-status { color: #fb7185; }
     .all-deposit-cell.is-failed .all-deposit-status { color: #fb7185; }
     .all-deposit-cell.is-coming .all-deposit-status { color: #6ee7b7; }
+    .all-deposit-cell.is-empty .all-deposit-status { color: #94a3b8; }
     .all-deposit-stars { display: block; margin-top: 3px; color: #facc15; letter-spacing: 1px; }
     .all-deposit-pay {
         margin-top: 5px;
@@ -1225,10 +1226,14 @@ ue {
         };
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
         const membersDb = firebase.firestore();
-        const PROFILE_ACCOUNTS_KEY = 'profile_accounts';
+        const firestorePersistenceReady = membersDb.enablePersistence({ synchronizeTabs: true }).catch(error => {
+            console.info('Firestore offline cache is unavailable in this browser session:', error.code || error.message);
+        });
         const DEPOSIT_SELECTION_KEY = 'selected_deposit_profile';
         let registeredMemberAccounts = [];
         let membersAuthReady = false;
+        let depositStatusUnsubscribe = null;
+        let activeDepositUser = null;
 
         function getUserStoragePrefix() {
             const uid = localStorage.getItem('currentUserUid');
@@ -1252,32 +1257,21 @@ ue {
         }
 
         function getRegisteredProfiles() {
-            let accounts = [];
-            try {
-                const saved = JSON.parse(localStorage.getItem(PROFILE_ACCOUNTS_KEY) || '[]');
-                accounts = Array.isArray(saved) ? saved : [];
-            } catch (error) {
-                console.error('Could not read registered profiles:', error);
-            }
             const current = getCurrentProfile();
-            if (current.email && !accounts.some(account => account.email === current.email)) {
-                accounts.unshift(current);
-            }
-            return accounts
-                .filter(account => account && account.email)
-                .map(account => ({
-                    email: String(account.email).trim().toLowerCase(),
-                    name: String(account.name || account.displayName || '').trim() || 'Member',
-                    photo: account.photo || account.profilePhoto || account.photoURL || ''
-                }));
+            if (!current.email) return [];
+            return [{
+                email: current.email.trim().toLowerCase(),
+                name: current.name || 'Member',
+                photo: current.photo || ''
+            }];
         }
 
-        const profiles = getRegisteredProfiles();
         const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
         const firstDepositYear = 2022;
         const currentCalendarYear = new Date().getFullYear();
+        const lastDepositYear = currentCalendarYear + 1;
         const years = Array.from(
-            { length: Math.max(1, currentCalendarYear - firstDepositYear + 1) },
+            { length: Math.max(1, lastDepositYear - firstDepositYear + 1) },
             (_, index) => firstDepositYear + index
         );
         let id = 1;
@@ -1285,6 +1279,12 @@ ue {
         let depositPeriodStatuses = new Map();
         let personalPeriodDetails = new Map();
         let personalPaymentHistory = [];
+        let activeDepositFeeSchedule = null;
+        const depositFeeSchedules = new Map();
+        const depositFeeScheduleLoads = new Map();
+        const historicalDepositStatuses = new Map();
+        const historicalPeriodDetails = new Map();
+        const historicalDepositLoads = new Map();
         
         function getLastDayOfMonth(monthIndex, year) {
             return new Date(year, monthIndex + 1, 0).getDate();
@@ -1402,95 +1402,19 @@ ue {
             }
         }
 
-        years.forEach(year => {
-            months.forEach((month, monthIndex) => {
-                const lastDay = getLastDayOfMonth(monthIndex, year);
-                profiles.forEach(profile => {
-                    // 1-15 range
-                    depositData.push({
-                        id: id++,
-                        profileEmail: profile.email,
-                        year,
-                        date: `${month} 1-15`,
-                        name: profile.name,
-                        fee: '',
-                        fine: '',
-                        star: '',
-                        status: ''
-                    });
-                    // 16 to end of month
-                    depositData.push({
-                        id: id++,
-                        profileEmail: profile.email,
-                        year,
-                        date: `${month} 16-${lastDay}`,
-                        name: profile.name,
-                        fee: '',
-                        fine: '',
-                        star: '',
-                        status: ''
-                    });
-                });
-            });
-        });
         const yearOptions = [...years];
         let editIndex = null;
         let currentYear = currentCalendarYear;
         let selectedProfileEmail = localStorage.getItem(DEPOSIT_SELECTION_KEY) || 'all';
 
         function getProfileAccounts() {
-            const raw = localStorage.getItem(PROFILE_ACCOUNTS_KEY);
-            let accounts = [];
-            try {
-                accounts = raw ? JSON.parse(raw) : [];
-            } catch (e) {
-                accounts = [];
-            }
-
             const currentProfile = getCurrentProfile();
-            registeredMemberAccounts.forEach(member => {
-                const existingIndex = accounts.findIndex(account =>
-                    String(account.email || '').trim().toLowerCase() === member.email
-                );
-                if (existingIndex >= 0) {
-                    const existingProfile = accounts[existingIndex];
-                    const memberName = String(member.name || member.displayName || '').trim();
-                    const existingName = String(existingProfile.name || existingProfile.displayName || '').trim();
-                    accounts[existingIndex] = {
-                        ...existingProfile,
-                        ...member,
-                        name: memberName && memberName !== 'Member'
-                            ? memberName
-                            : (existingName || 'Member'),
-                        photo: member.photo || existingProfile.photo || existingProfile.profilePhoto || existingProfile.photoURL || ''
-                    };
-                } else {
-                    accounts.push(member);
-                }
-            });
-
-            if (currentProfile.email) {
-                const existingIndex = accounts.findIndex(acc =>
-                    String(acc.email || '').trim().toLowerCase() === currentProfile.email.trim().toLowerCase()
-                );
-                if (existingIndex >= 0) {
-                    const existingProfile = accounts[existingIndex];
-                    const existingName = String(existingProfile.name || existingProfile.displayName || '').trim();
-                    accounts[existingIndex] = {
-                        ...existingProfile,
-                        name: existingName && existingName !== 'Member'
-                            ? existingName
-                            : (currentProfile.name !== 'Member'
-                                ? currentProfile.name
-                                : 'Member'),
-                        photo: currentProfile.photo || existingProfile.photo || ''
-                    };
-                } else {
-                    accounts.unshift(currentProfile);
-                }
+            const accountsByEmail = new Map(registeredMemberAccounts.map(member => [member.email, member]));
+            if (currentProfile.email && !accountsByEmail.has(currentProfile.email.trim().toLowerCase())) {
+                accountsByEmail.set(currentProfile.email.trim().toLowerCase(), currentProfile);
             }
 
-            return accounts
+            return Array.from(accountsByEmail.values())
                 .filter(account => account && account.email)
                 .map(account => ({
                     ...account,
@@ -1504,10 +1428,10 @@ ue {
                 });
         }
 
-        function ensureDepositRowsForProfiles(accounts) {
+        function ensureDepositRowsForProfiles(accounts, rowYears = [currentYear]) {
             accounts.forEach(profile => {
-                if (depositData.some(row => row.profileEmail === profile.email)) return;
-                years.forEach(year => {
+                rowYears.forEach(year => {
+                    if (depositData.some(row => row.profileEmail === profile.email && row.year === year)) return;
                     months.forEach((month, monthIndex) => {
                         const lastDay = getLastDayOfMonth(monthIndex, year);
                         [`${month} 1-15`, `${month} 16-${lastDay}`].forEach(date => {
@@ -1530,13 +1454,8 @@ ue {
 
         async function loadRegisteredMembers() {
             try {
-                let snapshot;
-                try {
-                    snapshot = await membersDb.collection('users').orderBy('name').get();
-                } catch (orderedQueryError) {
-                    console.warn('Ordered member query failed; loading users without ordering:', orderedQueryError);
-                    snapshot = await membersDb.collection('users').get();
-                }
+                await firestorePersistenceReady;
+                const snapshot = await membersDb.collection('users').get();
                 registeredMemberAccounts = snapshot.docs
                     .filter(doc => {
                         const data = doc.data() || {};
@@ -1554,12 +1473,14 @@ ue {
                     };
                 }).filter(member => member.email)
                     .sort((a, b) => a.name.localeCompare(b.name));
-                ensureDepositRowsForProfiles(registeredMemberAccounts);
+                ensureDepositRowsForProfiles(getProfileAccounts(), [currentYear]);
                 renderProfileStrip();
                 populateFilters();
                 renderTable();
             } catch (error) {
                 console.error('Could not load registered members for deposits:', error);
+                document.getElementById('emptyState').textContent = 'Firebase থেকে member data লোড করা যায়নি। আবার চেষ্টা করুন।';
+                document.getElementById('emptyState').style.display = 'block';
             }
         }
 
@@ -1644,7 +1565,17 @@ ue {
             if (!Number.isInteger(selectedYear)) return;
             currentYear = selectedYear;
             window.selectedPeriod = null;
+            ensureDepositRowsForProfiles(getProfileAccounts(), [selectedYear]);
             renderTable();
+            if (activeDepositUser) {
+                loadDepositPaymentStatus(activeDepositUser).catch(error => {
+                    console.error('Could not refresh selected deposit year:', error);
+                });
+                loadDepositFeeSchedule(selectedYear).catch(error => {
+                    console.error('Could not refresh selected deposit fee schedule:', error);
+                    showToast('Deposit fee schedule লোড করা যায়নি।');
+                });
+            }
             if (ALLOW_AUTOPROMPT) setTimeout(openChangeForFirstVisibleRow, 0);
         }
 
@@ -1677,8 +1608,107 @@ ue {
             return `${String(email || '').trim().toLowerCase()}|${Number(year)}|${month}|${range}`;
         }
 
+        function getDepositPeriodRecordKey(record) {
+            const month = Number(record.month);
+            const range = String(record.dateRange || '').startsWith('16') ? '16-end' : '1-15';
+            return `${String(record.profileEmail || '').trim().toLowerCase()}|${Number(record.year)}|${month}|${range}`;
+        }
+
+        function buildHistoricalDepositRow(record, profileEmail, profileName) {
+            const year = Number(record.year);
+            const monthIndex = Number(record.month) - 1;
+            if (!Number.isInteger(year) || !Number.isInteger(monthIndex) || monthIndex < 0 || monthIndex > 11) return null;
+            const dateRange = String(record.dateRange || '');
+            if (!dateRange.startsWith('1') && !dateRange.startsWith('16')) return null;
+            const isSecondHalf = dateRange.startsWith('16');
+            const date = `${months[monthIndex]} ${isSecondHalf ? `16-${getLastDayOfMonth(monthIndex, year)}` : '1-15'}`;
+            return {
+                id: id++,
+                profileEmail,
+                year,
+                date,
+                name: String(record.name || profileName || 'Member'),
+                fee: record.fee ?? '',
+                fine: record.fine ?? '',
+                star: record.star || '',
+                status: record.status || ''
+            };
+        }
+
+        async function loadHistoricalDepositRows(profileEmail, targetYear, user) {
+            const normalizedEmail = String(profileEmail || '').trim().toLowerCase();
+            const firstYear = firstDepositYear;
+            if (!normalizedEmail || Number(targetYear) <= firstYear) return;
+            const cacheKey = `${user.uid}|${normalizedEmail}|${Number(targetYear)}`;
+            if (historicalDepositLoads.has(cacheKey)) {
+                await historicalDepositLoads.get(cacheKey);
+                return;
+            }
+
+            const loadPromise = (async () => {
+                await firestorePersistenceReady;
+                const account = getProfileAccounts().find(item => item.email === normalizedEmail);
+                const yearsToLoad = Array.from(
+                    { length: Number(targetYear) - firstYear },
+                    (_, index) => firstYear + index
+                );
+                const yearSnapshots = await Promise.all(yearsToLoad.map(async year => {
+                    const [statusSnapshot, detailSnapshot, feeScheduleSnapshot] = await Promise.all([
+                        membersDb.collection('deposit_periods').where('year', '==', year).get(),
+                        membersDb.collection('deposit_period_details')
+                            .where('userId', '==', user.uid)
+                            .where('year', '==', year).get(),
+                        membersDb.collection('deposit_fee_schedules').doc(String(year)).get()
+                    ]);
+                    return { statusSnapshot, detailSnapshot, feeScheduleSnapshot, year };
+                }));
+
+                const addHistoricalRow = record => {
+                    const row = buildHistoricalDepositRow(record, normalizedEmail, account && account.name);
+                    if (!row) return null;
+                    const rowKey = getDepositPeriodKey(row.profileEmail, row.year, row.date);
+                    if (!depositData.some(existing => getDepositPeriodKey(existing.profileEmail, existing.year, existing.date) === rowKey)) {
+                        depositData.push(row);
+                    }
+                    return row;
+                };
+
+                yearSnapshots.forEach(({ statusSnapshot, detailSnapshot, feeScheduleSnapshot, year }) => {
+                    const savedSchedule = feeScheduleSnapshot.exists ? feeScheduleSnapshot.data() || {} : {};
+                    const schedule = {
+                        year,
+                        defaultFee: Number(savedSchedule.defaultFee) || defaultDepositFeeForYear(year),
+                        monthlyFees: savedSchedule.monthlyFees || {}
+                    };
+                    depositFeeSchedules.set(year, schedule);
+                    if (currentYear === year) activeDepositFeeSchedule = schedule;
+                    statusSnapshot.forEach(document => {
+                        const status = document.data() || {};
+                        if (String(status.profileEmail || '').trim().toLowerCase() !== normalizedEmail) return;
+                        if (!addHistoricalRow(status)) return;
+                        historicalDepositStatuses.set(getDepositPeriodRecordKey(status), status);
+                    });
+                    detailSnapshot.forEach(document => {
+                        const detail = document.data() || {};
+                        const record = { ...detail, profileEmail: detail.profileEmail || normalizedEmail };
+                        if (!addHistoricalRow(record)) return;
+                        historicalPeriodDetails.set(getDepositPeriodRecordKey(record), record);
+                    });
+                });
+            })();
+
+            historicalDepositLoads.set(cacheKey, loadPromise);
+            try {
+                await loadPromise;
+            } catch (error) {
+                historicalDepositLoads.delete(cacheKey);
+                throw error;
+            }
+        }
+
         function getPeriodStatus(row) {
-            return depositPeriodStatuses.get(getDepositPeriodKey(row.profileEmail, row.year, row.date)) || null;
+            const key = getDepositPeriodKey(row.profileEmail, row.year, row.date);
+            return depositPeriodStatuses.get(key) || historicalDepositStatuses.get(key) || null;
         }
 
         function isPeriodPaid(row) {
@@ -1698,15 +1728,85 @@ ue {
         }
 
         function getPrivatePeriodDetail(row) {
-            return personalPeriodDetails.get(getDepositPeriodKey(row.profileEmail, row.year, row.date)) || null;
+            const key = getDepositPeriodKey(row.profileEmail, row.year, row.date);
+            return personalPeriodDetails.get(key) || historicalPeriodDetails.get(key) || null;
+        }
+
+        function hasDepositPeriodRecord(row) {
+            return Boolean(row && (getPeriodStatus(row) || getPrivatePeriodDetail(row) || String(row.status || '').trim()));
+        }
+
+        function defaultDepositFeeForYear(year) {
+            const numericYear = Number(year);
+            if (numericYear === 2027) return 150;
+            if (numericYear >= 2022 && numericYear <= 2024) return 50;
+            return 100;
+        }
+
+        function getConfiguredDepositFee(row) {
+            const month = months.indexOf(String(row && row.date || '').split(' ')[0]) + 1;
+            const schedule = depositFeeSchedules.get(Number(row && row.year))
+                || (activeDepositFeeSchedule && Number(activeDepositFeeSchedule.year) === Number(row && row.year)
+                    ? activeDepositFeeSchedule
+                    : null);
+            const monthlyFee = schedule && schedule.monthlyFees
+                ? Number(schedule.monthlyFees[month])
+                : NaN;
+            if (Number.isInteger(monthlyFee) && monthlyFee > 0) return monthlyFee;
+            const defaultFee = Number(schedule && schedule.defaultFee);
+            return Number.isInteger(defaultFee) && defaultFee > 0
+                ? defaultFee
+                : defaultDepositFeeForYear(row && row.year);
+        }
+
+        async function loadDepositFeeSchedule(year) {
+            const selectedYear = Number(year);
+            if (!Number.isInteger(selectedYear)) return;
+            if (depositFeeSchedules.has(selectedYear)) {
+                activeDepositFeeSchedule = depositFeeSchedules.get(selectedYear);
+                return;
+            }
+            if (depositFeeScheduleLoads.has(selectedYear)) {
+                await depositFeeScheduleLoads.get(selectedYear);
+                return;
+            }
+            const loadPromise = (async () => {
+                await firestorePersistenceReady;
+                const snapshot = await membersDb.collection('deposit_fee_schedules').doc(String(selectedYear)).get();
+                const savedSchedule = snapshot.exists ? snapshot.data() || {} : {};
+                const schedule = {
+                    year: selectedYear,
+                    defaultFee: Number(savedSchedule.defaultFee) || defaultDepositFeeForYear(selectedYear),
+                    monthlyFees: savedSchedule.monthlyFees || {}
+                };
+                depositFeeSchedules.set(selectedYear, schedule);
+                if (currentYear === selectedYear) {
+                    activeDepositFeeSchedule = schedule;
+                    renderTable();
+                }
+            })();
+            depositFeeScheduleLoads.set(selectedYear, loadPromise);
+            try {
+                await loadPromise;
+            } catch (error) {
+                depositFeeScheduleLoads.delete(selectedYear);
+                throw error;
+            }
         }
 
         function getPeriodFee(row) {
+            const configuredSchedule = depositFeeSchedules.get(Number(row && row.year))
+                || (activeDepositFeeSchedule && Number(activeDepositFeeSchedule.year) === Number(row && row.year)
+                    ? activeDepositFeeSchedule
+                    : null);
+            if (configuredSchedule) return getConfiguredDepositFee(row);
             const detail = getPrivatePeriodDetail(row);
-            if (detail && Number.isFinite(Number(detail.fee))) return Number(detail.fee);
+            if (detail && Number.isFinite(Number(detail.fee)) && Number(detail.fee) > 0) return Number(detail.fee);
             const summary = getPeriodStatus(row);
-            if (summary && Number.isFinite(Number(summary.fee))) return Number(summary.fee);
-            return Number(row && row.fee) || 100;
+            if (summary && Number.isFinite(Number(summary.fee)) && Number(summary.fee) > 0) return Number(summary.fee);
+            const rowFee = Number(row && row.fee);
+            if (row && row.fee !== '' && row.fee !== null && row.fee !== undefined && Number.isFinite(rowFee) && rowFee > 0) return rowFee;
+            return getConfiguredDepositFee(row);
         }
 
         function getReceivedStarCount(star) {
@@ -1726,7 +1826,13 @@ ue {
         }
 
         async function loadDepositPaymentStatus(user) {
-            membersDb.collection('deposit_periods').onSnapshot(snapshot => {
+            await firestorePersistenceReady;
+            if (depositStatusUnsubscribe) depositStatusUnsubscribe();
+            const selectedYear = currentYear;
+            depositStatusUnsubscribe = membersDb.collection('deposit_periods')
+                .where('year', '==', selectedYear)
+                .onSnapshot(snapshot => {
+                if (currentYear !== selectedYear) return;
                 depositPeriodStatuses = new Map();
                 snapshot.forEach(document => {
                     const status = document.data() || {};
@@ -1741,13 +1847,18 @@ ue {
                 console.error('Could not subscribe to deposit payment status:', error);
                 showToast('Payment status load করা যায়নি। Firestore rules প্রকাশ হয়েছে কি না দেখুন।');
             });
-            const paymentSnapshot = await membersDb.collection('payments')
-                .where('profileEmail', '==', String(user.email || '').trim().toLowerCase())
-                .limit(200)
-                .get();
-            const detailSnapshot = await membersDb.collection('deposit_period_details')
-                .where('userId', '==', user.uid)
-                .get();
+            const [paymentSnapshot, detailSnapshot] = await Promise.all([
+                membersDb.collection('payments')
+                    .where('profileEmail', '==', String(user.email || '').trim().toLowerCase())
+                    .where('year', '==', selectedYear)
+                    .limit(100)
+                    .get(),
+                membersDb.collection('deposit_period_details')
+                    .where('userId', '==', user.uid)
+                    .where('year', '==', selectedYear)
+                    .get()
+            ]);
+            if (currentYear !== selectedYear || activeDepositUser?.uid !== user.uid) return;
             personalPeriodDetails = new Map();
             detailSnapshot.forEach(document => {
                 const detail = document.data() || {};
@@ -1816,9 +1927,7 @@ ue {
                 const stars = historyStar === 'cross'
                     ? 'কোনো star নেই'
                     : `${Number(historyStar) || 0}টি`;
-                const paymentTotal = summary && Number.isFinite(Number(summary.total))
-                    ? Number(summary.total)
-                    : (Number(summary && summary.fee) || Number(row.fee) || 100) + fine;
+                const paymentTotal = getPeriodFee(row) + fine;
                 message.textContent = [
                     `Account: ${row.name || 'Member'}`,
                     `Status: ${status}`,
@@ -1852,7 +1961,7 @@ ue {
                     const empty = document.createElement('p');
                     const detail = getPrivatePeriodDetail(row);
                     empty.textContent = detail
-                        ? `${detail.status === 'Pending' ? 'Payment pending' : detail.status === 'Pending Confirmation' ? 'Admin confirmation বাকি' : 'Payment status'} · জরিমানা ৳${Number(detail.fine) || 0} · দেরি ${Number(detail.daysLate) || 0} দিন`
+                        ? `${detail.status === 'Pending' ? 'Payment pending' : detail.status === 'Pending Confirmation' ? 'Manager confirmation বাকি' : 'Payment status'} · জরিমানা ৳${Number(detail.fine) || 0} · দেরি ${Number(detail.daysLate) || 0} দিন`
                         : 'এই period-এর কোনো payment history পাওয়া যায়নি।';
                     panel.appendChild(empty);
                 } else {
@@ -1889,9 +1998,9 @@ ue {
                             : Number(payment.fine) || 0;
                         const star = coveredDetail ? coveredDetail.star : payment.star;
                         details.textContent = payment.status === 'Pending Confirmation'
-                            ? `৳${Number(payment.total) || 0} · Admin confirmation বাকি`
+                            ? `৳${Number(payment.total) || 0} · Manager confirmation বাকি`
                             : payment.status === 'Failed Payment'
-                                ? `৳${Number(payment.total) || 0} · Admin payment confirm করেননি${payment.rejectionReason ? ` · ${payment.rejectionReason}` : ''}`
+                                ? `৳${Number(payment.total) || 0} · Manager payment confirm করেননি${payment.rejectionReason ? ` · ${payment.rejectionReason}` : ''}`
                             : `Paid date: ${Number.isNaN(paidAt.getTime()) ? 'তথ্য নেই' : paidAt.toLocaleString('bn-BD')} · দেরি: ${lateDays} দিন · জরিমানা: ৳${fine} · Star: ${star === 'cross' ? 'নেই' : `${Number(star) || 0}টি`} · এই payment: ৳${Number(coveredDetail && coveredDetail.fee) + Number(coveredDetail && coveredDetail.fine) || Number(payment.total) || 0}`;
                         item.append(heading, details);
                         panel.appendChild(item);
@@ -1924,6 +2033,7 @@ ue {
                 if (previousIndex === index
                     || previous.profileEmail !== row.profileEmail
                     || isBeforeDepositTrackingStart(previous)
+                    || !hasDepositPeriodRecord(previous)
                     || isPeriodPaymentSubmitted(previous)) return carry;
                 const previousDueDate = getRowDueDate(previous);
                 if (!previousDueDate || previousDueDate >= currentDueDate) return carry;
@@ -1945,6 +2055,7 @@ ue {
                     return previousIndex !== index
                         && previous.profileEmail === row.profileEmail
                         && !isBeforeDepositTrackingStart(previous)
+                        && hasDepositPeriodRecord(previous)
                         && !isPeriodPaymentSubmitted(previous)
                         && previousDueDate
                         && previousDueDate < currentDueDate;
@@ -2061,6 +2172,7 @@ ue {
                             || detail && ['Pending', 'Pending Confirmation'].includes(detail.status)
                         );
                         const failed = !paid && Boolean(summary && summary.status === 'Failed Payment');
+                        const hasRecord = hasDepositPeriodRecord(row);
                         const ownAccount = String(row.profileEmail || '').trim().toLowerCase()
                             === getCurrentAuthEmail();
                         const dueDate = getRowDueDate(row);
@@ -2077,11 +2189,11 @@ ue {
                             fine = Number(detail.fine);
                         } else if (summary && summary.fine !== undefined && Number.isFinite(Number(summary.fine))) {
                             fine = Number(summary.fine);
-                        } else if (!coming) {
+                        } else if (hasRecord && !coming) {
                             fine = getCurrentFine(row);
                         }
 
-                        cell.className = `all-deposit-cell ${paid ? 'is-paid' : pending ? 'is-pending' : failed ? 'is-failed' : coming ? 'is-coming' : 'is-unpaid'}`;
+                        cell.className = `all-deposit-cell ${paid ? 'is-paid' : pending ? 'is-pending' : failed ? 'is-failed' : coming ? 'is-coming' : hasRecord ? 'is-unpaid' : 'is-empty'}`;
                         cell.tabIndex = 0;
                         cell.setAttribute('aria-label', `${account.name}, ${row.date} ${row.year}: payment details`);
                         cell.title = 'Open payment details';
@@ -2115,6 +2227,8 @@ ue {
                             status.textContent = 'Failed · Pay again';
                         } else if (coming) {
                             status.textContent = daysUntil === 0 ? 'Due today' : `${daysUntil}d left`;
+                        } else if (!hasRecord) {
+                            status.textContent = 'No deposit record';
                         } else {
                             status.textContent = `Unpaid · ${daysLate}d late`;
                         }
@@ -2171,11 +2285,13 @@ ue {
             }
 
             filteredRows.forEach(({ row, index }) => {
+                const periodStatus = getPeriodStatus(row);
+                const privateDetail = getPrivatePeriodDetail(row);
+                const hasRecord = Boolean(periodStatus || privateDetail || row.status);
                 let feeValue = row.fee;
                 const feeEmpty = feeValue === '' || feeValue === null || feeValue === undefined || String(feeValue).trim() === '' || Number(feeValue) === 0;
                 if (feeEmpty) {
-                    depositData[index] = { ...depositData[index], fee: 100 };
-                    feeValue = 100;
+                    feeValue = getConfiguredDepositFee(row);
                 }
 
                 (function computeFineAndStar(){
@@ -2194,7 +2310,7 @@ ue {
                         const tzDue = new Date(dueDate.getFullYear(), dueDate.getMonth(), dueDate.getDate());
 
                         let fineCalculated = 0;
-                        if (row.status !== 'Paid') {
+                        if (hasRecord && row.status !== 'Paid') {
                             if (tzToday > tzDue) {
                                 const diffMs = tzToday - tzDue;
                                 const days = Math.floor(diffMs / 86400000);
@@ -2219,16 +2335,14 @@ ue {
                     }
                 })();
 
-                const periodStatus = getPeriodStatus(row);
-                const privateDetail = getPrivatePeriodDetail(row);
                 const isPaid = isPeriodPaid(row);
                 const isPending = !isPaid && periodStatus && periodStatus.status === 'Pending Confirmation';
                 const isFailed = !isPaid && periodStatus && periodStatus.status === 'Failed Payment';
                 const currentEmail = getCurrentAuthEmail();
                 const isOwnAccount = String(row.profileEmail || '').trim().toLowerCase() === currentEmail;
-                const displayFee = isOwnAccount
-                    ? (periodStatus || privateDetail ? getPeriodFee(row) : Number(feeValue) || 0)
-                    : '—';
+                const displayFee = periodStatus || privateDetail
+                    ? getPeriodFee(row)
+                    : Number(feeValue) || 0;
                 const rowFine = isOwnAccount && privateDetail
                     ? Number(privateDetail.fine) || 0
                     : periodStatus && Number.isFinite(Number(periodStatus.fine))
@@ -2237,7 +2351,7 @@ ue {
                 const dueDate = getRowDueDate(row);
                 const today = new Date();
                 const todayDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-                const isOverdue = !isPaid && !isPending && dueDate && todayDate > dueDate;
+                const isOverdue = hasRecord && !isPaid && !isPending && dueDate && todayDate > dueDate;
                 const rowDueDate = getRowDueDate(row);
                 const rowMonthIndex = months.indexOf(String(row.date).split(' ')[0]);
                 const rowStartDay = String(row.date).includes('16-') ? 16 : 1;
@@ -2505,13 +2619,16 @@ ue {
                 .map((item, itemIndex) => ({ item, itemIndex, dueDate: getRowDueDate(item) }))
                 .filter(entry => entry.item.profileEmail === row.profileEmail
                     && isBeforeDepositTrackingStart(entry.item) === false
+                    && hasDepositPeriodRecord(entry.item)
                     && !isPeriodPaymentSubmitted(entry.item)
                     && entry.dueDate
                     && entry.dueDate <= selectedDueDate)
                 .sort((a, b) => a.dueDate - b.dueDate);
             const totalFee = selectedRows.reduce((sum, entry) => {
                 const detail = getPrivatePeriodDetail(entry.item);
-                return sum + (detail ? Number(detail.fee) || 0 : Number(entry.item.fee) || 100);
+                return sum + (detail && Number.isFinite(Number(detail.fee)) && Number(detail.fee) > 0
+                    ? Number(detail.fee)
+                    : getPeriodFee(entry.item));
             }, 0);
             const totalFine = selectedRows.reduce((sum, entry) => sum + getCurrentFine(entry.item), 0);
             const modal = document.createElement('div');
@@ -2523,7 +2640,9 @@ ue {
                     <div class="due-review-list">
                         ${selectedRows.map(entry => {
                             const detail = getPrivatePeriodDetail(entry.item);
-                            const fee = detail ? Number(detail.fee) || 0 : Number(entry.item.fee) || 100;
+                            const fee = detail && Number.isFinite(Number(detail.fee)) && Number(detail.fee) > 0
+                                ? Number(detail.fee)
+                                : getPeriodFee(entry.item);
                             const fine = detail ? Number(detail.fine) || 0 : getCurrentFine(entry.item);
                             return `<div><span>${entry.item.date} ${entry.item.year}</span><b>৳ ${fee} + ৳ ${fine}</b></div>`;
                         }).join('')}
@@ -2640,7 +2759,7 @@ ue {
                     const now = new Date();
                     depositData[index].status = 'Paid';
                     depositData[index].paidAt = now.toISOString();
-                    if (depositData[index].fee === 0) depositData[index].fee = 100;
+                    if (!Number(depositData[index].fee)) depositData[index].fee = getConfiguredDepositFee(depositData[index]);
                     // calculate fine and set star up to paidAt
                     try {
                         const periodLabel = depositData[index].date;
@@ -2702,7 +2821,7 @@ ue {
                 }
 
         // Navigate to payment gateway with full row details saved to localStorage
-        function goToPaymentGatewayForIndex(index) {
+        async function goToPaymentGatewayForIndex(index) {
             const row = depositData[index] || {};
             if (String(row.profileEmail || '').trim().toLowerCase() !== getCurrentAuthEmail()) {
                 showToast('শুধু নিজের account-এর payment করা যাবে।');
@@ -2713,9 +2832,16 @@ ue {
                 return;
             }
             try {
+                const currentUser = firebase.auth().currentUser;
+                if (!currentUser) {
+                    showToast('Payment করার আগে login করুন।');
+                    return;
+                }
+                await loadDepositFeeSchedule(row.year);
+                await loadHistoricalDepositRows(row.profileEmail, row.year, currentUser);
                 const carryOver = getCarryOver(index);
                 const detail = getPrivatePeriodDetail(row);
-                const currentFee = detail ? Number(detail.fee) || 0 : Number(row.fee) || 100;
+                const currentFee = getPeriodFee(row);
                 const currentFine = detail ? Number(detail.fine) || 0 : Number(row.fine) || getCurrentFine(row);
                 const payableFee = currentFee + carryOver.fee;
                 const payableFine = currentFine + carryOver.fine;
@@ -2726,7 +2852,11 @@ ue {
                         id: item.id,
                         date: item.date,
                         year: item.year,
-                        fee: getPrivatePeriodDetail(item) ? Number(getPrivatePeriodDetail(item).fee) || 0 : Number(item.fee) || 100,
+                        fee: getPrivatePeriodDetail(item)
+                            && Number.isFinite(Number(getPrivatePeriodDetail(item).fee))
+                            && Number(getPrivatePeriodDetail(item).fee) > 0
+                            ? Number(getPrivatePeriodDetail(item).fee)
+                            : getPeriodFee(item),
                         fine: getPrivatePeriodDetail(item) ? Number(getPrivatePeriodDetail(item).fine) || 0 : getCurrentFine(item),
                         profileEmail: item.profileEmail,
                         name: item.name
@@ -2757,8 +2887,7 @@ ue {
                 window.location.href = 'payment-gateway.html?' + params.toString();
             } catch (e) {
                 console.error('goToPaymentGatewayForIndex error', e);
-                // fallback to basic call
-                goToPaymentGateway(row.profileEmail || '', Number(row.fee) || 0, Number(row.fine) || 0);
+                showToast('আগের deposit data লোড করা যায়নি। আবার চেষ্টা করুন।');
             }
         }
 
@@ -2800,7 +2929,7 @@ ue {
             feeModalIndex = index;
             const modal = document.getElementById('feeModal');
             const input = modal.querySelector('input[name="feeCustom"]');
-            const current = Number(depositData[index] && depositData[index].fee) || 100;
+            const current = getPeriodFee(depositData[index]);
             input.value = current === 0 ? '' : String(current);
             modal.style.display = 'block';
             setTimeout(() => input.focus(), 50);
@@ -2855,7 +2984,7 @@ ue {
                 const filteredRows = getFilteredRows();
                 if (!filteredRows || filteredRows.length === 0) return;
                 const first = filteredRows[0];
-                const fee = Number(first.row.fee) || 0;
+                const fee = getPeriodFee(first.row);
                 // Only prompt automatically when fee is the default (100) to avoid unwanted prompts
                 if (fee === 100) {
                     showFeeModal(first.index);
@@ -2866,20 +2995,38 @@ ue {
             }
         }
 
+        document.getElementById('emptyState').textContent = 'Firebase থেকে deposit data লোড হচ্ছে…';
+        document.getElementById('emptyState').style.display = 'block';
         renderProfileStrip();
         firebase.auth().onAuthStateChanged(user => {
             membersAuthReady = Boolean(user);
+            activeDepositUser = user;
+            if (depositStatusUnsubscribe) {
+                depositStatusUnsubscribe();
+                depositStatusUnsubscribe = null;
+            }
             if (user) {
                 localStorage.setItem('currentUserEmail', user.email || '');
                 localStorage.setItem('currentUserUid', user.uid || '');
-                loadRegisteredMembers();
-                loadDepositPaymentStatus(user).catch(error => {
-                    console.error('Could not load deposit payment status:', error);
-                    showToast('Payment status load করা যায়নি। আবার refresh করুন।');
+                Promise.all([
+                    loadRegisteredMembers(),
+                    loadDepositPaymentStatus(user),
+                    loadDepositFeeSchedule(currentYear)
+                ]).catch(error => {
+                    console.error('Could not load deposit page data:', error);
+                    showToast('Deposit data load করা যায়নি। আবার refresh করুন।');
                 });
             } else {
+                registeredMemberAccounts = [];
+                depositData = [];
+                depositPeriodStatuses = new Map();
+                personalPeriodDetails = new Map();
+                depositFeeSchedules.clear();
+                depositFeeScheduleLoads.clear();
+                activeDepositFeeSchedule = null;
                 renderProfileStrip();
                 renderTable();
+                document.getElementById('emptyState').textContent = 'Deposit data দেখতে login করুন।';
             }
         });
         populateFilters();

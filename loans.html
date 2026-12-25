@@ -90,6 +90,47 @@
         .modal-actions { position: fixed; left: 50%; bottom: 0; z-index: 42; transform: translateX(-50%); width: min(100%,520px); display: grid; grid-template-columns: 82px 1fr; gap: 10px; padding: 12px 20px 18px; background: rgba(255,255,255,.97); border-top: 1px solid #efedf2; }
         .modal-actions button { height: 48px; border-radius: 9px; border: 1px solid #ddd9e2; background: #fff; color: #55545d; font-weight: 700; }
         .modal-actions .save { border: 0; background: linear-gradient(90deg,#dc0877,#ef4b99); color: #fff; }
+        .loan-application-modal { align-items: center; justify-content: center; padding: 14px; }
+        .loan-application-panel { width: min(100%, 480px); max-height: 92vh; border-radius: 18px; padding: 16px 18px 20px; }
+        .loan-application-panel::before { display: none; }
+        .loan-application-form { display: grid; gap: 12px; padding-top: 14px; }
+        .loan-application-form label { display: grid; gap: 6px; color: #777681; font-size: 13px; }
+        .loan-application-form select, .loan-application-form input { width: 100%; height: 46px; border: 1px solid #e7e4ea; border-radius: 9px; padding: 0 12px; color: #303038; background: #fff; }
+        .loan-application-form .save { min-height: 46px; border: 0; border-radius: 9px; background: linear-gradient(90deg,#dc0877,#ef4b99); color: #fff; font-weight: 700; }
+        .loan-application-form .save:disabled { opacity: .6; }
+        .loan-terms { margin: 0; border-radius: 10px; padding: 12px; background: #fff4f9; color: #8b315d; font-size: 13px; }
+        .loan-submit-message { min-height: 20px; margin: 0; color: #777681; }
+        .loan-application-list { padding: 16px; border-bottom: 1px solid #efedf2; }
+        .loan-application-list h2 { margin: 0 0 10px; font-size: 15px; color: #303038; }
+        .loan-application-item { padding: 10px 0; border-top: 1px solid #efedf2; color: #55545d; font-size: 13px; }
+        .loan-application-item strong { color: #303038; }
+        .loan-application-item p { margin: 4px 0 0; color: #777681; }
+        .loan-request-status { font-weight: 700; }
+        .loan-request-status.pending { color: #a15f00; }
+        .loan-request-status.approved { color: #138251; }
+        .loan-request-status.rejected { color: #c52d55; }
+        .loan-request-overdue { color: #c52d55 !important; }
+        .loan-repayment-form { display: grid; gap: 8px; margin-top: 10px; padding: 10px; border-radius: 9px; background: #fff7fb; }
+        .loan-repayment-form select, .loan-repayment-form input { width: 100%; height: 40px; border: 1px solid #e7e4ea; border-radius: 8px; padding: 0 10px; color: #303038; background: #fff; }
+        .loan-repayment-form button { min-height: 40px; border: 0; border-radius: 8px; background: linear-gradient(90deg,#dc0877,#ef4b99); color: #fff; font-weight: 700; }
+        .loan-repayment-form button:disabled { opacity: .6; }
+        .loan-repayment-note { margin: 0; color: #777681; }
+        .loan-year-filter { display: grid; gap: 6px; padding: 12px 16px 0; color: #777681; font-size: 12px; }
+        .loan-year-filter select { width: 100%; height: 42px; border: 1px solid #e7e4ea; border-radius: 9px; padding: 0 10px; color: #303038; background: #fff; }
+        .loan-balance-summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 12px 16px; padding: 13px 14px; border: 1px solid #f2c4dc; border-radius: 12px; background: #fff7fb; color: #777681; font-size: 13px; }
+        .loan-balance-summary strong { color: var(--pink); font-size: 17px; white-space: nowrap; }
+        .my-loan-panel { padding: 14px 16px; border-bottom: 1px solid #efedf2; }
+        .my-loan-panel.hidden { display: none; }
+        .my-loan-panel h2 { margin: 0 0 10px; font-size: 16px; color: #303038; }
+        .request-loan-card { position: relative; margin: 10px 12px !important; width: calc(100% - 24px) !important; border: 1px solid #e8e3eb !important; border-radius: 12px !important; }
+        .request-loan-card .loan-meta { min-height: 68px !important; }
+        .loan-detail-modal { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; padding: 14px; background: rgba(10,8,18,.62); }
+        .loan-detail-modal.open { display: flex; }
+        .loan-detail-panel { width: min(100%,480px); max-height: 88vh; overflow: auto; border-radius: 16px; padding: 18px; background: #fff; box-shadow: 0 18px 55px rgba(0,0,0,.25); }
+        .loan-detail-panel h2 { margin: 0 0 12px; color: #303038; font-size: 18px; }
+        .loan-detail-panel p { margin: 8px 0; color: #666570; font-size: 13px; overflow-wrap: anywhere; }
+        .loan-detail-close { float: right; border: 0; background: transparent; color: #55545d; font-size: 24px; cursor: pointer; }
+        .my-loan-total { margin-bottom: 12px; }
         @media (max-width: 380px) { .form-grid { grid-template-columns: 1fr; } }
         @media (min-width: 700px) { .app-shell { max-width: 520px; margin: 0 auto; box-shadow: 0 20px 60px rgba(22,22,30,.12); } }
     </style>
@@ -142,13 +183,26 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
     </header>
 
     <section class="loan-list-view" id="loanListView">
-      <nav class="loan-tabs" aria-label="Loan sections">
+      <nav class="loan-tabs" aria-label="Loan sections" style="grid-template-columns:repeat(4,minmax(0,1fr))">
         <button class="apply-loan-button" id="applyLoanButton" type="button">লোন নিতে আবেদন</button>
         <button class="loan-tab active" type="button" data-loan-filter="current">চলমান লোন</button>
         <button class="loan-tab" type="button" data-loan-filter="completed">পরিশোধিত লোন</button>
+        <button class="loan-tab" type="button" data-loan-filter="my-loan">My Loan</button>
       </nav>
+      <label class="loan-year-filter" for="loanYearFilter">Loan year
+        <select id="loanYearFilter"><option value="all">সব বছর</option></select>
+      </label>
+      <div class="loan-balance-summary" id="runningLoanSummary"><span>চলমান লোনের মোট বকেয়া</span><strong>৳0.00</strong></div>
       <div class="loan-list" id="loanList"></div>
       <div class="empty-state" id="emptyState">কোনো লোনের তথ্য নেই</div>
+      <section class="my-loan-panel hidden" id="myLoanPanel">
+        <h2>আমার চলমান লোন</h2>
+        <div class="loan-balance-summary my-loan-total" id="myLoanTotal"><span>সব বছরের মোট বকেয়া</span><strong>৳0.00</strong></div>
+      <section class="loan-application-list" id="loanApplicationSection">
+        <h2>আমার লোন আবেদন</h2>
+        <div id="myLoanApplications"><div class="loan-application-item">Login করলে আপনার আবেদনের status দেখা যাবে।</div></div>
+      </section>
+      </section>
     </section>
 
     <section class="detail-view" id="detailView">
@@ -183,6 +237,14 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
       </div>
     </section>
 
+    <div class="loan-detail-modal" id="loanRequestDetailModal" role="dialog" aria-modal="true" aria-labelledby="loanRequestDetailTitle">
+      <section class="loan-detail-panel">
+        <button class="loan-detail-close" id="closeLoanRequestDetail" type="button" aria-label="বন্ধ করুন">×</button>
+        <h2 id="loanRequestDetailTitle">Loan details</h2>
+        <div id="loanRequestDetailContent"></div>
+      </section>
+    </div>
+
     <div class="modal" id="loanModal" role="dialog" aria-modal="true" aria-labelledby="loanModalTitle">
       <div class="modal-panel">
         <div class="modal-header">
@@ -208,14 +270,67 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
         </div>
       </div>
     </div>
+
+    <div class="modal loan-application-modal" id="loanApplicationModal" role="dialog" aria-modal="true" aria-labelledby="loanApplicationTitle">
+      <div class="modal-panel loan-application-panel">
+        <div class="modal-header">
+          <h2 class="modal-title" id="loanApplicationTitle">লোনের জন্য আবেদন</h2>
+          <button class="modal-close" type="button" id="closeLoanApplication" aria-label="Close">×</button>
+        </div>
+        <form class="loan-application-form" id="loanApplicationForm">
+          <label>লোনের পরিমাণ
+            <select id="loanRequestAmount" required>
+              <option value="500">৳৫০০</option>
+              <option value="1000">৳১,০০০</option>
+            </select>
+          </label>
+          <label>কত দিনের মধ্যে পরিশোধ করবেন?
+            <select id="loanRequestDuration" required>
+              <option value="7">৭ দিন</option>
+              <option value="10">১০ দিন</option>
+              <option value="15">১৫ দিন</option>
+              <option value="30">১ মাস</option>
+            </select>
+          </label>
+          <label>লোন গ্রহণের mobile number
+            <input id="loanDisbursementPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="14" placeholder="01XXXXXXXXX" pattern="(?:\+?88)?01[3-9][0-9]{8}" required>
+          </label>
+          <p class="loan-terms">নির্বাচিত সময়ের মধ্যে পরিশোধ করতে হবে। সময় পার হলে বকেয়া টাকার উপর প্রতিদিন ১% বিলম্ব ফি যোগ হবে, সম্পূর্ণ পরিশোধ না হওয়া পর্যন্ত।</p>
+          <p id="loanApplicationEligibility" class="loan-submit-message" role="status" aria-live="polite"></p>
+          <p id="loanApplicationMessage" class="loan-submit-message" role="status" aria-live="polite"></p>
+          <button class="save" id="submitLoanApplication" type="submit">আবেদন CEO-এর কাছে পাঠান</button>
+        </form>
+      </div>
+    </div>
   </main>
 
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script>
-        const defaultLoans = [
-            { id: '130200000056322185', lender: 'City Bank PLC', amount: 500, status: 'Active', date: '2026-11-25', dueDate: '2026-12-25', rate: 1.79, paid: 99.21, remaining: 400.79, note: 'ঘরোয়া লোন', interest: 1.79, lateInterest: 0, payments: [{ date: '2026-12-25', principal: 100.26, interest: 1.53, total: 101.79 }] },
-            { id: '120200000048327026', lender: 'যাচাই করা হচ্ছে', amount: 500, status: 'Active', date: '2026-11-03', dueDate: '2026-12-03', rate: 1.59, paid: 0, remaining: 500, note: '', interest: 0, lateInterest: 0, payments: [] },
-            { id: '120200000037512863', lender: 'যাচাই করা হচ্ছে', amount: 500, status: 'Active', date: '2026-10-03', dueDate: '2026-11-03', rate: 1.59, paid: 388.81, remaining: 511.19, note: '', interest: 3.01, lateInterest: 0, payments: [{ date: '2026-11-14', principal: 500, interest: 8.44, total: 508.44 }, { date: '2026-11-03', principal: 0, interest: 2.75, total: 2.75 }] }
-        ];
+        const firebaseConfig = {
+            apiKey: 'AIzaSyDKxpKDeoor1IQpFziQsZC5IjenkYjEtK8',
+            authDomain: 'sbryms-finance.firebaseapp.com',
+            projectId: 'sbryms-finance',
+            storageBucket: 'sbryms-finance.appspot.com',
+            messagingSenderId: '1087018056369',
+            appId: '1:1087018056369:web:81bc39017385a649500090'
+        };
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+        let activeUser = null;
+        let stopLoanApplications = null;
+        let stopLoanRepayments = null;
+        let loanRepayments = [];
+        let loanRequests = [];
+        let selectedLoanYear = 'all';
+
+        const DEFAULT_DEMO_LOAN_IDS = new Set([
+            '130200000056322185',
+            '120200000048327026',
+            '120200000037512863'
+        ]);
 
         let loansData = loadLoans();
         let activeFilter = 'current';
@@ -226,9 +341,9 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
         function loadLoans() {
             try {
                 const stored = JSON.parse(localStorage.getItem('sbryms_loans') || 'null');
-                return Array.isArray(stored) ? stored : defaultLoans;
+                return Array.isArray(stored) ? stored.filter(loan => !DEFAULT_DEMO_LOAN_IDS.has(String(loan.id))) : [];
             } catch (_) {
-                return defaultLoans;
+                return [];
             }
         }
 
@@ -246,11 +361,110 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
             return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
         }
 
+        function toLoanDate(value) {
+            if (value && typeof value.toDate === 'function') return value.toDate();
+            if (value instanceof Date) return value;
+            const parsed = value ? new Date(value) : null;
+            return parsed && Number.isFinite(parsed.getTime()) ? parsed : null;
+        }
+
+        function loanRequestDate(request) {
+            return toLoanDate(request.loanApprovedAt || request.reviewedAt || request.createdAt);
+        }
+
+        function loanRequestYear(request) {
+            return (loanRequestDate(request) || new Date()).getFullYear();
+        }
+
+        function loanRequestDaysLate(request, today = new Date()) {
+            const dueDate = toLoanDate(request.loanDueAt);
+            if (!dueDate || request.loanStatus === 'Paid' || today <= dueDate) return 0;
+            return Math.ceil((today.getTime() - dueDate.getTime()) / 86400000);
+        }
+
+        function loanRequestOutstanding(request, today = new Date()) {
+            if (request.status !== 'Approved' || request.loanStatus === 'Paid') return 0;
+            const principal = Math.max(0, Number(request.amount) || 0);
+            const lateFine = Math.round(
+                principal * Math.max(0, Number(request.lateFeeRatePerDay) || 1) * loanRequestDaysLate(request, today)
+            ) / 100;
+            return principal + lateFine;
+        }
+
+        function renderRunningLoanSummary() {
+            const total = loansData
+                .filter(loan => loan.status !== 'Paid')
+                .reduce((sum, loan) => sum + Math.max(0, Number(loan.remaining) || Number(loan.amount) || 0), 0)
+                + loanRequests.reduce((sum, request) => sum + loanRequestOutstanding(request), 0);
+            const amount = document.querySelector('#runningLoanSummary strong');
+            const myAmount = document.querySelector('#myLoanTotal strong');
+            if (amount) amount.textContent = money(total);
+            if (myAmount) myAmount.textContent = money(total);
+        }
+
+        function updateLoanYearOptions() {
+            const select = document.getElementById('loanYearFilter');
+            const selectedValue = select.value || selectedLoanYear;
+            const years = new Set([
+                new Date().getFullYear(),
+                ...loansData.map(loan => {
+                    const date = toLoanDate(loan.date);
+                    return date && date.getFullYear();
+                }),
+                ...loanRequests.map(loanRequestYear)
+            ]);
+            const sortedYears = Array.from(years).filter(Number.isInteger).sort((a, b) => b - a);
+            select.innerHTML = '<option value="all">সব বছর</option>'
+                + sortedYears.map(year => `<option value="${year}">${year}</option>`).join('');
+            select.value = sortedYears.includes(Number(selectedValue)) ? selectedValue : 'all';
+            selectedLoanYear = select.value;
+        }
+
+        function renderRequestLoanCard(request) {
+            const principal = Math.max(0, Number(request.amount) || 0);
+            const outstanding = loanRequestOutstanding(request);
+            const daysLate = loanRequestDaysLate(request);
+            const dueDate = toLoanDate(request.loanDueAt);
+            const date = loanRequestDate(request);
+            const duration = Number(request.loanDurationDays) === 30 ? '১ মাস' : `${Number(request.loanDurationDays) || 0} দিন`;
+            const repayment = loanRepayments
+                .filter(item => item.requestId === request.id)
+                .sort((left, right) => (toLoanDate(right.createdAt)?.getTime() || 0) - (toLoanDate(left.createdAt)?.getTime() || 0))[0];
+            const state = request.loanStatus === 'Paid' ? 'পরিশোধিত' : repayment?.status === 'Pending Confirmation' ? 'Manager confirmation pending' : 'চলমান';
+            return `<button class="loan-card request-loan-card" type="button" data-request-loan="${escapeHtml(request.id)}">
+                <span class="loan-account">Loan ID: ${escapeHtml(request.id)} · ${escapeHtml(date ? date.getFullYear() : '')}</span>
+                <span class="loan-amount">${money(outstanding || principal)}</span>
+                <span class="loan-meta"><span class="loan-submeta">
+                    <span>আবেদন: ৳${principal.toLocaleString('bn-BD')} · ${duration}</span>
+                    <span>গ্রহণের নম্বর: ${escapeHtml(request.disbursementPhone || '-')}</span>
+                    <span>নেওয়া: ${date ? escapeHtml(date.toLocaleDateString('bn-BD')) : '-'} · শেষ তারিখ: ${dueDate ? escapeHtml(dueDate.toLocaleDateString('bn-BD')) : '-'}</span>
+                    <span class="${daysLate ? 'loan-request-overdue' : ''}">বকেয়া: ${money(outstanding)}${daysLate ? ` · Late ${daysLate} দিন` : ''}</span>
+                    <span class="loan-state">${escapeHtml(state)}</span>
+                </span><span class="detail-link">বিস্তারিত ›</span></span>
+            </button>`;
+        }
+
         function renderList() {
             const list = document.getElementById('loanList');
             const emptyState = document.getElementById('emptyState');
-            const filtered = loansData.map((loan, index) => ({ loan, index })).filter(item => activeFilter === 'completed' ? item.loan.status === 'Paid' : item.loan.status !== 'Paid');
-            list.innerHTML = filtered.map(({ loan, index }) => `
+            const myLoanPanel = document.getElementById('myLoanPanel');
+            renderRunningLoanSummary();
+            const myLoanView = activeFilter === 'my-loan';
+            myLoanPanel.classList.toggle('hidden', !myLoanView);
+            list.style.display = myLoanView ? 'none' : 'block';
+            emptyState.style.display = myLoanView ? 'none' : emptyState.style.display;
+            if (myLoanView) {
+                document.getElementById('runningLoanSummary').style.display = 'none';
+                document.getElementById('loanYearFilter').parentElement.style.display = 'none';
+                return;
+            }
+            document.getElementById('runningLoanSummary').style.display = 'flex';
+            document.getElementById('loanYearFilter').parentElement.style.display = 'grid';
+
+            const localLoans = loansData.map((loan, index) => ({ loan, index }))
+                .filter(item => (activeFilter === 'completed' ? item.loan.status === 'Paid' : item.loan.status !== 'Paid')
+                    && (selectedLoanYear === 'all' || String(toLoanDate(item.loan.date)?.getFullYear() || '') === selectedLoanYear))
+                .map(({ loan, index }) => ({ html: `
                 <button class="loan-card" type="button" data-loan-index="${index}">
                     <div class="loan-card-head">
                         <span class="loan-account">লোন আইডি: ${loan.id || '-'}</span>
@@ -263,11 +477,47 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
                         </div>
                         <span class="detail-link">বিস্তারিত ›</span>
                     </div>
-                </button>
-            `).join('');
-            emptyState.style.display = filtered.length ? 'none' : 'block';
-            list.style.display = filtered.length ? 'block' : 'none';
+                </button>`, index }));
+            const requestLoans = loanRequests
+                .filter(request => request.type === 'loan_borrow' && request.status === 'Approved')
+                .filter(request => activeFilter === 'completed' ? request.loanStatus === 'Paid' : request.loanStatus !== 'Paid')
+                .filter(request => selectedLoanYear === 'all' || String(loanRequestYear(request)) === selectedLoanYear)
+                .map(request => ({ html: renderRequestLoanCard(request), requestId: request.id }));
+            const cards = [...requestLoans.map(item => item.html), ...localLoans.map(item => item.html)];
+            list.innerHTML = cards.join('');
+            emptyState.style.display = cards.length ? 'none' : 'block';
             document.querySelectorAll('[data-loan-index]').forEach(button => button.addEventListener('click', () => openDetail(Number(button.dataset.loanIndex))));
+            document.querySelectorAll('[data-request-loan]').forEach(button => button.addEventListener('click', () => openRequestLoanDetail(button.dataset.requestLoan)));
+        }
+
+        function openRequestLoanDetail(requestId) {
+            const request = loanRequests.find(item => item.id === requestId);
+            if (!request) return;
+            const duration = Number(request.loanDurationDays) === 30 ? '১ মাস' : `${Number(request.loanDurationDays) || 0} দিন`;
+            const date = loanRequestDate(request);
+            const dueDate = toLoanDate(request.loanDueAt);
+            const daysLate = loanRequestDaysLate(request);
+            const repayments = loanRepayments.filter(item => item.requestId === request.id);
+            document.getElementById('loanRequestDetailTitle').textContent = `Loan details · ৳${Number(request.amount || 0).toLocaleString('bn-BD')}`;
+            const content = document.getElementById('loanRequestDetailContent');
+            const details = [
+                `Loan ID: ${request.id}`,
+                `আবেদনের বিবরণ: ${request.title || request.description || 'লোন আবেদন'}`,
+                `টাকা গ্রহণের নম্বর: ${request.disbursementPhone || '-'}`,
+                `আবেদনের সময়: ${date ? date.toLocaleString('bn-BD') : '-'}`,
+                `পরিশোধের সময়: ${duration}`,
+                `পরিশোধের শেষ তারিখ: ${dueDate ? dueDate.toLocaleDateString('bn-BD') : '-'}`,
+                `বিলম্ব: ${daysLate} দিন`,
+                `Fine: ${money(loanRequestOutstanding(request) - Number(request.amount || 0))}`,
+                `বর্তমান মোট বকেয়া: ${money(loanRequestOutstanding(request))}`,
+                `Status: ${request.loanStatus === 'Paid' ? 'পরিশোধিত' : 'চলমান'}`
+            ];
+            content.innerHTML = details.map(detail => `<p>${escapeHtml(detail)}</p>`).join('')
+                + `<h3>Repayment history</h3>`
+                + (repayments.length
+                    ? repayments.map(item => `<p>${escapeHtml(toLoanDate(item.createdAt)?.toLocaleString('bn-BD') || '-')} · ${money(item.amount)} · ${escapeHtml(item.paymentMethod || '-')} · ${escapeHtml(item.status || 'Pending')}</p>`).join('')
+                    : '<p>এখনো repayment history নেই।</p>');
+            document.getElementById('loanRequestDetailModal').classList.add('open');
         }
 
         function openDetail(index) {
@@ -384,28 +634,266 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
             renderList();
         }
 
+        function renderLoanApplications(snapshot) {
+            const container = document.getElementById('myLoanApplications');
+            const requests = snapshot.docs
+                .map(document => ({ id: document.id, ...document.data() }))
+                .filter(request => request.type === 'loan_borrow')
+                .sort((left, right) => (loanRequestDate(right)?.getTime() || 0) - (loanRequestDate(left)?.getTime() || 0));
+            loanRequests = requests;
+            updateLoanYearOptions();
+            renderList();
+            container.innerHTML = requests.length ? requests.map(request => {
+                const duration = Number(request.loanDurationDays) === 30 ? '১ মাস' : `${Number(request.loanDurationDays) || 0} দিন`;
+                const status = String(request.status || 'Pending').toLowerCase();
+                const statusLabel = request.status === 'Approved' ? 'গৃহীত' : request.status === 'Rejected' ? 'বাতিল' : 'অপেক্ষমাণ';
+                const created = loanRequestDate(request);
+                const repaymentHistory = loanRepayments
+                    .filter(item => item.requestId === request.id)
+                    .sort((left, right) => {
+                        return (toLoanDate(right.createdAt)?.getTime() || 0) - (toLoanDate(left.createdAt)?.getTime() || 0);
+                    });
+                const repayment = repaymentHistory[0];
+                const dueAt = request.loanDueAt && request.loanDueAt.toDate
+                    ? request.loanDueAt.toDate()
+                    : request.loanDueAt ? new Date(request.loanDueAt) : null;
+                const daysLate = loanRequestDaysLate(request);
+                const principal = Number(request.amount || 0);
+                const totalDue = loanRequestOutstanding(request);
+                const lateFine = Math.max(0, totalDue - principal);
+                const dueLabel = dueAt && Number.isFinite(dueAt.getTime()) ? dueAt.toLocaleDateString('bn-BD') : '';
+                const repaymentSection = request.status === 'Approved' && request.loanStatus !== 'Paid'
+                    ? `<p class="${daysLate ? 'loan-request-overdue' : ''}">পরিশোধের শেষ তারিখ: ${escapeHtml(dueLabel || 'N/A')}${daysLate ? ` · ${daysLate} দিন late · Fine ৳${lateFine.toLocaleString('bn-BD')}` : ''} · মোট ৳${(principal + lateFine).toLocaleString('bn-BD')}</p>
+                       ${repayment && repayment.status === 'Pending Confirmation'
+                         ? '<p class="loan-repayment-note">আপনার repayment Manager-এর confirmation-এর অপেক্ষায়। Confirmation না হওয়া পর্যন্ত overdue loan restriction থাকবে।</p>'
+                         : `<form class="loan-repayment-form" data-loan-repayment="${escapeHtml(request.id)}">
+                              <p class="loan-repayment-note">আগে নির্বাচিত মাধ্যমে টাকা পাঠিয়ে transaction/reference দিন। Manager যাচাই করে Paid করলে overdue loan restriction উঠবে।</p>
+                              <select name="paymentMethod" aria-label="Loan repayment method" required>
+                                <option value="">Payment method নির্বাচন করুন</option>
+                                <option value="cash">Cash</option><option value="bkash">bKash</option><option value="nagad">Nagad</option>
+                                <option value="rocket">Rocket</option><option value="upay">Upay</option><option value="card">Card</option><option value="bank">Bank transfer</option>
+                              </select>
+                              <input name="transactionId" maxlength="120" placeholder="Transaction/reference number (cash হলে ফাঁকা রাখুন)">
+                              <button type="submit">৳${(principal + lateFine).toLocaleString('bn-BD')} repayment confirmation পাঠান</button>
+                              ${repayment && repayment.status === 'Failed Payment' ? '<p class="loan-repayment-note loan-request-overdue">আগের repayment confirm হয়নি; তথ্য যাচাই করে আবার পাঠান।</p>' : ''}
+                            </form>`}`
+                    : request.loanStatus === 'Paid'
+                        ? '<p class="loan-request-status approved">Loan সম্পূর্ণ পরিশোধিত</p>'
+                        : '';
+                const historyMarkup = repaymentHistory.length
+                    ? `<div class="loan-repayment-note"><strong>Repayment history</strong>${repaymentHistory.map(item =>
+                        `<p>${escapeHtml(toLoanDate(item.createdAt)?.toLocaleDateString('bn-BD') || '-')} · ${money(item.amount)} · ${escapeHtml(item.paymentMethod || '-')} · ${escapeHtml(item.status || 'Pending')}</p>`
+                    ).join('')}</div>`
+                    : '';
+                return `<article class="loan-application-item" data-loan-request="${escapeHtml(request.id)}"><strong>৳${principal.toLocaleString('bn-BD')} · ${duration}</strong><p>বিবরণ: ${escapeHtml(request.title || request.description || 'লোন আবেদন')}</p><p>Loan year: ${created ? created.getFullYear() : '-'}</p><p>গ্রহণের নম্বর: ${escapeHtml(request.disbursementPhone || '')}</p><p class="loan-request-status ${escapeHtml(status)}">আবেদনের status: ${statusLabel}${created ? ` · ${escapeHtml(created.toLocaleDateString('bn-BD'))}` : ''}</p>${repaymentSection}${historyMarkup}</article>`;
+            }).join('') : '<div class="loan-application-item">আপনার কোনো লোন আবেদন নেই।</div>';
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, char => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[char]);
+        }
+
+        async function submitLoanApplication(event) {
+            event.preventDefault();
+            const message = document.getElementById('loanApplicationMessage');
+            const submitButton = document.getElementById('submitLoanApplication');
+            if (!activeUser || !activeUser.email) {
+                message.textContent = 'আবেদন করতে আগে login করুন।';
+                return;
+            }
+            const amount = Number(document.getElementById('loanRequestAmount').value);
+            const durationDays = Number(document.getElementById('loanRequestDuration').value);
+            const phone = document.getElementById('loanDisbursementPhone').value.trim().replace(/[\s-]/g, '');
+            if (![500, 1000].includes(amount) || ![7, 10, 15, 30].includes(durationDays)
+                || !/^(?:\+?88)?01[3-9][0-9]{8}$/.test(phone)) {
+                message.textContent = '৳৫০০/৳১,০০০, পরিশোধের সময় ও সঠিক বাংলাদেশি mobile number নির্বাচন করুন।';
+                return;
+            }
+            submitButton.disabled = true;
+            message.textContent = 'আবেদন পাঠানো হচ্ছে…';
+            try {
+                const result = await callApprovalApi('submitLoanApplication', { amount, durationDays, disbursementPhone: phone });
+                if (window.sbrymsPushReady) {
+                    window.sbrymsPushReady.then(push => push && push.send({
+                        recipient: result.ceoEmail,
+                        type: 'app',
+                        title: 'নতুন লোন আবেদন',
+                        body: `৳${amount.toLocaleString('bn-BD')} · ${durationDays === 30 ? '১ মাস' : `${durationDays} দিন`} পরিশোধের আবেদন এসেছে।`,
+                        notificationId: `loan-application-${result.requestId}`,
+                        url: '/approval-requests.html'
+                    })).catch(error => console.error('Could not send loan application push:', error));
+                }
+                message.textContent = 'আবেদন CEO-এর কাছে পাঠানো হয়েছে। সিদ্ধান্ত হলে status এখানে দেখবেন।';
+                document.getElementById('loanApplicationForm').reset();
+                document.getElementById('loanRequestAmount').value = '500';
+                document.getElementById('loanRequestDuration').value = '7';
+            } catch (error) {
+                console.error('Could not submit loan application:', error);
+                message.textContent = error.message || 'আবেদন পাঠানো যায়নি। আবার চেষ্টা করুন।';
+            } finally {
+                submitButton.disabled = false;
+            }
+        }
+
+        async function callApprovalApi(action, extra = {}) {
+            if (!activeUser) throw new Error('আবেদন করতে আগে login করুন।');
+            const token = await activeUser.getIdToken();
+            const response = await fetch('/api/company-approvals', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify({ action, ...extra })
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || 'Request সম্পন্ন করা যায়নি।');
+            return result;
+        }
+
+        async function checkLoanEligibility() {
+            const notice = document.getElementById('loanApplicationEligibility');
+            const submit = document.getElementById('submitLoanApplication');
+            submit.disabled = true;
+            notice.textContent = 'আপনার deposit/loan status যাচাই হচ্ছে…';
+            try {
+                const eligibility = await callApprovalApi('getFinancialEligibility');
+                const reasons = [];
+                if (eligibility.depositFines?.length) {
+                    const fine = eligibility.depositFines[0];
+                    reasons.push(`আগে ${fine.period} deposit-এর ৳${Number(fine.fine).toLocaleString('bn-BD')} জরিমানা পরিশোধ করে Manager confirmation নিন।`);
+                }
+                if (eligibility.overdueLoans?.length) {
+                    const loan = eligibility.overdueLoans[0];
+                    reasons.push(`আগে overdue loan-এর ৳${Number(loan.amount).toLocaleString('bn-BD')} পরিশোধ করে Manager confirmation নিন।`);
+                }
+                notice.textContent = reasons.join(' ') || 'আপনার account আবেদন করার জন্য eligible।';
+                submit.disabled = reasons.length > 0;
+            } catch (error) {
+                console.error('Could not check loan eligibility:', error);
+                notice.textContent = error.message || 'Eligibility যাচাই করা যায়নি। আবার চেষ্টা করুন।';
+                submit.disabled = true;
+            }
+        }
+
+        async function submitLoanRepayment(event) {
+            event.preventDefault();
+            const form = event.target.closest('[data-loan-repayment]');
+            if (!form || !activeUser) return;
+            const button = form.querySelector('button[type="submit"]');
+            const paymentMethod = form.elements.paymentMethod.value;
+            const transactionId = form.elements.transactionId.value.trim();
+            if (paymentMethod !== 'cash' && !transactionId) {
+                window.alert('Cash ছাড়া অন্য payment method হলে transaction/reference number দিন।');
+                return;
+            }
+            button.disabled = true;
+            try {
+                const result = await callApprovalApi('submitLoanRepayment', {
+                    requestId: form.dataset.loanRepayment,
+                    paymentMethod,
+                    transactionId
+                });
+                if (window.sbrymsPushReady) {
+                    window.sbrymsPushReady.then(push => push && push.send({
+                        recipient: result.managerEmail,
+                        type: 'app',
+                        title: 'Loan repayment confirmation',
+                        body: `৳${Number(result.amount).toLocaleString('bn-BD')} repayment Manager approval-এর অপেক্ষায়।`,
+                        notificationId: `loan-repayment-${result.repaymentId}`,
+                        url: '/approval-requests.html'
+                    })).catch(error => console.error('Could not send loan repayment push:', error));
+                }
+            } catch (error) {
+                console.error('Could not submit loan repayment:', error);
+                window.alert(error.message || 'Loan repayment জমা দেওয়া যায়নি।');
+                button.disabled = false;
+            }
+        }
+
+        auth.onAuthStateChanged(user => {
+            activeUser = user;
+            if (stopLoanApplications) {
+                stopLoanApplications();
+                stopLoanApplications = null;
+            }
+            if (stopLoanRepayments) {
+                stopLoanRepayments();
+                stopLoanRepayments = null;
+            }
+            const container = document.getElementById('myLoanApplications');
+            if (!user) {
+                loanRepayments = [];
+                loanRequests = [];
+                updateLoanYearOptions();
+                renderList();
+                container.innerHTML = '<div class="loan-application-item">আপনার আবেদন দেখতে login করুন।</div>';
+                return;
+            }
+            stopLoanApplications = db.collection('company_requests')
+                .where('userId', '==', user.uid)
+                .onSnapshot(snapshot => {
+                    renderLoanApplications(snapshot);
+                }, error => {
+                    console.error('Could not load loan applications:', error);
+                    container.innerHTML = '<div class="loan-application-item">আবেদনের status লোড করা যায়নি। আবার চেষ্টা করুন।</div>';
+                });
+            stopLoanRepayments = db.collection('loan_repayments')
+                .where('userId', '==', user.uid)
+                .onSnapshot(snapshot => {
+                    loanRepayments = snapshot.docs.map(document => ({ id: document.id, ...document.data() }));
+                    db.collection('company_requests').where('userId', '==', user.uid).get()
+                        .then(snapshot => renderLoanApplications(snapshot))
+                        .catch(error => console.error('Could not refresh loan applications:', error));
+                    renderList();
+                }, error => {
+                    console.error('Could not load loan repayment status:', error);
+                });
+        });
+
         document.querySelectorAll('[data-loan-filter]').forEach(button => button.addEventListener('click', () => {
             activeFilter = button.dataset.loanFilter;
             document.querySelectorAll('[data-loan-filter]').forEach(tab => tab.classList.toggle('active', tab === button));
             renderList();
         }));
+        document.getElementById('loanYearFilter').addEventListener('change', event => {
+            selectedLoanYear = event.target.value;
+            renderList();
+        });
         document.querySelectorAll('[data-detail-tab]').forEach(button => button.addEventListener('click', () => {
             detailTab = button.dataset.detailTab;
             renderDetailTab();
         }));
         document.getElementById('addLoanButton').addEventListener('click', () => { window.location.href = 'approval-requests.html?type=loan_offer'; });
-        document.getElementById('applyLoanButton').addEventListener('click', () => { window.location.href = 'approval-requests.html?type=loan_borrow'; });
+        document.getElementById('applyLoanButton').addEventListener('click', () => {
+            document.getElementById('loanApplicationMessage').textContent = activeUser ? '' : 'আবেদন করতে আগে login করুন।';
+            document.getElementById('loanApplicationModal').classList.add('open');
+            checkLoanEligibility();
+        });
         document.getElementById('saveLoanButton').addEventListener('click', saveLoan);
         document.getElementById('deleteLoanButton').addEventListener('click', deleteLoan);
         document.getElementById('closeLoanModal').addEventListener('click', closeLoanModal);
+        document.getElementById('closeLoanApplication').addEventListener('click', () => document.getElementById('loanApplicationModal').classList.remove('open'));
+        document.getElementById('loanApplicationForm').addEventListener('submit', submitLoanApplication);
+        document.getElementById('myLoanApplications').addEventListener('submit', submitLoanRepayment);
+        document.getElementById('closeLoanRequestDetail').addEventListener('click', () => {
+            document.getElementById('loanRequestDetailModal').classList.remove('open');
+        });
+        document.getElementById('loanRequestDetailModal').addEventListener('click', event => {
+            if (event.target.id === 'loanRequestDetailModal') event.currentTarget.classList.remove('open');
+        });
         document.getElementById('formAmount').addEventListener('input', event => {
             const amount = Number(event.target.value || 0);
             document.getElementById('applyAmountPreview').textContent = money(amount);
         });
         document.getElementById('loanModal').addEventListener('click', event => { if (event.target.id === 'loanModal') closeLoanModal(); });
+        document.getElementById('loanApplicationModal').addEventListener('click', event => { if (event.target.id === 'loanApplicationModal') event.currentTarget.classList.remove('open'); });
         document.getElementById('repayButton').addEventListener('click', () => { if (selectedLoanIndex >= 0) openLoanModal(selectedLoanIndex); });
         renderList();
     </script>
+<script src="assets/push-notifications.js"></script>
 <script src="assets/background-settings.js"></script>
 <script src="assets/web-category-menu.js"></script>
 </body>
