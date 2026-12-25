@@ -622,6 +622,9 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
         }
         const auth = firebase.auth();
         const db = firebase.firestore();
+        db.enablePersistence({ synchronizeTabs: true }).catch(error => {
+            if (!['failed-precondition', 'unimplemented'].includes(error.code)) console.error('Profile cache could not be enabled:', error);
+        });
 
         let currentUserRole = 'user'; // Default role
 
@@ -703,10 +706,17 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
                 return;
             }
             try {
+                const cacheKey = `sbryms-profile-rating-${normalizedEmail}`;
+                const cachedRecords = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+                if (Array.isArray(cachedRecords) && cachedRecords.length) {
+                    renderProfileRatingScore(window.SbrymsRatingScore.calculate(cachedRecords));
+                    status.textContent = 'Saved score shown while fresh data loads.';
+                }
                 const snapshot = await db.collection('deposit_periods')
                     .where('profileEmail', '==', normalizedEmail)
                     .get();
                 const records = snapshot.docs.map(document => document.data() || {});
+                localStorage.setItem(cacheKey, JSON.stringify(records));
                 renderProfileRatingScore(window.SbrymsRatingScore.calculate(records));
             } catch (error) {
                 console.error('Could not load shared profile rating records:', error);

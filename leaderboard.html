@@ -227,6 +227,7 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
         }
 
         let rankData = [];
+        const leaderboardCacheKey = 'sbryms-leaderboard-cache-v1';
         let savedRankMetadata = [
             { name: 'Mahdi Hasan', email: '', rank: 'Legend' },
             { name: 'Bushra', email: '', rank: 'Warrior' },
@@ -321,6 +322,20 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
 
             try {
                 const db = firebase.firestore();
+                db.enablePersistence({ synchronizeTabs: true }).catch(error => {
+                    if (!['failed-precondition', 'unimplemented'].includes(error.code)) console.error('Leader Board cache could not be enabled:', error);
+                });
+
+                try {
+                    const cached = JSON.parse(localStorage.getItem(leaderboardCacheKey) || 'null');
+                    if (cached && Array.isArray(cached.rankData) && cached.rankData.length) {
+                        rankData = cached.rankData;
+                        status.textContent = `Cached score shown · ${rankData.length} জন সদস্য।`;
+                        renderLeaderboard(activeCategory);
+                    }
+                } catch (cacheError) {
+                    console.warn('Could not restore cached leaderboard:', cacheError);
+                }
                 const [usersSnapshot, periodsSnapshot] = await Promise.all([
                     db.collection('users').get(),
                     db.collection('deposit_periods').get()
@@ -357,6 +372,11 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
                     };
                 });
                 rankData = registeredMembers.filter(member => member.email);
+                try {
+                    localStorage.setItem(leaderboardCacheKey, JSON.stringify({ rankData, updatedAt: Date.now() }));
+                } catch (cacheError) {
+                    console.warn('Could not cache leaderboard:', cacheError);
+                }
                 status.textContent = rankData.length
                     ? `স্কোর গণনা হয়েছে ${rankData.length} জন সদস্যের shared deposit record থেকে।`
                     : 'কোনো নিবন্ধিত সদস্যের score record পাওয়া যায়নি।';

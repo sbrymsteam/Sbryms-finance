@@ -1564,6 +1564,15 @@ ue {
             const selectedYear = Number(value);
             if (!Number.isInteger(selectedYear)) return;
             currentYear = selectedYear;
+            const cachedYearKey = `sbryms-deposit-year-${selectedYear}`;
+            try {
+                const cachedYearStatuses = JSON.parse(localStorage.getItem(cachedYearKey) || 'null');
+                if (cachedYearStatuses && typeof cachedYearStatuses === 'object') {
+                    depositPeriodStatuses = new Map(Object.entries(cachedYearStatuses));
+                }
+            } catch (error) {
+                console.warn('Could not restore cached deposit year:', error);
+            }
             window.selectedPeriod = null;
             ensureDepositRowsForProfiles(getProfileAccounts(), [selectedYear]);
             renderTable();
@@ -1842,6 +1851,8 @@ ue {
                         status
                     );
                 });
+                const cachedStatuses = Object.fromEntries(depositPeriodStatuses);
+                localStorage.setItem(`sbryms-deposit-year-${selectedYear}`, JSON.stringify(cachedStatuses));
                 renderTable();
             }, error => {
                 console.error('Could not subscribe to deposit payment status:', error);

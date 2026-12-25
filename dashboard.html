@@ -94,7 +94,14 @@
         .topbar { display:flex; justify-content:space-between; align-items:center; gap:18px; margin-bottom:30px; }
         .topbar h1 { margin:0; font-size:clamp(22px,3vw,30px); }
         .topbar p { margin:7px 0 0; color:var(--muted); font-size:13px; }
-        .top-actions { display:flex; align-items:center; gap:12px; }
+        .top-actions { display:flex; align-items:center; gap:12px; position:relative; }
+        .category-menu { position:absolute; right:0; top:48px; z-index:40; width:min(310px, calc(100vw - 28px)); display:none; padding:12px; border:1px solid var(--line); border-radius:16px; background:#10243b; box-shadow:0 18px 44px rgba(0,0,0,.32); }
+        .category-menu.open { display:block; }
+        .category-menu h3 { margin:4px 4px 10px; font-size:14px; }
+        .category-breakdown { display:grid; gap:8px; }
+        .category-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px; border:1px solid var(--line); border-radius:11px; background:rgba(255,255,255,.035); }
+        .category-row span { color:var(--muted); font-size:12px; }
+        .category-row strong { color:var(--text); font-size:13px; }
         .icon-btn { width:40px; height:40px; border:1px solid var(--line); border-radius:12px; background:var(--panel); color:var(--text); cursor:pointer; }
         .user-chip { display:flex; align-items:center; gap:9px; padding:6px 11px 6px 6px; border:1px solid var(--line); border-radius:99px; background:var(--panel); }
         .avatar { display:grid; place-items:center; width:31px; height:31px; border-radius:50%; background:linear-gradient(135deg,var(--mint),var(--blue)); color:#062033; font-weight:800; }
@@ -161,12 +168,12 @@
         <main class="main">
             <header class="topbar">
                 <div><h1>Good morning, <span id="userName">Member</span> 👋</h1><p>Here is your company financial overview.</p></div>
-                <div class="top-actions"><button class="icon-btn" type="button">⌕</button><button class="icon-btn" type="button">♢</button><div class="user-chip"><span class="avatar" id="userInitial">S</span><span id="userEmail">Member</span></div></div>
+                <div class="top-actions"><button class="icon-btn" type="button" aria-label="Search">⌕</button><button class="icon-btn" type="button" aria-label="Notifications">♢</button><button class="icon-btn" id="categoryMenuButton" type="button" aria-label="Category totals" aria-expanded="false">⋮</button><div class="category-menu" id="categoryMenu"><h3>Category totals</h3><div class="category-breakdown"><div class="category-row"><span>Monthly contribution</span><strong id="categoryContributions">৳0</strong></div><div class="category-row"><span>Project profit</span><strong id="categoryProjectProfit">৳0</strong></div><div class="category-row"><span>Donation</span><strong id="categoryDonation">৳0</strong></div><div class="category-row"><span>Fine</span><strong id="categoryFine">৳0</strong></div></div></div><div class="user-chip"><span class="avatar" id="userInitial">S</span><span id="userEmail">Member</span></div></div>
             </header>
             <section class="metrics">
-                <article class="metric"><div class="metric-head"><span>Total Balance</span><span class="metric-icon">৳</span></div><strong>৳ 8,42,500</strong><em>↗ 12.8% this month</em></article>
-                <article class="metric"><div class="metric-head"><span>Total Income</span><span class="metric-icon">↗</span></div><strong>৳ 12,40,000</strong><em>↗ 8.4% this month</em></article>
-                <article class="metric"><div class="metric-head"><span>Total Expense</span><span class="metric-icon" style="color:var(--orange);background:rgba(255,189,101,.12)">↘</span></div><strong>৳ 4,87,800</strong><em style="color:var(--orange)">4.1% under budget</em></article>
+                <article class="metric"><div class="metric-head"><span>Total Balance</span><span class="metric-icon">৳</span></div><strong id="dashboardBalance">৳0</strong><em>Live company total</em></article>
+                <article class="metric"><div class="metric-head"><span>Monthly contribution</span><span class="metric-icon">↗</span></div><strong id="dashboardContributions">৳0</strong><em id="dashboardContributionsMonth">This month: ৳0</em></article>
+                <article class="metric"><div class="metric-head"><span>Project profit / Donation</span><span class="metric-icon" style="color:var(--orange);background:rgba(255,189,101,.12)">↘</span></div><strong id="dashboardProjectDonation">৳0</strong><em id="dashboardProfitDonationDetail">Profit ৳0 · Donation ৳0</em></article>
                 <article class="metric"><div class="metric-head"><span>Team Members</span><span class="metric-icon" style="color:var(--blue);background:rgba(85,168,255,.12)">♧</span></div><strong>128</strong><em style="color:var(--blue)">+8 this month</em></article>
             </section>
             <section class="dashboard-grid">
@@ -183,6 +190,81 @@
         document.getElementById('userName').textContent = name;
         document.getElementById('userEmail').textContent = email;
         document.getElementById('userInitial').textContent = name.charAt(0).toUpperCase();
+
+        const dashboardMoney = value => `৳${Math.max(0, Number(value) || 0).toLocaleString('bn-BD', { maximumFractionDigits: 0 })}`;
+        const readIdentityRows = (baseKey, fallbackKey = '') => {
+            const uid = localStorage.getItem('currentUserUid') || '';
+            const email = (localStorage.getItem('currentUserEmail') || '').trim().toLowerCase();
+            const identity = uid || email.replace(/[^a-z0-9_-]/g, '_') || 'device';
+            for (const key of [`${baseKey}_${identity}`, fallbackKey].filter(Boolean)) {
+                try {
+                    const value = JSON.parse(localStorage.getItem(key) || 'null');
+                    if (Array.isArray(value)) return value;
+                } catch (error) {
+                    console.warn(`Could not read dashboard records for ${key}:`, error);
+                }
+            }
+            return [];
+        };
+
+        async function loadCategoryTotals() {
+            const now = new Date();
+            const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            let contributionTotal = 0;
+            let fineTotal = 0;
+            let monthlyContribution = 0;
+
+            try {
+                const paidPeriods = await firebase.firestore().collection('deposit_periods').where('status', '==', 'Paid').get();
+                paidPeriods.forEach(document => {
+                    const record = document.data() || {};
+                    contributionTotal += Number(record.fee) || 0;
+                    fineTotal += Number(record.fine) || 0;
+                    const month = record.month != null
+                        ? String(record.year || now.getFullYear()).padStart(4, '0') + '-' + String(record.month).padStart(2, '0')
+                        : '';
+                    if (month === thisMonth) monthlyContribution += Number(record.fee) || 0;
+                });
+            } catch (error) {
+                console.warn('Could not load dashboard deposit totals:', error);
+            }
+
+            const projects = readIdentityRows('sbryms_projects_v1');
+            const projectProfit = projects.reduce((sum, project) => {
+                const explicitProfit = Number(project.profit ?? project.projectProfit ?? project.earning ?? project.revenue);
+                if (Number.isFinite(explicitProfit)) return sum + Math.max(0, explicitProfit);
+                const budget = Number(project.budget) || 0;
+                const spent = Number(project.spent) || 0;
+                return sum + (budget > 0 && spent <= budget ? 0 : 0);
+            }, 0);
+            const donations = readIdentityRows('sbryms_donation_v1', 'sbryms_donations_v1');
+            const donationTotal = donations.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+
+            document.getElementById('categoryContributions').textContent = dashboardMoney(contributionTotal);
+            document.getElementById('categoryProjectProfit').textContent = dashboardMoney(projectProfit);
+            document.getElementById('categoryDonation').textContent = dashboardMoney(donationTotal);
+            document.getElementById('categoryFine').textContent = dashboardMoney(fineTotal);
+            document.getElementById('dashboardContributions').textContent = dashboardMoney(contributionTotal);
+            document.getElementById('dashboardContributionsMonth').textContent = `This month: ${dashboardMoney(monthlyContribution)}`;
+            document.getElementById('dashboardProjectDonation').textContent = dashboardMoney(projectProfit + donationTotal);
+            document.getElementById('dashboardProfitDonationDetail').textContent = `Profit ${dashboardMoney(projectProfit)} · Donation ${dashboardMoney(donationTotal)}`;
+            document.getElementById('dashboardBalance').textContent = dashboardMoney(contributionTotal + projectProfit + donationTotal - fineTotal);
+        }
+
+        const categoryMenuButton = document.getElementById('categoryMenuButton');
+        const categoryMenu = document.getElementById('categoryMenu');
+        categoryMenuButton.addEventListener('click', event => {
+            event.stopPropagation();
+            const open = categoryMenu.classList.toggle('open');
+            categoryMenuButton.setAttribute('aria-expanded', String(open));
+        });
+        document.addEventListener('click', event => {
+            if (!categoryMenu.contains(event.target) && event.target !== categoryMenuButton) {
+                categoryMenu.classList.remove('open');
+                categoryMenuButton.setAttribute('aria-expanded', 'false');
+            }
+        });
+        loadCategoryTotals();
     </script>
     <script src="assets/push-notifications.js"></script>
     <script src="assets/device-sessions.js"></script>

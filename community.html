@@ -75,6 +75,10 @@
 
         const auth = firebase.auth();
         const db = firebase.firestore();
+        db.enablePersistence({ synchronizeTabs: true }).catch(error => {
+            if (!['failed-precondition', 'unimplemented'].includes(error.code)) console.error('Community cache could not be enabled:', error);
+        });
+        const communityCacheKey = 'sbryms-community-cache-v1';
         const membersGrid = document.getElementById('membersGrid');
         const loadingText = document.getElementById('loading');
         const emptyMessage = document.getElementById('emptyMessage');
@@ -111,6 +115,19 @@
             emptyMessage.style.display = 'none';
 
             try {
+                const cached = JSON.parse(localStorage.getItem(communityCacheKey) || 'null');
+                if (cached && Array.isArray(cached.members) && cached.members.length) {
+                    members = cached.members;
+                    roleAssignments = cached.roleAssignments || roleAssignments;
+                    roleStates = cached.roleStates || roleStates;
+                    roleResignations = cached.roleResignations || roleResignations;
+                    loadingText.style.display = 'none';
+                    renderRoleCards();
+                    members.forEach(renderMemberCard);
+                    memberCount.textContent = `${members.length} জন সদস্য`;
+                    filterMembers();
+                    loadingText.style.display = 'none';
+                }
                 const results = await Promise.allSettled([
                     db.collection('users').orderBy('name').get(),
                     db.collection('company_settings').doc('member_roles').get(),
@@ -158,15 +175,23 @@
                 loadingText.style.display = 'none';
                 renderRoleCards();
                 if (results[5].status === 'rejected') {
-                    roleStatus.textContent = 'নির্বাচনের তথ্য লোড করা যায়নি। API service ও Firebase configuration পরীক্ষা করুন।';
+                    roleStatus.textContent = 'নির্বাচনের তথ্য লোড করা যায়নি। ইন্টারনেট সংযোগ ও Firebase sign-in পরীক্ষা করুন।';
                     console.error('Could not load company role state:', results[5].reason);
                 }
                 if (!members.length) {
                     memberCount.textContent = '০ জন সদস্য';
                     emptyMessage.style.display = 'block';
+                    localStorage.setItem(communityCacheKey, JSON.stringify({ members: [], roleAssignments, roleStates, roleResignations, updatedAt: Date.now() }));
                     return;
                 }
                 members.forEach(renderMemberCard);
+                localStorage.setItem(communityCacheKey, JSON.stringify({
+                    members,
+                    roleAssignments,
+                    roleStates,
+                    roleResignations,
+                    updatedAt: Date.now()
+                }));
                 filterMembers();
             } catch (error) {
                 loadingText.textContent = 'দুঃখিত, সদস্য তালিকা লোড করা যায়নি।';
@@ -191,15 +216,18 @@
 
         async function fetchRoleState() {
             if (!currentUser) throw new Error('Sign-in is required.');
-            const token = await currentUser.getIdToken();
-            const response = await fetch(`${getCompanyRolesApiBase()}/api/company-roles`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-                body: JSON.stringify({ action: 'getState' })
+            const roleKeys = roleDefinitions.map(role => role.key);
+            const [roleSnapshots, resignationSnapshots] = await Promise.all([
+                Promise.all(roleKeys.map(key => db.collection('company_role_state').doc(key).get())),
+                Promise.all(roleKeys.map(key => db.collection('company_role_resignations').doc(key).get()))
+            ]);
+            const roles = {};
+            const resignations = {};
+            roleKeys.forEach((key, index) => {
+                if (roleSnapshots[index].exists) roles[key] = roleSnapshots[index].data();
+                if (resignationSnapshots[index].exists) resignations[key] = resignationSnapshots[index].data();
             });
-            const result = await response.json();
-            if (!response.ok) throw new Error(result.error || 'Could not load role state.');
-            return result;
+            return { roles, resignations };
         }
 
         function getRoleHolderUid(role) {
