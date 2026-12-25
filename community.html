@@ -97,6 +97,8 @@
         let roleStates = {};
         let roleResignations = {};
         let currentUser = null;
+        let roleStateReady = false;
+        let roleStateHasSnapshot = false;
 
         memberSearch.addEventListener('input', filterMembers);
 
@@ -121,6 +123,8 @@
                     roleAssignments = cached.roleAssignments || roleAssignments;
                     roleStates = cached.roleStates || roleStates;
                     roleResignations = cached.roleResignations || roleResignations;
+                    roleStateHasSnapshot = Object.prototype.hasOwnProperty.call(cached, 'roleStates')
+                        && Object.prototype.hasOwnProperty.call(cached, 'roleResignations');
                     loadingText.style.display = 'none';
                     renderRoleCards();
                     members.forEach(renderMemberCard);
@@ -129,9 +133,9 @@
                     loadingText.style.display = 'none';
                 }
                 const results = await Promise.allSettled([
-                    db.collection('users').orderBy('name').get(),
-                    db.collection('company_settings').doc('member_roles').get(),
-                    ...roleDefinitions.map(role => db.collection('company_role_requests').doc(role.key).get()),
+                    db.collection('users').orderBy('name').get({ source: 'server' }),
+                    db.collection('company_settings').doc('member_roles').get({ source: 'server' }),
+                    ...roleDefinitions.map(role => db.collection('company_role_requests').doc(role.key).get({ source: 'server' })),
                     fetchRoleState()
                 ]);
                 if (results[0].status === 'rejected') throw results[0].reason;
@@ -145,8 +149,12 @@
                     }
                     : { ceoUid: '', managerUid: '', hrUid: '' };
                 roleRequests = {};
-                roleStates = results[5].status === 'fulfilled' ? results[5].value.roles || {} : {};
-                roleResignations = results[5].status === 'fulfilled' ? results[5].value.resignations || {} : {};
+                roleStateReady = results[5].status === 'fulfilled';
+                if (roleStateReady) {
+                    roleStates = results[5].value.roles || {};
+                    roleResignations = results[5].value.resignations || {};
+                    roleStateHasSnapshot = true;
+                }
                 roleDefinitions.forEach((role, index) => {
                     const snapshot = results[index + 2];
                     if (snapshot.status === 'fulfilled' && snapshot.value.exists) {
@@ -175,8 +183,19 @@
                 loadingText.style.display = 'none';
                 renderRoleCards();
                 if (results[5].status === 'rejected') {
-                    roleStatus.textContent = 'নির্বাচনের তথ্য লোড করা যায়নি। ইন্টারনেট সংযোগ ও Firebase sign-in পরীক্ষা করুন।';
+                    const roleErrorCode = results[5].reason && results[5].reason.code;
+                    if (roleErrorCode === 'permission-denied') {
+                        roleStatus.textContent = 'Firestore access denied হয়েছে। Firebase Console-এর published Rules পরীক্ষা করুন।';
+                    } else if (roleErrorCode === 'unauthenticated') {
+                        roleStatus.textContent = 'Firebase sign-in মেয়াদোত্তীর্ণ। আবার sign in করে চেষ্টা করুন।';
+                    } else if (roleStateHasSnapshot) {
+                        roleStatus.textContent = 'নির্বাচনের তথ্য আপডেট করা যায়নি। আগের সংরক্ষিত তথ্য দেখানো হচ্ছে; সংযোগ ফিরে এলে আবার চেষ্টা করুন।';
+                    } else {
+                        roleStatus.textContent = 'নির্বাচনের তথ্য পাওয়া যায়নি। ইন্টারনেট সংযোগ ও Firebase sign-in পরীক্ষা করুন।';
+                    }
                     console.error('Could not load company role state:', results[5].reason);
+                } else {
+                    roleStatus.textContent = '';
                 }
                 if (!members.length) {
                     memberCount.textContent = '০ জন সদস্য';
@@ -218,8 +237,8 @@
             if (!currentUser) throw new Error('Sign-in is required.');
             const roleKeys = roleDefinitions.map(role => role.key);
             const [roleSnapshots, resignationSnapshots] = await Promise.all([
-                Promise.all(roleKeys.map(key => db.collection('company_role_state').doc(key).get())),
-                Promise.all(roleKeys.map(key => db.collection('company_role_resignations').doc(key).get()))
+                Promise.all(roleKeys.map(key => db.collection('company_role_state').doc(key).get({ source: 'server' }))),
+                Promise.all(roleKeys.map(key => db.collection('company_role_resignations').doc(key).get({ source: 'server' })))
             ]);
             const roles = {};
             const resignations = {};
@@ -368,10 +387,12 @@
             button.className = 'role-send-button';
             button.type = 'button';
             button.textContent = label;
+            button.disabled = !roleStateReady;
             button.addEventListener('click', async () => {
+                if (!roleStateReady) return;
                 button.disabled = true;
                 await callback();
-                button.disabled = false;
+                button.disabled = !roleStateReady;
             });
             return button;
         }
