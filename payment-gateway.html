@@ -33,6 +33,16 @@
             width: 100%;
             z-index: 100;
         }
+        .fee-details-shortcut {
+            flex: 0 0 auto;
+            padding: 10px 12px;
+            border: 1px solid rgba(255,255,255,.5);
+            border-radius: 10px;
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+        }
 
         .page-header a {
             color: white;
@@ -216,6 +226,12 @@
             transform: translateY(-2px);
             box-shadow: 0 10px 25px rgba(223, 20, 110, 0.3);
         }
+        .btn-submit:disabled {
+            opacity: .55;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
 
         .btn-reset {
             background: #f3f4f6;
@@ -225,6 +241,18 @@
 
         .btn-reset:hover {
             background: #e5e7eb;
+        }
+        .button-group .btn-reset {
+            display: flex;
+            flex: 0 0 auto;
+            align-items: center;
+            justify-content: center;
+            min-height: 48px;
+            padding: 14px 18px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 700;
+            text-decoration: none;
         }
 
         .success-message {
@@ -259,19 +287,43 @@
             border-radius: 12px;
             padding: 12px;
             text-align: center;
-            cursor: pointer;
+            cursor: default;
+            pointer-events: none;
             transition: all 0.2s;
         }
 
         .profile-option:hover {
-            border-color: #df146e;
-            background: #fde8f6;
+            border-color: #e5e7eb;
         }
 
         .profile-option.selected {
             border-color: #df146e;
             background: #fde8f6;
         }
+        .locked-value {
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+            padding: 11px 12px;
+            border: 1px solid var(--pay-border);
+            border-radius: 10px;
+            background: rgba(7,17,36,.55);
+            color: var(--pay-text);
+            font-size: 14px;
+            font-weight: 650;
+        }
+        .locked-value.amount { color: #ffb4d7; }
+        .locked-note {
+            margin: -6px 0 18px;
+            color: var(--pay-muted);
+            font-size: 12px;
+            line-height: 1.5;
+        }
+        .summary-row span:last-child {
+            text-align: right;
+            overflow-wrap: anywhere;
+        }
+        #feeDetailsPanel { scroll-margin-top: 88px; }
 
         .profile-avatar {
             width: 50px;
@@ -469,79 +521,80 @@ option { background: #0b1728; color: #f7fbff; }
                 <p class="subtitle">সরাসরি পেমেন্ট এন্ট্রি করুন</p>
             </div>
         </div>
+        <a class="fee-details-shortcut" href="#feeDetailsPanel">Fee details</a>
     </div>
 
     <div class="container">
         <div id="successMessage" class="success-message">✓ পেমেন্ট সফলভাবে রেকর্ড করা হয়েছে!</div>
         <div id="errorMessage" class="error-message">✗ কোন ত্রুটি হয়েছে। অনুগ্রহ করে পুনরায় চেষ্টা করুন।</div>
+        <div id="paymentContextError" class="error-message" role="alert" hidden></div>
 
         <form id="paymentForm" onsubmit="submitPayment(event)">
-            <!-- Member Selection -->
+            <!-- Locked account -->
             <div class="form-section">
-                <div class="form-title">মেম্বার নির্বাচন করুন</div>
+                <div class="form-title">পেমেন্ট account</div>
                 <div class="profile-selector" id="profileSelector"></div>
+                <p class="locked-note">এই পেমেন্ট শুধু আপনার নিজের account-এর জন্য।</p>
             </div>
 
             <!-- Payment Methods -->
             <div class="form-section">
                 <div class="form-title">পেমেন্ট পদ্ধতি</div>
                 <div class="payment-methods" id="paymentMethods"></div>
+                <p class="locked-note">এখানে শুধু payment method এবং প্রয়োজন হলে transaction reference দিতে পারবেন।</p>
             </div>
 
-            <!-- Payment Details -->
+            <!-- Locked due details -->
             <div class="form-section">
-                <div class="form-title">পেমেন্ট বিবরণ</div>
+                <div class="form-title">নির্বাচিত due</div>
 
                 <div class="form-group">
-                    <label>মাস এবং তারিখ পরিসীমা *</label>
-                    <select id="dateRange" required>
-                        <option value="">নির্বাচন করুন...</option>
-                        <option value="1-15">মাসের ১-১৫ তারিখ</option>
-                        <option value="16-end">মাসের ১৬-শেষ তারিখ</option>
-                    </select>
+                    <label>মাস এবং তারিখ পরিসীমা</label>
+                    <div class="locked-value" id="periodDisplay">নির্বাচিত deposit period</div>
                 </div>
 
                 <div class="form-row">
                     <div class="form-group">
-                        <label>বছর *</label>
-                        <select id="year" required></select>
+                        <label>বছর</label>
+                        <div class="locked-value" id="yearDisplay">—</div>
                     </div>
                     <div class="form-group">
-                        <label>মাস *</label>
-                        <select id="month" required></select>
+                        <label>মাস</label>
+                        <div class="locked-value" id="monthDisplay">—</div>
                     </div>
                 </div>
 
                 <div class="form-row">
                     <div class="form-group">
-                        <label>Fee পরিমাণ *</label>
-                        <input type="number" id="fee" min="0" required placeholder="০">
+                        <label>Fee</label>
+                        <div class="locked-value amount" id="feeDisplay">৳০</div>
                     </div>
                     <div class="form-group">
                         <label>জরিমানা (Fine)</label>
-                        <input type="number" id="fine" min="0" value="0" placeholder="০">
+                        <div class="locked-value amount" id="fineDisplay">৳০</div>
                     </div>
                 </div>
+
+                <input type="hidden" id="dateRange">
+                <input type="hidden" id="year">
+                <input type="hidden" id="month">
+                <input type="hidden" id="fee">
+                <input type="hidden" id="fine">
 
                 <div class="form-group">
                     <label>লেনদেন আইডি / রেফারেন্স নম্বর</label>
                     <input type="text" id="transactionId" placeholder="যেমন: STR123456 অথবা MobileNumber">
                 </div>
-
-                <div class="form-group">
-                    <label>মন্তব্য (ঐচ্ছিক)</label>
-                    <textarea id="notes" rows="3" placeholder="যেকোনো অতিরিক্ত তথ্য..."></textarea>
-                </div>
-
-                <div class="form-group" style="margin-bottom: 0;">
-                    <label>
-                        <input type="checkbox" id="applyStar" checked> স্টার চিহ্নিত করুন
-                    </label>
-                </div>
+                <p class="locked-note">Fee, fine ও due period deposit তালিকা থেকে নেওয়া হয়েছে এবং এখানে পরিবর্তন করা যাবে না.</p>
             </div>
 
-            <!-- Summary -->
-            <div class="summary-box">
+            <!-- Always-visible fee details -->
+            <div class="summary-box" id="feeDetailsPanel">
+                <div class="form-title">Fee details</div>
+                <div class="summary-row">
+                    <span>Due period:</span>
+                    <span id="summaryPeriod">—</span>
+                </div>
                 <div class="summary-row">
                     <span>Fee:</span>
                     <span id="summaryFee">০</span>
@@ -555,15 +608,15 @@ option { background: #0b1728; color: #f7fbff; }
                     <span id="summaryTotal">০</span>
                 </div>
                 <div class="summary-row" id="coverageRow" style="display:none;">
-                    <span>কভারকৃত due:</span>
-                    <span id="summaryCoverage">০ মাস</span>
+                    <span>একসাথে কভার হবে:</span>
+                    <span id="summaryCoverage">—</span>
                 </div>
             </div>
 
             <!-- Buttons -->
             <div class="button-group">
-                <button type="reset" class="btn-reset" onclick="resetForm()">রিসেট করুন</button>
-                <button type="submit" class="btn-submit">পেমেন্ট সংরক্ষণ করুন</button>
+                <button type="reset" class="btn-reset">Cancel</button>
+                <button type="submit" class="btn-submit" id="submitPaymentButton" disabled>Submit</button>
             </div>
         </form>
 
@@ -727,10 +780,11 @@ option { background: #0b1728; color: #f7fbff; }
         ];
 
         const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        const years = [2022, 2023, 2024, 2025, 2026];
 
         let selectedProfile = localStorage.getItem(SELECTED_PROFILE_KEY) || '';
         let selectedPaymentMethod = localStorage.getItem(PAYMENT_METHOD_KEY) || '';
+        let pendingPaymentContext = null;
+        let paymentContextReady = false;
 
         function saveActivityNotification(notification) {
             let notifications = [];
@@ -787,10 +841,9 @@ option { background: #0b1728; color: #f7fbff; }
         }
 
         async function initializeForm(user) {
-            const urlParams = new URLSearchParams(window.location.search);
             const userEmail = String(user.email || '').trim().toLowerCase();
             if (!userEmail) {
-                showError('আপনার account email পাওয়া যায়নি। Payment করা যাচ্ছে না।');
+                showPaymentContextError('আপনার account email পাওয়া যায়নি। Payment করা যাচ্ছে না।');
                 return;
             }
             const knownProfile = profiles.find(profile => profile.email.toLowerCase() === userEmail);
@@ -801,54 +854,67 @@ option { background: #0b1728; color: #f7fbff; }
             selectedProfile = userEmail;
             localStorage.setItem(SELECTED_PROFILE_KEY, userEmail);
 
-            // Prefill payment details from the selected deposit period.
-            let pending = null;
+            let pending;
             try {
                 pending = JSON.parse(localStorage.getItem('pending_payment') || 'null');
             } catch (error) {
-                console.warn('Could not parse pending payment:', error);
+                console.error('Could not parse pending payment:', error);
+                showPaymentContextError('Deposit-এর payment details পড়া যায়নি। Deposit পেজ থেকে আবার Pay করুন।');
+                return;
+            }
+            if (!pending || typeof pending !== 'object') {
+                showPaymentContextError('আগে Deposit পেজ থেকে একটি due নির্বাচন করে Pay করুন।');
+                return;
+            }
+            if (String(pending.profileEmail || pending.profile || '').trim().toLowerCase() !== userEmail) {
+                showPaymentContextError('এই payment request আপনার account-এর নয়। নিজের due থেকে Pay করুন।');
+                return;
             }
 
-            const feeParam = urlParams.get('fee');
-            const fineParam = urlParams.get('fine');
-            const feeInput = document.getElementById('fee');
-            const fineInput = document.getElementById('fine');
-            const yearSelect = document.getElementById('year');
-            const monthSelect = document.getElementById('month');
-            const dateRangeSelect = document.getElementById('dateRange');
-
-            if (feeInput) feeInput.value = pending && Number.isFinite(Number(pending.fee))
-                ? Number(pending.fee)
-                : (feeParam !== null ? Number(feeParam) || 0 : 0);
-            if (fineInput) fineInput.value = pending && Number.isFinite(Number(pending.fine))
-                ? Number(pending.fine)
-                : (fineParam !== null ? Number(fineParam) || 0 : 0);
-
-            // Populate dropdowns before applying the selected pending period.
-            yearSelect.innerHTML = years.map(year => `<option value="${year}">${year}</option>`).join('');
-            monthSelect.innerHTML = months.map((month, index) => `<option value="${index + 1}">${month}</option>`).join('');
-
-            const selectedYear = Number(pending && pending.year || urlParams.get('year'));
-            const dateLabel = String(pending && pending.date || urlParams.get('date') || '').trim();
-            if (selectedYear && yearSelect.querySelector(`option[value="${selectedYear}"]`)) {
-                yearSelect.value = String(selectedYear);
-            } else {
-                yearSelect.value = String(new Date().getFullYear());
-            }
-
+            const fee = Number(pending.fee);
+            const fine = Number(pending.fine || 0);
+            const selectedYear = Number(pending.year);
+            const dateLabel = String(pending.date || '').trim();
             const monthName = dateLabel.split(/\s+/)[0];
             const monthIndex = months.findIndex(month => month.toLowerCase() === monthName.toLowerCase());
-            monthSelect.value = String(monthIndex >= 0 ? monthIndex + 1 : new Date().getMonth() + 1);
+            const selectedMonth = Number(pending.month) || (monthIndex >= 0 ? monthIndex + 1 : 0);
+            const selectedDateRange = pending.dateRange
+                || (dateLabel.includes('16-') ? '16-end' : dateLabel.includes('1-15') ? '1-15' : '');
+            if (!Number.isFinite(fee) || fee <= 0 || !Number.isFinite(fine) || fine < 0
+                || !Number.isInteger(selectedYear) || selectedYear < 2000
+                || !Number.isInteger(selectedMonth) || selectedMonth < 1 || selectedMonth > 12
+                || !['1-15', '16-end'].includes(selectedDateRange)) {
+                showPaymentContextError('নির্বাচিত due-এর Fee বা সময়কাল সঠিক নয়। Deposit পেজ থেকে আবার Pay করুন।');
+                return;
+            }
 
-            if (dateLabel.includes('16-')) dateRangeSelect.value = '16-end';
-            else if (dateLabel.includes('1-15')) dateRangeSelect.value = '1-15';
-
-            setTimeout(updateSummary, 0);
+            pendingPaymentContext = {
+                ...pending,
+                fee,
+                fine,
+                year: selectedYear,
+                month: selectedMonth,
+                dateRange: selectedDateRange
+            };
+            paymentContextReady = true;
+            const feeInput = document.getElementById('fee');
+            const fineInput = document.getElementById('fine');
+            feeInput.value = String(fee);
+            fineInput.value = String(fine);
+            document.getElementById('year').value = String(selectedYear);
+            document.getElementById('month').value = String(selectedMonth);
+            document.getElementById('dateRange').value = selectedDateRange;
+            document.getElementById('periodDisplay').textContent = dateLabel || `${months[selectedMonth - 1]} ${selectedDateRange}`;
+            document.getElementById('yearDisplay').textContent = String(selectedYear);
+            document.getElementById('monthDisplay').textContent = months[selectedMonth - 1];
+            document.getElementById('feeDisplay').textContent = `৳${fee.toLocaleString('bn-BD')}`;
+            document.getElementById('fineDisplay').textContent = `৳${fine.toLocaleString('bn-BD')}`;
+            document.getElementById('submitPaymentButton').disabled = false;
 
             // Initialize payment methods
             const paymentMethodsContainer = document.getElementById('paymentMethods');
             paymentMethodsContainer.innerHTML = paymentMethods.map(method => `
-                <div class="payment-method ${selectedPaymentMethod === method.id ? 'active' : ''}" onclick="selectPaymentMethod('${method.id}')">
+                <div class="payment-method ${selectedPaymentMethod === method.id ? 'active' : ''}" role="button" tabindex="0" aria-pressed="${selectedPaymentMethod === method.id}" onclick="selectPaymentMethod('${method.id}', event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectPaymentMethod('${method.id}', event)}">
                     <div class="payment-method-icon">${method.icon}</div>
                     <div class="payment-method-name">${method.name}</div>
                 </div>
@@ -856,17 +922,21 @@ option { background: #0b1728; color: #f7fbff; }
 
             // Initialize profile selector
             const profileSelectorContainer = document.getElementById('profileSelector');
-            profileSelectorContainer.innerHTML = profiles.map(profile => `
-                <div class="profile-option selected" data-email="${profile.email}">
-                    <div class="profile-avatar" style="background: #df146e;">${profile.name.charAt(0).toUpperCase()}</div>
-                    <div class="profile-name">${profile.name} · আপনার account</div>
-                </div>
-            `).join('');
+            const profileOption = document.createElement('div');
+            profileOption.className = 'profile-option selected';
+            profileOption.dataset.email = userEmail;
+            profileOption.setAttribute('aria-label', `${profiles[0].name}, আপনার account`);
+            const profileAvatar = document.createElement('div');
+            profileAvatar.className = 'profile-avatar';
+            profileAvatar.style.background = '#df146e';
+            profileAvatar.textContent = profiles[0].name.charAt(0).toUpperCase();
+            const profileName = document.createElement('div');
+            profileName.className = 'profile-name';
+            profileName.textContent = `${profiles[0].name} · আপনার account`;
+            profileOption.append(profileAvatar, profileName);
+            profileSelectorContainer.replaceChildren(profileOption);
 
-            // Setup event listeners for summary update
-            document.getElementById('fee').addEventListener('input', updateSummary);
-            document.getElementById('fine').addEventListener('input', updateSummary);
-
+            updateSummary();
             loadTransactionHistory();
             try {
                 await verifyDepositEligibility(user);
@@ -909,11 +979,15 @@ option { background: #0b1728; color: #f7fbff; }
             }
         }
 
-        function selectPaymentMethod(methodId) {
+        function selectPaymentMethod(methodId, sourceEvent) {
+            if (!paymentMethods.some(method => method.id === methodId)) return;
             selectedPaymentMethod = methodId;
             localStorage.setItem(PAYMENT_METHOD_KEY, methodId);
-            document.querySelectorAll('.payment-method').forEach(el => el.classList.remove('active'));
-            event.target.closest('.payment-method').classList.add('active');
+            document.querySelectorAll('.payment-method').forEach(el => {
+                const selected = el === sourceEvent.currentTarget;
+                el.classList.toggle('active', selected);
+                el.setAttribute('aria-pressed', String(selected));
+            });
         }
 
         function updateSummary() {
@@ -921,44 +995,29 @@ option { background: #0b1728; color: #f7fbff; }
             const fine = Number(document.getElementById('fine').value) || 0;
             const total = fee + fine;
 
-            document.getElementById('summaryFee').textContent = fee;
-            document.getElementById('summaryFine').textContent = fine;
-            document.getElementById('summaryTotal').textContent = total;
+            document.getElementById('summaryFee').textContent = `৳${fee.toLocaleString('bn-BD')}`;
+            document.getElementById('summaryFine').textContent = `৳${fine.toLocaleString('bn-BD')}`;
+            document.getElementById('summaryTotal').textContent = `৳${total.toLocaleString('bn-BD')}`;
+            document.getElementById('summaryPeriod').textContent = pendingPaymentContext
+                ? `${pendingPaymentContext.date || months[pendingPaymentContext.month - 1]} ${pendingPaymentContext.year}`
+                : '—';
 
             const coverageRow = document.getElementById('coverageRow');
             const summaryCoverage = document.getElementById('summaryCoverage');
             if (!coverageRow || !summaryCoverage) return;
 
-            let pendingCount = 0;
-            let pendingDates = [];
-            try {
-                const pendingRaw = localStorage.getItem('pending_payment');
-                if (pendingRaw) {
-                    const pending = JSON.parse(pendingRaw);
-                    pendingCount = Number(pending.coveredDueCount || pending.carriedDueCount || pending.carriedCount || 0) || 0;
-                    pendingDates = Array.isArray(pending.coveredDueDates) ? pending.coveredDueDates : (Array.isArray(pending.carriedDueDates) ? pending.carriedDueDates : []);
-                }
-            } catch (e) {
-                console.warn('coverage summary parse error', e);
-            }
-
-            if (pendingCount > 0) {
+            if (pendingPaymentContext) {
+                const currentPeriod = `${pendingPaymentContext.date || months[pendingPaymentContext.month - 1]} ${pendingPaymentContext.year}`;
+                const previousPeriods = Array.isArray(pendingPaymentContext.coveredDueDates)
+                    ? pendingPaymentContext.coveredDueDates
+                    : [];
+                const periods = [...new Set([...previousPeriods, currentPeriod])];
                 coverageRow.style.display = 'flex';
-                summaryCoverage.textContent = `${pendingCount} ${pendingCount === 1 ? 'মাস' : 'মাস'}`;
-                const noteBox = document.getElementById('notes');
-                if (noteBox && !noteBox.value.includes('কভারকৃত due')) {
-                    const labelText = pendingDates.length ? `কভারকৃত due: ${pendingCount} মাস (${pendingDates.join(', ')})` : `কভারকৃত due: ${pendingCount} মাস`;
-                    noteBox.value = labelText;
-                }
+                summaryCoverage.textContent = periods.join(', ');
             } else {
                 coverageRow.style.display = 'none';
-                summaryCoverage.textContent = '০ মাস';
+                summaryCoverage.textContent = '—';
             }
-        }
-
-        function resetForm() {
-            document.getElementById('paymentForm').reset();
-            updateSummary();
         }
 
         function getPaymentPeriodDetails(payment, pending, status, paidAt) {
@@ -1046,7 +1105,7 @@ option { background: #0b1728; color: #f7fbff; }
             batch.set(adminNotificationRef, {
                 to: managerEmail,
                 subject: `Deposit confirmation required: ৳${payment.total}`,
-                message: `Payment from ${payment.profileName} (${profileEmail}) requires Manager confirmation. Method: ${payment.paymentMethod}. Period: ${payment.month}/${payment.year}. Transaction: ${payment.transactionId}`,
+                message: `Payment from ${payment.profileName} (${profileEmail}) requires Manager confirmation. Fee: ৳${payment.fee}, Fine: ৳${payment.fine}, Total: ৳${payment.total}. Method: ${payment.paymentMethod}. Period: ${payment.month}/${payment.year}. Transaction: ${payment.transactionId}`,
                 paymentId: payment.id,
                 type: 'payment_confirmation',
                 read: false,
@@ -1102,8 +1161,15 @@ option { background: #0b1728; color: #f7fbff; }
             return { coveredDetails, managerEmail };
         }
 
+        let paymentSubmissionInProgress = false;
+
         async function submitPayment(event) {
             event.preventDefault();
+            if (paymentSubmissionInProgress) return;
+            if (!paymentContextReady || !pendingPaymentContext) {
+                showError('Deposit থেকে নির্বাচন করা payment details পাওয়া যায়নি। Deposit পেজ থেকে due-এর Pay চাপুন।');
+                return;
+            }
             const user = signedInUser || await authReady;
             const ownEmail = String(user && user.email || '').trim().toLowerCase();
             if (!ownEmail || String(selectedProfile || '').trim().toLowerCase() !== ownEmail) {
@@ -1114,19 +1180,13 @@ option { background: #0b1728; color: #f7fbff; }
                 showError('অনুগ্রহ করে একটি পেমেন্ট পদ্ধতি নির্বাচন করুন');
                 return;
             }
-            const fee = Number(document.getElementById('fee').value) || 0;
+            const fee = pendingPaymentContext.fee;
             if (fee <= 0) {
                 showError('Fee পরিমাণ অবশ্যই ০ এর চেয়ে বেশি হতে হবে');
                 return;
             }
 
-            const pendingRaw = localStorage.getItem('pending_payment');
-            let pending = {};
-            try {
-                pending = pendingRaw ? JSON.parse(pendingRaw) : {};
-            } catch (error) {
-                console.error('Could not read the selected deposit period:', error);
-            }
+            const pending = pendingPaymentContext;
             const profile = profiles.find(item => item.email === ownEmail);
             const now = new Date();
             const payment = {
@@ -1135,20 +1195,26 @@ option { background: #0b1728; color: #f7fbff; }
                 profile: ownEmail,
                 profileName: profile ? profile.name : ownEmail.split('@')[0],
                 paymentMethod: selectedPaymentMethod,
-                dateRange: String(pending.date || '').includes('16-') ? '16-end' : document.getElementById('dateRange').value,
-                year: Number(pending.year) || Number(document.getElementById('year').value),
-                month: (['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].indexOf(String(pending.date || '').split(' ')[0]) + 1)
-                    || Number(document.getElementById('month').value),
+                dateRange: pending.dateRange,
+                year: pending.year,
+                month: pending.month,
                 fee,
-                fine: Number(document.getElementById('fine').value) || 0,
-                total: fee + (Number(document.getElementById('fine').value) || 0),
+                fine: pending.fine,
+                total: fee + pending.fine,
                 transactionId: document.getElementById('transactionId').value || 'N/A',
-                notes: document.getElementById('notes').value,
-                star: document.getElementById('applyStar').checked
+                notes: '',
+                star: true
             };
             const isCash = selectedPaymentMethod === 'cash';
             const status = 'Pending Confirmation';
             if (isCash && payment.transactionId === 'N/A') payment.transactionId = `CASH-${Date.now()}`;
+
+            const submitButton = document.getElementById('submitPaymentButton');
+            paymentSubmissionInProgress = true;
+            if (submitButton) {
+                submitButton.disabled = true;
+                submitButton.textContent = 'সংরক্ষণ হচ্ছে…';
+            }
 
             try {
                 await verifyDepositEligibility(user);
@@ -1176,17 +1242,22 @@ option { background: #0b1728; color: #f7fbff; }
                 sendAppPush(
                     savedPayment.managerEmail,
                     `Deposit confirmation: ৳${payment.total}`,
-                    `A ${payment.paymentMethod} deposit from ${ownEmail} is waiting for Manager confirmation.`,
+                    `${ownEmail} ৳${payment.total.toLocaleString('en-BD')} deposit (${payment.paymentMethod}) জমা দিয়েছেন। Fee ৳${payment.fee.toLocaleString('en-BD')}, Fine ৳${payment.fine.toLocaleString('en-BD')} — Manager approval দিন।`,
                     `payment-pending-${payment.id}`
                 );
                 localStorage.removeItem('pending_payment');
                 showSuccess('Payment জমা হয়েছে। Manager confirmation-এর পর Paid status দেখাবে।');
-                resetForm();
                 loadTransactionHistory();
                 setTimeout(() => { window.location.href = 'deposit.html'; }, 1800);
+                paymentSubmissionInProgress = false;
             } catch (error) {
                 console.error('Could not save payment:', error);
                 showError(error.message || 'Payment সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।');
+                paymentSubmissionInProgress = false;
+                if (submitButton) {
+                    submitButton.disabled = false;
+                    submitButton.textContent = 'পেমেন্ট সংরক্ষণ করুন';
+                }
             }
         }
 
@@ -1271,6 +1342,14 @@ option { background: #0b1728; color: #f7fbff; }
             setTimeout(() => {
                 errorMessage.style.display = 'none';
             }, 4000);
+        }
+
+        function showPaymentContextError(message) {
+            const notice = document.getElementById('paymentContextError');
+            notice.textContent = '✗ ' + message;
+            notice.hidden = false;
+            notice.style.display = 'block';
+            document.getElementById('submitPaymentButton').disabled = true;
         }
 
         // EPS-style widget: builds a centered payment UI resembling the provided screenshot
@@ -1387,8 +1466,12 @@ option { background: #0b1728; color: #f7fbff; }
         function epsSubmit(){
             // Apply the method selected inside the payment widget before submitting.
             try {
-                const fee = Number(document.getElementById('epsAmount').textContent) || 0;
-                const fine = Number(document.getElementById('fine').value) || 0;
+                if (!paymentContextReady || !pendingPaymentContext) {
+                    showError('Deposit থেকে payment details পাওয়া যায়নি। আবার due নির্বাচন করুন।');
+                    return;
+                }
+                const fee = pendingPaymentContext.fee;
+                const fine = pendingPaymentContext.fine;
                 const activeTab = document.querySelector('#epsWidget .eps-tab.active');
                 const mode = activeTab ? activeTab.getAttribute('data-mode') : 'card';
                 if (mode === 'card') {
@@ -1409,11 +1492,9 @@ option { background: #0b1728; color: #f7fbff; }
                     document.getElementById('fee').value = fee;
                     document.getElementById('fine').value = fine;
                     document.getElementById('transactionId').value = transactionId;
-                    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-                    const monthFromDue = months.indexOf(String(pending.date || '').split(' ')[0]) + 1;
-                    document.getElementById('month').value = pending.month || monthFromDue || (new Date().getMonth()+1);
-                    document.getElementById('year').value = pending.year || (new Date().getFullYear());
-                    document.getElementById('dateRange').value = pending.date && pending.date.includes('1-15') ? '1-15' : '16-end';
+                    document.getElementById('month').value = pendingPaymentContext.month;
+                    document.getElementById('year').value = pendingPaymentContext.year;
+                    document.getElementById('dateRange').value = pendingPaymentContext.dateRange;
                 }
                 // close widget and call submitPayment (which will save history and mark last_completed_payment)
                 hideEPSWidget();
@@ -1437,24 +1518,6 @@ option { background: #0b1728; color: #f7fbff; }
                 return;
             }
             await initializeForm(user);
-            try {
-                const pendingRaw = localStorage.getItem('pending_payment');
-                if (pendingRaw) {
-                    const pending = JSON.parse(pendingRaw);
-                    if (String(pending.profileEmail || pending.profile || '').trim().toLowerCase() !== String(user.email || '').trim().toLowerCase()) {
-                        localStorage.removeItem('pending_payment');
-                        showError('এই payment request অন্য account-এর। নিজের due থেকে আবার Pay করুন।');
-                        return;
-                    }
-                    const amount = Number(pending.fee) + (Number(pending.fine) || 0)
-                        || Number(new URLSearchParams(window.location.search).get('fee')) || 0;
-                    // Keep the gateway open so the user can customize method, fee and fine.
-                    // EPS opens only when the final payment button is pressed.
-                    console.log('Payment details ready:', amount);
-                }
-            } catch (error) {
-                console.error('Could not restore the pending payment:', error);
-            }
         });
     </script>
 <script src="assets/background-settings.js"></script>

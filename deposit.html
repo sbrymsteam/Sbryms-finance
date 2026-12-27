@@ -2026,14 +2026,28 @@ ue {
         }
 
         function getCurrentFine(row) {
-            const dueDate = getRowDueDate(row);
+            const paymentStatus = getPeriodStatus(row);
             const privateDetail = getPrivatePeriodDetail(row);
-            if (privateDetail) return Number(privateDetail.fine) || 0;
-            if (!dueDate || isPeriodPaid(row)) return Number(row.fine) || 0;
+            const state = String(paymentStatus && paymentStatus.status
+                || privateDetail && privateDetail.status
+                || row && row.status
+                || '').toLowerCase();
+            const storedFine = [paymentStatus && paymentStatus.fine, privateDetail && privateDetail.fine, row && row.fine]
+                .find(value => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value)));
+            const recordedFine = storedFine === undefined ? 0 : Math.max(0, Number(storedFine));
+            if (state === 'paid' || state === 'pending confirmation') return recordedFine;
+
+            const dueDate = getRowDueDate(row);
+            if (!dueDate) return recordedFine;
             const today = new Date();
             const todayDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-            if (todayDate <= dueDate) return 0;
+            if (todayDate <= dueDate) return recordedFine;
             return Math.floor((todayDate - dueDate) / 86400000) * 5;
+        }
+
+        function isDepositPeriodOverdue(row, todayDate = new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate())) {
+            const dueDate = getRowDueDate(row);
+            return Boolean(dueDate && todayDate > dueDate);
         }
 
         function getCarryOver(index) {
@@ -2044,13 +2058,13 @@ ue {
                 if (previousIndex === index
                     || previous.profileEmail !== row.profileEmail
                     || isBeforeDepositTrackingStart(previous)
-                    || !hasDepositPeriodRecord(previous)
                     || isPeriodPaymentSubmitted(previous)) return carry;
                 const previousDueDate = getRowDueDate(previous);
-                if (!previousDueDate || previousDueDate >= currentDueDate) return carry;
+                if (!previousDueDate
+                    || previousDueDate >= currentDueDate
+                    || !isDepositPeriodOverdue(previous)) return carry;
                 carry.fee += getPeriodFee(previous);
-                const detail = getPrivatePeriodDetail(previous);
-                carry.fine += detail ? Number(detail.fine) || 0 : getCurrentFine(previous);
+                carry.fine += getCurrentFine(previous);
                 carry.ids.push(previous.id);
                 return carry;
             }, { fee: 0, fine: 0, ids: [] });
@@ -2066,9 +2080,9 @@ ue {
                     return previousIndex !== index
                         && previous.profileEmail === row.profileEmail
                         && !isBeforeDepositTrackingStart(previous)
-                        && hasDepositPeriodRecord(previous)
                         && !isPeriodPaymentSubmitted(previous)
                         && previousDueDate
+                        && isDepositPeriodOverdue(previous)
                         && previousDueDate < currentDueDate;
                 })
                 .sort((a, b) => getRowDueDate(a) - getRowDueDate(b));
@@ -2190,21 +2204,15 @@ ue {
                         const daysUntil = dueDate
                             ? Math.ceil((dueDate.getTime() - todayDate.getTime()) / 86400000)
                             : 0;
-                        const coming = !paid && !pending && Boolean(dueDate && daysUntil >= 0);
+                        const overdue = !paid && !pending && isDepositPeriodOverdue(row, todayDate);
+                        const coming = !paid && !pending && !overdue && Boolean(dueDate && daysUntil >= 0);
                         const daysLate = dueDate && todayDate > dueDate
                             ? Math.floor((todayDate.getTime() - dueDate.getTime()) / 86400000)
                             : 0;
                         const fee = getPeriodFee(row);
-                        let fine = 0;
-                        if (detail && detail.fine !== undefined && Number.isFinite(Number(detail.fine))) {
-                            fine = Number(detail.fine);
-                        } else if (summary && summary.fine !== undefined && Number.isFinite(Number(summary.fine))) {
-                            fine = Number(summary.fine);
-                        } else if (hasRecord && !coming) {
-                            fine = getCurrentFine(row);
-                        }
+                        const fine = getCurrentFine(row);
 
-                        cell.className = `all-deposit-cell ${paid ? 'is-paid' : pending ? 'is-pending' : failed ? 'is-failed' : coming ? 'is-coming' : hasRecord ? 'is-unpaid' : 'is-empty'}`;
+                        cell.className = `all-deposit-cell ${paid ? 'is-paid' : pending ? 'is-pending' : failed ? 'is-failed' : coming ? 'is-coming' : overdue ? 'is-unpaid' : 'is-empty'}`;
                         cell.tabIndex = 0;
                         cell.setAttribute('aria-label', `${account.name}, ${row.date} ${row.year}: payment details`);
                         cell.title = 'Open payment details';
@@ -2238,6 +2246,8 @@ ue {
                             status.textContent = 'Failed · Pay again';
                         } else if (coming) {
                             status.textContent = daysUntil === 0 ? 'Due today' : `${daysUntil}d left`;
+                        } else if (overdue) {
+                            status.textContent = `Unpaid · ${daysLate}d late`;
                         } else if (!hasRecord) {
                             status.textContent = 'No deposit record';
                         } else {
@@ -2305,46 +2315,11 @@ ue {
                     feeValue = getConfiguredDepositFee(row);
                 }
 
-                (function computeFineAndStar(){
-                    try {
-                        const periodLabel = row.date;
-                        const parts = periodLabel.split(' ');
-                        const monthName = parts[0];
-                        const monthIndex = months.indexOf(monthName);
-                        if (monthIndex === -1) return;
-                        const lastDay = getLastDayOfMonth(monthIndex, row.year);
-                        let dueDay = 15;
-                        if (periodLabel.includes('16-')) dueDay = lastDay;
-                        const dueDate = new Date(row.year, monthIndex, dueDay);
-                        const today = new Date();
-                        const tzToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-                        const tzDue = new Date(dueDate.getFullYear(), dueDate.getMonth(), dueDate.getDate());
-
-                        let fineCalculated = 0;
-                        if (hasRecord && row.status !== 'Paid') {
-                            if (tzToday > tzDue) {
-                                const diffMs = tzToday - tzDue;
-                                const days = Math.floor(diffMs / 86400000);
-                                fineCalculated = days * 5;
-                            }
-                        } else if (depositData[index] && depositData[index].paidAt) {
-                            const paidAt = new Date(depositData[index].paidAt);
-                            const tzPaid = new Date(paidAt.getFullYear(), paidAt.getMonth(), paidAt.getDate());
-                            if (tzPaid > tzDue) {
-                                const diffMs = tzPaid - tzDue;
-                                const days = Math.floor(diffMs / 86400000);
-                                fineCalculated = days * 5;
-                            }
-                        }
-
-                        depositData[index] = { ...depositData[index], fine: fineCalculated };
-                        if (row.status !== 'Paid') {
-                            depositData[index] = { ...depositData[index], star: fineCalculated > 0 ? 'cross' : '' };
-                        }
-                    } catch (e) {
-                        console.error('computeFineAndStar error', e);
-                    }
-                })();
+                const fineCalculated = getCurrentFine(row);
+                depositData[index] = { ...depositData[index], fine: fineCalculated };
+                if (!isPeriodPaid(row) && !isPeriodPaymentSubmitted(row)) {
+                    depositData[index] = { ...depositData[index], star: fineCalculated > 0 ? 'cross' : '' };
+                }
 
                 const isPaid = isPeriodPaid(row);
                 const isPending = !isPaid && periodStatus && periodStatus.status === 'Pending Confirmation';
@@ -2354,15 +2329,11 @@ ue {
                 const displayFee = periodStatus || privateDetail
                     ? getPeriodFee(row)
                     : Number(feeValue) || 0;
-                const rowFine = isOwnAccount && privateDetail
-                    ? Number(privateDetail.fine) || 0
-                    : periodStatus && Number.isFinite(Number(periodStatus.fine))
-                        ? Number(periodStatus.fine)
-                        : Number(depositData[index].fine) || 0;
+                const rowFine = getCurrentFine(row);
                 const dueDate = getRowDueDate(row);
                 const today = new Date();
                 const todayDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-                const isOverdue = hasRecord && !isPaid && !isPending && dueDate && todayDate > dueDate;
+                const isOverdue = !isPaid && !isPending && isDepositPeriodOverdue(row, todayDate);
                 const rowDueDate = getRowDueDate(row);
                 const rowMonthIndex = months.indexOf(String(row.date).split(' ')[0]);
                 const rowStartDay = String(row.date).includes('16-') ? 16 : 1;
@@ -2462,14 +2433,7 @@ ue {
             const totalFine = filteredRows.reduce((sum, item) => {
                 if (!matchesSelectedAccount(item)) return sum;
                 if (!isPeriodPaid(item.row)) return sum;
-                const detail = getPrivatePeriodDetail(item.row);
-                const summary = getPeriodStatus(item.row);
-                const fine = detail && detail.status === 'Paid'
-                    ? detail.fine
-                    : summary && summary.status === 'Paid'
-                        ? summary.fine
-                        : item.row.fine;
-                return sum + (Number(fine) || 0);
+                return sum + getCurrentFine(item.row);
             }, 0);
             const totalStars = filteredRows.reduce((sum, item) => {
                 if (!matchesSelectedAccount(item)) return sum;
@@ -2630,7 +2594,11 @@ ue {
                 .map((item, itemIndex) => ({ item, itemIndex, dueDate: getRowDueDate(item) }))
                 .filter(entry => entry.item.profileEmail === row.profileEmail
                     && isBeforeDepositTrackingStart(entry.item) === false
-                    && hasDepositPeriodRecord(entry.item)
+                    && (entry.itemIndex === index || (
+                        entry.dueDate
+                        && entry.dueDate < selectedDueDate
+                        && isDepositPeriodOverdue(entry.item)
+                    ))
                     && !isPeriodPaymentSubmitted(entry.item)
                     && entry.dueDate
                     && entry.dueDate <= selectedDueDate)
@@ -2654,7 +2622,7 @@ ue {
                             const fee = detail && Number.isFinite(Number(detail.fee)) && Number(detail.fee) > 0
                                 ? Number(detail.fee)
                                 : getPeriodFee(entry.item);
-                            const fine = detail ? Number(detail.fine) || 0 : getCurrentFine(entry.item);
+                            const fine = getCurrentFine(entry.item);
                             return `<div><span>${entry.item.date} ${entry.item.year}</span><b>৳ ${fee} + ৳ ${fine}</b></div>`;
                         }).join('')}
                     </div>
@@ -2853,7 +2821,7 @@ ue {
                 const carryOver = getCarryOver(index);
                 const detail = getPrivatePeriodDetail(row);
                 const currentFee = getPeriodFee(row);
-                const currentFine = detail ? Number(detail.fine) || 0 : Number(row.fine) || getCurrentFine(row);
+                const currentFine = getCurrentFine(row);
                 const payableFee = currentFee + carryOver.fee;
                 const payableFine = currentFine + carryOver.fine;
                 const carriedDueDetails = carryOver.ids
@@ -2868,7 +2836,7 @@ ue {
                             && Number(getPrivatePeriodDetail(item).fee) > 0
                             ? Number(getPrivatePeriodDetail(item).fee)
                             : getPeriodFee(item),
-                        fine: getPrivatePeriodDetail(item) ? Number(getPrivatePeriodDetail(item).fine) || 0 : getCurrentFine(item),
+                        fine: getCurrentFine(item),
                         profileEmail: item.profileEmail,
                         name: item.name
                     }));

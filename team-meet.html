@@ -699,10 +699,23 @@
         syncConversationPreviewListeners();
         renderMembers();
       }
-      db.collection('users').limit(20).onSnapshot(snapshot => {
+      let memberLoadRetryTimer = null;
+      let memberLoadUnsubscribe = null;
+      const subscribeToMembers = () => {
+        if (memberLoadRetryTimer) {
+          clearTimeout(memberLoadRetryTimer);
+          memberLoadRetryTimer = null;
+        }
+        if (typeof memberLoadUnsubscribe === 'function') {
+          memberLoadUnsubscribe();
+          memberLoadUnsubscribe = null;
+        }
+        memberLoadUnsubscribe = db.collection('users').onSnapshot(snapshot => {
         const fireMembers = snapshot.docs
           .map(doc => normalizeMember(doc.data()))
-          .filter(member => member.email);
+          .filter(member => member.email)
+          .filter(member => member.email.toLowerCase() !== 'sbrymsteam@gmail.com')
+          .filter((member, index, all) => all.findIndex(item => item.email.toLowerCase() === member.email.toLowerCase()) === index);
 
         if (fireMembers.length || !members.length) {
           members.splice(0, members.length, ...fireMembers);
@@ -710,17 +723,22 @@
         }
         syncConversationPreviewListeners();
         renderMembers();
-      }, error => {
-        console.error('Error loading users for Team Meet:', error);
-        if (members.length) {
-          renderMembers();
-          return;
-        }
-        const message = error && error.code === 'permission-denied'
-          ? 'Member access permission is not deployed yet.'
-          : 'Members could not be loaded. Please try again.';
-        document.getElementById('memberList').innerHTML = `<div class="member-list-state">${message}</div>`;
-      });
+        }, error => {
+          console.error('Error loading users for Team Meet:', error);
+          if (members.length) {
+            renderMembers();
+            memberLoadRetryTimer = setTimeout(subscribeToMembers, 5000);
+            return;
+          }
+          const message = error && error.code === 'permission-denied'
+            ? 'Member access permission is not deployed. Please publish Firestore rules.'
+            : 'Members could not be loaded. Reconnecting...';
+          document.getElementById('memberList').innerHTML = `<div class="member-list-state">${message}<br><button type="button" data-team-members-retry style="margin-top:12px;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:8px 12px;background:#13253a;color:#fff">Retry</button></div>`;
+          document.querySelector('[data-team-members-retry]')?.addEventListener('click', subscribeToMembers);
+          memberLoadRetryTimer = setTimeout(subscribeToMembers, 5000);
+        });
+      };
+      subscribeToMembers();
     }
 
     function renderMembers() {
