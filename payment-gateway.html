@@ -904,7 +904,7 @@ option { background: #0b1728; color: #f7fbff; }
             // Initialize payment methods
             const paymentMethodsContainer = document.getElementById('paymentMethods');
             paymentMethodsContainer.innerHTML = paymentMethods.map(method => `
-                <div class="payment-method ${selectedPaymentMethod === method.id ? 'active' : ''}" role="button" tabindex="0" aria-pressed="${selectedPaymentMethod === method.id}" onclick="selectPaymentMethod('${method.id}', event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectPaymentMethod('${method.id}', event)}">
+                <div class="payment-method ${selectedPaymentMethod === method.id ? 'active' : ''}" data-method="${method.id}" role="button" tabindex="0" aria-pressed="${selectedPaymentMethod === method.id}" onclick="selectPaymentMethod('${method.id}', event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectPaymentMethod('${method.id}', event)}">
                     <div class="payment-method-icon">${method.icon}</div>
                     <div class="payment-method-check" aria-hidden="true">✓</div>
                     <div class="payment-method-name">${method.name}</div>
@@ -952,7 +952,7 @@ option { background: #0b1728; color: #f7fbff; }
             selectedPaymentMethod = methodId;
             localStorage.setItem(PAYMENT_METHOD_KEY, methodId);
             document.querySelectorAll('.payment-method').forEach(el => {
-                const selected = el === sourceEvent.currentTarget;
+                const selected = el.dataset.method === methodId;
                 el.classList.toggle('active', selected);
                 el.setAttribute('aria-pressed', String(selected));
             });
@@ -1460,6 +1460,11 @@ option { background: #0b1728; color: #f7fbff; }
                     selectedPaymentMethod = 'bank';
                 }
                 localStorage.setItem(PAYMENT_METHOD_KEY, selectedPaymentMethod);
+                document.querySelectorAll('.payment-method').forEach(el => {
+                    const selected = el.dataset.method === selectedPaymentMethod;
+                    el.classList.toggle('active', selected);
+                    el.setAttribute('aria-pressed', String(selected));
+                });
                 const transactionId = `${selectedPaymentMethod.toUpperCase()}-${Date.now()}`;
                 // if a pending_payment exists, populate form fields from it
                 const pendingRaw = localStorage.getItem('pending_payment');
