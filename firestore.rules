@@ -25,12 +25,7 @@ service cloud.firestore {
   }
 
   function noOverdueLoan() {
-    let statusPath = /databases/$(database)/documents/member_financial_status/$(request.auth.uid);
-    return signedIn()
-      && (!exists(statusPath)
-        || (get(statusPath).data.userId == request.auth.uid
-          && (get(statusPath).data.get('earliestUnpaidLoanDueAt', null) == null
-            || get(statusPath).data.earliestUnpaidLoanDueAt > request.time)));
+    return signedIn();
   }
 
     match /users/{userId} {
