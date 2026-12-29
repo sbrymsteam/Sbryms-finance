@@ -130,6 +130,7 @@
         }
 
         .payment-method {
+            position: relative;
             border: 1px solid var(--pay-border);
             border-radius: 12px;
             padding: 13px 10px;
@@ -150,12 +151,14 @@
         }
 
         .payment-method-check {
+            position: absolute;
+            top: 8px;
+            right: 8px;
             display: none;
             align-items: center;
             justify-content: center;
             width: 22px;
             height: 22px;
-            margin: 7px auto -2px;
             border-radius: 50%;
             background: #20c997;
             color: #052a20;
@@ -294,31 +297,6 @@
             display: none;
         }
 
-        .profile-selector {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-            gap: 12px;
-            margin-bottom: 20px;
-        }
-
-        .profile-option {
-            border: 2px solid #e5e7eb;
-            border-radius: 12px;
-            padding: 12px;
-            text-align: center;
-            cursor: default;
-            pointer-events: none;
-            transition: all 0.2s;
-        }
-
-        .profile-option:hover {
-            border-color: #e5e7eb;
-        }
-
-        .profile-option.selected {
-            border-color: #df146e;
-            background: #fde8f6;
-        }
         .locked-value {
             min-height: 44px;
             display: flex;
@@ -480,7 +458,6 @@ label,
 .summary-row:last-child {
   color: #eff7ff !important;
 }
-.profile-option,
 .payment-method,
 .transaction-item,
 .transaction-id,
@@ -491,8 +468,6 @@ label,
   backdrop-filter: blur(12px) !important;
   -webkit-backdrop-filter: blur(12px) !important;
 }
-.profile-option.selected,
-.profile-option:hover,
 .payment-method:hover {
   background: rgba(223, 20, 110, .16) !important;
   border-color: rgba(255, 104, 174, .78) !important;
@@ -970,20 +945,6 @@ option { background: #0b1728; color: #f7fbff; }
                 throw new Error(`আপনার loan ${loan.daysLate} দিন overdue। আগে ৳${Number(loan.amount).toLocaleString('bn-BD')} loan পরিশোধ করে Manager confirmation নিন; তারপর deposit করতে পারবেন।`);
             }
             return result;
-        }
-
-        function selectProfile(email) {
-            if (!signedInUser || String(email).trim().toLowerCase() !== String(signedInUser.email || '').trim().toLowerCase()) {
-                showError('শুধু নিজের account-এর payment করা যাবে।');
-                return;
-            }
-            selectedProfile = email;
-            localStorage.setItem(SELECTED_PROFILE_KEY, email);
-            document.querySelectorAll('.profile-option').forEach(el => el.classList.remove('selected'));
-            const profileOption = document.querySelector(`.profile-option[data-email="${email}"]`);
-            if (profileOption) {
-                profileOption.classList.add('selected');
-            }
         }
 
         function selectPaymentMethod(methodId, sourceEvent) {
@@ -1505,7 +1466,6 @@ option { background: #0b1728; color: #f7fbff; }
                 if (pendingRaw) {
                     const pending = JSON.parse(pendingRaw);
                     // prefill form controls so submitPayment picks them up
-                    selectProfile(pending.profileEmail || pending.profile || '');
                     document.getElementById('fee').value = fee;
                     document.getElementById('fine').value = fine;
                     document.getElementById('transactionId').value = transactionId;
