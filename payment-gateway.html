@@ -924,7 +924,11 @@ option { background: #0b1728; color: #f7fbff; }
         async function verifyDepositEligibility(user) {
             if (!user) throw new Error('Deposit করতে আগে login করুন।');
             const token = await user.getIdToken();
-            const response = await fetch('/api/company-approvals', {
+            const isNativeApp = Boolean(window.Capacitor
+                && typeof window.Capacitor.isNativePlatform === 'function'
+                && window.Capacitor.isNativePlatform());
+            const apiBase = isNativeApp ? 'https://sbryms.vercel.app' : window.location.origin;
+            const response = await fetch(`${apiBase}/api/company-approvals`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -937,7 +941,7 @@ option { background: #0b1728; color: #f7fbff; }
             try {
                 result = resultText ? JSON.parse(resultText) : {};
             } catch (error) {
-                throw new Error('Payment server থেকে সঠিক response পাওয়া যায়নি। আবার চেষ্টা করুন।');
+                throw new Error('Payment server থেকে সঠিক response পাওয়া যায়নি। ইন্টারনেট/Server connection পরীক্ষা করে আবার চেষ্টা করুন।');
             }
             if (!response.ok) throw new Error(result.error || 'Eligibility যাচাই করা যায়নি।');
             if (!result.canPayDeposit && result.overdueLoans && result.overdueLoans.length) {
@@ -1048,7 +1052,11 @@ option { background: #0b1728; color: #f7fbff; }
             const batch = db.batch();
             const paymentRef = db.collection('payments').doc(payment.id);
             const adminNotificationRef = db.collection('notifications').doc();
-            const contactResponse = await fetch('/api/company-approvals', {
+            const isNativeApp = Boolean(window.Capacitor
+                && typeof window.Capacitor.isNativePlatform === 'function'
+                && window.Capacitor.isNativePlatform());
+            const apiBase = isNativeApp ? 'https://sbryms.vercel.app' : window.location.origin;
+            const contactResponse = await fetch(`${apiBase}/api/company-approvals`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -1061,7 +1069,7 @@ option { background: #0b1728; color: #f7fbff; }
             try {
                 contactResult = contactText ? JSON.parse(contactText) : {};
             } catch (error) {
-                throw new Error('Payment server থেকে সঠিক response পাওয়া যায়নি। আবার চেষ্টা করুন।');
+                throw new Error('Payment server থেকে সঠিক response পাওয়া যায়নি। ইন্টারনেট/Server connection পরীক্ষা করে আবার চেষ্টা করুন।');
             }
             if (!contactResponse.ok) throw new Error(contactResult.error || 'Manager contact পাওয়া যায়নি।');
             const managerEmail = String(contactResult.email || 'sbrymsteam@gmail.com').trim().toLowerCase();
