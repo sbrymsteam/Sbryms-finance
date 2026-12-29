@@ -168,12 +168,17 @@
         <main class="main">
             <header class="topbar">
                 <div><h1>Good morning, <span id="userName">Member</span> 👋</h1><p>Here is your company financial overview.</p></div>
-                <div class="top-actions"><button class="icon-btn" type="button" aria-label="Search">⌕</button><button class="icon-btn" type="button" aria-label="Notifications">♢</button><button class="icon-btn" id="categoryMenuButton" type="button" aria-label="Category totals" aria-expanded="false">⋮</button><div class="category-menu" id="categoryMenu"><h3>Category totals</h3><div class="category-breakdown"><div class="category-row"><span>Total Deposit</span><strong id="categoryContributions">৳0</strong></div><div class="category-row"><span>Project profit</span><strong id="categoryProjectProfit">৳0</strong></div><div class="category-row"><span>Donation</span><strong id="categoryDonation">৳0</strong></div><div class="category-row"><span>Fine</span><strong id="categoryFine">৳0</strong></div></div></div><div class="user-chip"><span class="avatar" id="userInitial">S</span><span id="userEmail">Member</span></div></div>
+                <div class="top-actions"><button class="icon-btn" type="button" aria-label="Search">⌕</button><button class="icon-btn" type="button" aria-label="Notifications">♢</button><button class="icon-btn" id="categoryMenuButton" type="button" aria-label="Category totals" aria-expanded="false">⋮</button><div class="category-menu" id="categoryMenu"><h3>Category totals</h3><div class="category-breakdown"><div class="category-row"><span>Total Deposit</span><strong id="categoryContributions">৳0</strong></div><div class="category-row"><span>Project profit</span><strong id="categoryProjectProfit">৳0</strong></div><div class="category-row"><span>Donation</span><strong id="categoryDonation">৳0</strong></div><div class="category-row"><span>Fine</span><strong id="categoryFine">৳0</strong></div><div class="category-row"><span>Total Expense</span><strong id="categoryExpense">৳0</strong></div><div class="category-row"><span>Running Loan</span><strong id="categoryRunningLoan">৳0</strong></div><div class="category-row"><span>Loss</span><strong id="categoryLoss">৳0</strong></div></div></div><div class="user-chip"><span class="avatar" id="userInitial">S</span><span id="userEmail">Member</span></div></div>
             </header>
             <section class="metrics">
                 <article class="metric"><div class="metric-head"><span>Total Balance</span><span class="metric-icon">৳</span></div><strong id="dashboardBalance">৳0</strong><em>Live company total</em></article>
                 <article class="metric"><div class="metric-head"><span>Total Deposit</span><span class="metric-icon">↗</span></div><strong id="dashboardContributions">৳0</strong><em id="dashboardContributionsMonth">All years: ৳0</em></article>
-                <article class="metric"><div class="metric-head"><span>Project profit / Donation</span><span class="metric-icon" style="color:var(--orange);background:rgba(255,189,101,.12)">↘</span></div><strong id="dashboardProjectDonation">৳0</strong><em id="dashboardProfitDonationDetail">Profit ৳0 · Donation ৳0</em></article>
+                <article class="metric"><div class="metric-head"><span>Total Project</span><span class="metric-icon" style="color:var(--orange);background:rgba(255,189,101,.12)">▦</span></div><strong id="dashboardProject">৳0</strong><em id="dashboardProjectDetail">Project budget total</em></article>
+                <article class="metric"><div class="metric-head"><span>Total Donation</span><span class="metric-icon" style="color:#c59cff;background:rgba(197,156,255,.12)">♥</span></div><strong id="dashboardDonation">৳0</strong><em>All donation records</em></article>
+                <article class="metric"><div class="metric-head"><span>Total Fine</span><span class="metric-icon" style="color:#ff9ab1;background:rgba(255,154,177,.12)">!</span></div><strong id="dashboardFine">৳0</strong><em>Confirmed fine total</em></article>
+                <article class="metric"><div class="metric-head"><span>Total Expense</span><span class="metric-icon" style="color:#ff9ab1;background:rgba(255,154,177,.12)">↘</span></div><strong id="dashboardExpense">৳0</strong><em id="dashboardExpenseDetail">All expense records</em></article>
+                <article class="metric"><div class="metric-head"><span>Running Loan</span><span class="metric-icon" style="color:#65c7ff;background:rgba(101,199,255,.12)">↗</span></div><strong id="dashboardRunningLoan">৳0</strong><em>Outstanding principal</em></article>
+                <article class="metric"><div class="metric-head"><span>Loss</span><span class="metric-icon" style="color:#ff9ab1;background:rgba(255,154,177,.12)">−</span></div><strong id="dashboardLoss">৳0</strong><em id="dashboardLossDetail">Negative project earning</em></article>
             </section>
             <section class="dashboard-grid">
                 <article class="card"><div class="card-header"><h2>Financial performance</h2><span>Last 6 months ▾</span></div><div class="chart"><svg viewBox="0 0 700 200" preserveAspectRatio="none" aria-label="Financial performance chart"><defs><linearGradient id="area" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#55dfbd" stop-opacity=".35"/><stop offset="1" stop-color="#55dfbd" stop-opacity="0"/></linearGradient></defs><path d="M0 166 C70 150 75 118 140 133 S210 95 275 112 S340 48 405 78 S480 70 535 89 S620 28 700 48 L700 200 L0 200Z" fill="url(#area)"/><path d="M0 166 C70 150 75 118 140 133 S210 95 275 112 S340 48 405 78 S480 70 535 89 S620 28 700 48" fill="none" stroke="#55dfbd" stroke-width="4"/></svg></div><div class="chart-caption"><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span></div></article>
@@ -231,25 +236,49 @@
             }
 
             const projects = readIdentityRows('sbryms_projects_v1');
+            const projectBudgetTotal = projects.reduce((sum, project) => sum + (Number(project.budget) || 0), 0);
             const projectProfit = projects.reduce((sum, project) => {
                 const explicitProfit = Number(project.profit ?? project.projectProfit ?? project.earning ?? project.revenue);
-                if (Number.isFinite(explicitProfit)) return sum + Math.max(0, explicitProfit);
-                const budget = Number(project.budget) || 0;
-                const spent = Number(project.spent) || 0;
-                return sum + (budget > 0 && spent <= budget ? 0 : 0);
+                return Number.isFinite(explicitProfit) ? sum + Math.max(0, explicitProfit) : sum;
+            }, 0);
+            const projectLoss = projects.reduce((sum, project) => {
+                const lossFields = [project.loss, project.projectLoss, project.earning, project.profit];
+                const negativeValue = lossFields
+                    .map(Number)
+                    .filter(value => Number.isFinite(value) && value < 0)
+                    .reduce((largest, value) => Math.abs(value) > Math.abs(largest) ? value : largest, 0);
+                return sum + (negativeValue < 0 ? Math.abs(negativeValue) : 0);
             }, 0);
             const donations = readIdentityRows('sbryms_donation_v1', 'sbryms_donations_v1');
             const donationTotal = donations.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+            const expenses = readIdentityRows('sbryms_expenses_v1');
+            const expenseTotal = expenses.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+            const loans = readIdentityRows('sbryms_loans');
+            const runningLoanTotal = loans.reduce((sum, loan) => {
+                if (loan.status === 'Paid' || loan.loanStatus === 'Paid') return sum;
+                const remaining = Number(loan.remaining);
+                return sum + (Number.isFinite(remaining) ? Math.max(0, remaining) : Math.max(0, Number(loan.amount) || 0));
+            }, 0);
 
             document.getElementById('categoryContributions').textContent = dashboardMoney(contributionTotal);
             document.getElementById('categoryProjectProfit').textContent = dashboardMoney(projectProfit);
             document.getElementById('categoryDonation').textContent = dashboardMoney(donationTotal);
             document.getElementById('categoryFine').textContent = dashboardMoney(fineTotal);
+            document.getElementById('categoryExpense').textContent = dashboardMoney(expenseTotal);
+            document.getElementById('categoryRunningLoan').textContent = dashboardMoney(runningLoanTotal);
+            document.getElementById('categoryLoss').textContent = dashboardMoney(projectLoss);
             document.getElementById('dashboardContributions').textContent = dashboardMoney(contributionTotal);
             document.getElementById('dashboardContributionsMonth').textContent = `All years: ${dashboardMoney(contributionTotal)} · This month: ${dashboardMoney(monthlyContribution)}`;
-            document.getElementById('dashboardProjectDonation').textContent = dashboardMoney(projectProfit + donationTotal);
-            document.getElementById('dashboardProfitDonationDetail').textContent = `Profit ${dashboardMoney(projectProfit)} · Donation ${dashboardMoney(donationTotal)}`;
-            document.getElementById('dashboardBalance').textContent = dashboardMoney(contributionTotal + projectProfit + donationTotal - fineTotal);
+            document.getElementById('dashboardProject').textContent = dashboardMoney(projectBudgetTotal);
+            document.getElementById('dashboardProjectDetail').textContent = `Profit ${dashboardMoney(projectProfit)} · Budget ${dashboardMoney(projectBudgetTotal)}`;
+            document.getElementById('dashboardDonation').textContent = dashboardMoney(donationTotal);
+            document.getElementById('dashboardFine').textContent = dashboardMoney(fineTotal);
+            document.getElementById('dashboardExpense').textContent = dashboardMoney(expenseTotal);
+            document.getElementById('dashboardExpenseDetail').textContent = `${expenseTotal > 0 ? 'All expense records' : 'No expense records'}`;
+            document.getElementById('dashboardRunningLoan').textContent = dashboardMoney(runningLoanTotal);
+            document.getElementById('dashboardLoss').textContent = dashboardMoney(projectLoss);
+            document.getElementById('dashboardLossDetail').textContent = projectLoss > 0 ? 'Negative project earning' : 'No negative project earning';
+            document.getElementById('dashboardBalance').textContent = dashboardMoney(contributionTotal + projectProfit + donationTotal - fineTotal - expenseTotal - projectLoss);
         }
 
         const categoryMenuButton = document.getElementById('categoryMenuButton');
