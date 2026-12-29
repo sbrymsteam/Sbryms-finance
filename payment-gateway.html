@@ -1120,28 +1120,6 @@ option { background: #0b1728; color: #f7fbff; }
                         ? `${Number(detail.year)}-${String(dueMonth + 1).padStart(2, '0')}-${String(dueDay).padStart(2, '0')}`
                         : ''
                 }, { merge: true });
-                const detailRef = db.collection('deposit_period_details')
-                    .doc(`${signedInUser.uid}_${detail.year}_${detail.month}_${detail.dateRange}`);
-                batch.set(detailRef, {
-                    userId: signedInUser.uid,
-                    profileEmail,
-                    profileName: payment.profileName,
-                    year: detail.year,
-                    month: detail.month,
-                    dateRange: detail.dateRange,
-                    status,
-                    fee: detail.fee,
-                    fine: detail.fine,
-                    total: detail.fee + detail.fine,
-                    paidAt: status === 'Paid' ? firebase.firestore.Timestamp.fromDate(paidAt) : null,
-                    daysLate: detail.daysLate,
-                    star: detail.star,
-                    paymentId: payment.id,
-                    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-                    dueDate: dueMonth >= 0
-                        ? `${Number(detail.year)}-${String(dueMonth + 1).padStart(2, '0')}-${String(dueDay).padStart(2, '0')}`
-                        : ''
-                }, { merge: true });
             });
             await batch.commit();
             return { coveredDetails, managerEmail };
