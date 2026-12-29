@@ -173,7 +173,7 @@
             <section class="metrics">
                 <article class="metric"><div class="metric-head"><span>Total Balance</span><span class="metric-icon">৳</span></div><strong id="dashboardBalance">৳0</strong><em>Live company total</em></article>
                 <article class="metric"><div class="metric-head"><span>Total Deposit</span><span class="metric-icon">↗</span></div><strong id="dashboardContributions">৳0</strong><em id="dashboardContributionsMonth">All years: ৳0</em></article>
-                <article class="metric"><div class="metric-head"><span>Total Project</span><span class="metric-icon" style="color:var(--orange);background:rgba(255,189,101,.12)">▦</span></div><strong id="dashboardProject">৳0</strong><em id="dashboardProjectDetail">Project budget total</em></article>
+                <article class="metric"><div class="metric-head"><span>Project Profit</span><span class="metric-icon" style="color:var(--orange);background:rgba(255,189,101,.12)">▦</span></div><strong id="dashboardProject">৳0</strong><em id="dashboardProjectDetail">Project profit total</em></article>
                 <article class="metric"><div class="metric-head"><span>Total Donation</span><span class="metric-icon" style="color:#c59cff;background:rgba(197,156,255,.12)">♥</span></div><strong id="dashboardDonation">৳0</strong><em>All donation records</em></article>
                 <article class="metric"><div class="metric-head"><span>Total Fine</span><span class="metric-icon" style="color:#ff9ab1;background:rgba(255,154,177,.12)">!</span></div><strong id="dashboardFine">৳0</strong><em>Confirmed fine total</em></article>
                 <article class="metric"><div class="metric-head"><span>Total Expense</span><span class="metric-icon" style="color:#ff9ab1;background:rgba(255,154,177,.12)">↘</span></div><strong id="dashboardExpense">৳0</strong><em id="dashboardExpenseDetail">All expense records</em></article>
@@ -269,7 +269,7 @@
             document.getElementById('categoryLoss').textContent = dashboardMoney(projectLoss);
             document.getElementById('dashboardContributions').textContent = dashboardMoney(contributionTotal);
             document.getElementById('dashboardContributionsMonth').textContent = `All years: ${dashboardMoney(contributionTotal)} · This month: ${dashboardMoney(monthlyContribution)}`;
-            document.getElementById('dashboardProject').textContent = dashboardMoney(projectBudgetTotal);
+            document.getElementById('dashboardProject').textContent = dashboardMoney(projectProfit);
             document.getElementById('dashboardProjectDetail').textContent = `Profit ${dashboardMoney(projectProfit)} · Budget ${dashboardMoney(projectBudgetTotal)}`;
             document.getElementById('dashboardDonation').textContent = dashboardMoney(donationTotal);
             document.getElementById('dashboardFine').textContent = dashboardMoney(fineTotal);
