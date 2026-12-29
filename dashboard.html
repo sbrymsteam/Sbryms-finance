@@ -168,11 +168,11 @@
         <main class="main">
             <header class="topbar">
                 <div><h1>Good morning, <span id="userName">Member</span> 👋</h1><p>Here is your company financial overview.</p></div>
-                <div class="top-actions"><button class="icon-btn" type="button" aria-label="Search">⌕</button><button class="icon-btn" type="button" aria-label="Notifications">♢</button><button class="icon-btn" id="categoryMenuButton" type="button" aria-label="Category totals" aria-expanded="false">⋮</button><div class="category-menu" id="categoryMenu"><h3>Category totals</h3><div class="category-breakdown"><div class="category-row"><span>Monthly contribution</span><strong id="categoryContributions">৳0</strong></div><div class="category-row"><span>Project profit</span><strong id="categoryProjectProfit">৳0</strong></div><div class="category-row"><span>Donation</span><strong id="categoryDonation">৳0</strong></div><div class="category-row"><span>Fine</span><strong id="categoryFine">৳0</strong></div></div></div><div class="user-chip"><span class="avatar" id="userInitial">S</span><span id="userEmail">Member</span></div></div>
+                <div class="top-actions"><button class="icon-btn" type="button" aria-label="Search">⌕</button><button class="icon-btn" type="button" aria-label="Notifications">♢</button><button class="icon-btn" id="categoryMenuButton" type="button" aria-label="Category totals" aria-expanded="false">⋮</button><div class="category-menu" id="categoryMenu"><h3>Category totals</h3><div class="category-breakdown"><div class="category-row"><span>Total Deposit</span><strong id="categoryContributions">৳0</strong></div><div class="category-row"><span>Project profit</span><strong id="categoryProjectProfit">৳0</strong></div><div class="category-row"><span>Donation</span><strong id="categoryDonation">৳0</strong></div><div class="category-row"><span>Fine</span><strong id="categoryFine">৳0</strong></div></div></div><div class="user-chip"><span class="avatar" id="userInitial">S</span><span id="userEmail">Member</span></div></div>
             </header>
             <section class="metrics">
                 <article class="metric"><div class="metric-head"><span>Total Balance</span><span class="metric-icon">৳</span></div><strong id="dashboardBalance">৳0</strong><em>Live company total</em></article>
-                <article class="metric"><div class="metric-head"><span>Monthly contribution</span><span class="metric-icon">↗</span></div><strong id="dashboardContributions">৳0</strong><em id="dashboardContributionsMonth">This month: ৳0</em></article>
+                <article class="metric"><div class="metric-head"><span>Total Deposit</span><span class="metric-icon">↗</span></div><strong id="dashboardContributions">৳0</strong><em id="dashboardContributionsMonth">All years: ৳0</em></article>
                 <article class="metric"><div class="metric-head"><span>Project profit / Donation</span><span class="metric-icon" style="color:var(--orange);background:rgba(255,189,101,.12)">↘</span></div><strong id="dashboardProjectDonation">৳0</strong><em id="dashboardProfitDonationDetail">Profit ৳0 · Donation ৳0</em></article>
                 <article class="metric"><div class="metric-head"><span>Team Members</span><span class="metric-icon" style="color:var(--blue);background:rgba(85,168,255,.12)">♧</span></div><strong>128</strong><em style="color:var(--blue)">+8 this month</em></article>
             </section>
@@ -218,12 +218,14 @@
                 const paidPeriods = await firebase.firestore().collection('deposit_periods').where('status', '==', 'Paid').get();
                 paidPeriods.forEach(document => {
                     const record = document.data() || {};
-                    contributionTotal += Number(record.fee) || 0;
-                    fineTotal += Number(record.fine) || 0;
+                    const fee = Number(record.fee) || 0;
+                    const fine = Number(record.fine) || 0;
+                    contributionTotal += fee + fine;
+                    fineTotal += fine;
                     const month = record.month != null
                         ? String(record.year || now.getFullYear()).padStart(4, '0') + '-' + String(record.month).padStart(2, '0')
                         : '';
-                    if (month === thisMonth) monthlyContribution += Number(record.fee) || 0;
+                    if (month === thisMonth) monthlyContribution += fee + fine;
                 });
             } catch (error) {
                 console.warn('Could not load dashboard deposit totals:', error);
@@ -245,7 +247,7 @@
             document.getElementById('categoryDonation').textContent = dashboardMoney(donationTotal);
             document.getElementById('categoryFine').textContent = dashboardMoney(fineTotal);
             document.getElementById('dashboardContributions').textContent = dashboardMoney(contributionTotal);
-            document.getElementById('dashboardContributionsMonth').textContent = `This month: ${dashboardMoney(monthlyContribution)}`;
+            document.getElementById('dashboardContributionsMonth').textContent = `All years: ${dashboardMoney(contributionTotal)} · This month: ${dashboardMoney(monthlyContribution)}`;
             document.getElementById('dashboardProjectDonation').textContent = dashboardMoney(projectProfit + donationTotal);
             document.getElementById('dashboardProfitDonationDetail').textContent = `Profit ${dashboardMoney(projectProfit)} · Donation ${dashboardMoney(donationTotal)}`;
             document.getElementById('dashboardBalance').textContent = dashboardMoney(contributionTotal + projectProfit + donationTotal - fineTotal);
