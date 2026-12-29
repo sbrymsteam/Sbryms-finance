@@ -928,14 +928,19 @@ option { background: #0b1728; color: #f7fbff; }
                 && typeof window.Capacitor.isNativePlatform === 'function'
                 && window.Capacitor.isNativePlatform());
             const apiBase = isNativeApp ? 'https://sbryms.vercel.app' : window.location.origin;
-            const response = await fetch(`${apiBase}/api/company-approvals`, {
-                method: 'POST',
+            let response;
+            try {
+                response = await fetch(`${apiBase}/api/company-approvals`, {
+                    method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     Authorization: `Bearer ${token}`
                 },
-                body: JSON.stringify({ action: 'getFinancialEligibility' })
-            });
+                    body: JSON.stringify({ action: 'getFinancialEligibility' })
+                });
+            } catch (error) {
+                throw new Error(`Payment server-এর সাথে সংযোগ করা যায়নি। ইন্টারনেট connection ও ${apiBase} server check করুন।`);
+            }
             const resultText = await response.text();
             let result;
             try {
@@ -1056,14 +1061,19 @@ option { background: #0b1728; color: #f7fbff; }
                 && typeof window.Capacitor.isNativePlatform === 'function'
                 && window.Capacitor.isNativePlatform());
             const apiBase = isNativeApp ? 'https://sbryms.vercel.app' : window.location.origin;
-            const contactResponse = await fetch(`${apiBase}/api/company-approvals`, {
-                method: 'POST',
+            let contactResponse;
+            try {
+                contactResponse = await fetch(`${apiBase}/api/company-approvals`, {
+                    method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     Authorization: `Bearer ${await signedInUser.getIdToken()}`
                 },
-                body: JSON.stringify({ action: 'getManagerContact' })
-            });
+                    body: JSON.stringify({ action: 'getManagerContact' })
+                });
+            } catch (error) {
+                throw new Error(`Manager notification server-এর সাথে সংযোগ করা যায়নি। ${apiBase} server check করুন।`);
+            }
             const contactText = await contactResponse.text();
             let contactResult;
             try {
