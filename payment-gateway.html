@@ -1056,7 +1056,6 @@ option { background: #0b1728; color: #f7fbff; }
             const coveredDetails = getPaymentPeriodDetails(payment, pending, status, paidAt);
             const batch = db.batch();
             const paymentRef = db.collection('payments').doc(payment.id);
-            const adminNotificationRef = db.collection('notifications').doc();
             const isNativeApp = Boolean(window.Capacitor
                 && typeof window.Capacitor.isNativePlatform === 'function'
                 && window.Capacitor.isNativePlatform());
@@ -1092,15 +1091,6 @@ option { background: #0b1728; color: #f7fbff; }
                 status,
                 paidAt: status === 'Paid' ? firebase.firestore.Timestamp.fromDate(paidAt) : null,
                 coveredDueDetails: coveredDetails,
-                createdAt: firebase.firestore.FieldValue.serverTimestamp()
-            });
-            batch.set(adminNotificationRef, {
-                to: managerEmail,
-                subject: `Deposit confirmation required: ৳${payment.total}`,
-                message: `Payment from ${payment.profileName} (${profileEmail}) requires Manager confirmation. Fee: ৳${payment.fee}, Fine: ৳${payment.fine}, Total: ৳${payment.total}. Method: ${payment.paymentMethod}. Period: ${payment.month}/${payment.year}. Transaction: ${payment.transactionId}`,
-                paymentId: payment.id,
-                type: 'payment_confirmation',
-                read: false,
                 createdAt: firebase.firestore.FieldValue.serverTimestamp()
             });
             coveredDetails.forEach(detail => {
@@ -1146,9 +1136,7 @@ option { background: #0b1728; color: #f7fbff; }
                     daysLate: detail.daysLate,
                     star: detail.star,
                     paymentId: payment.id,
-                    dueDate: dueMonth >= 0
-                        ? `${Number(detail.year)}-${String(dueMonth + 1).padStart(2, '0')}-${String(dueDay).padStart(2, '0')}`
-                        : ''
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
                 }, { merge: true });
             });
             await batch.commit();
