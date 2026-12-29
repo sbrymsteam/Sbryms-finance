@@ -397,9 +397,24 @@ module.exports = async function companyApprovals(req, res) {
       const email = String(user.email || '').trim().toLowerCase();
       if (!email) throw httpError(400, 'A verified account email is required.');
       const eligibility = await getMemberEligibility(db, uid);
+      const existingRequests = await db.collection('company_requests')
+        .where('userId', '==', uid)
+        .where('type', '==', 'loan_borrow')
+        .get();
+      const hasPendingApplication = existingRequests.docs.some(document => {
+        const request = document.data() || {};
+        return request.status === 'Pending'
+          || (request.status === 'Approved' && request.loanStatus !== 'Paid');
+      });
+      if (hasPendingApplication) {
+        throw httpError(409, 'আপনার আগে একটি loan আবেদন/running loan আছে। এটি CEO-approved হয়ে পরিশোধ করা ও Manager confirmation পাওয়া পর্যন্ত নতুন আবেদন করা যাবে না।');
+      }
       if (eligibility.hasDepositFine) {
         const firstFine = eligibility.depositFines[0];
         throw httpError(409, `আগে ${firstFine.period} deposit-এর জরিমানা ৳${firstFine.fine} পরিশোধ করে Manager confirmation নিন; তারপর নতুন loan আবেদন করতে পারবেন।`);
+      }
+      if (eligibility.hasUnpaidLoan) {
+        throw httpError(409, 'আপনার আগে থেকে একটি running loan আছে। loanটি সম্পূর্ণ পরিশোধ ও Manager confirmation না পাওয়া পর্যন্ত নতুন loan আবেদন করা যাবে না।');
       }
       if (eligibility.hasOverdueLoan) {
         const firstLoan = eligibility.overdueLoans[0];

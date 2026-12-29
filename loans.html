@@ -765,6 +765,16 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
                     const fine = eligibility.depositFines[0];
                     reasons.push(`আগে ${fine.period} deposit-এর ৳${Number(fine.fine).toLocaleString('bn-BD')} জরিমানা পরিশোধ করে Manager confirmation নিন।`);
                 }
+                const activeLoanRequest = loanRequests.find(request =>
+                    request.status === 'Pending'
+                    || (request.status === 'Approved' && request.loanStatus !== 'Paid')
+                );
+                if (activeLoanRequest) {
+                    reasons.push('আপনার আগে একটি loan আবেদন/running loan আছে। এটি শেষ না হওয়া পর্যন্ত নতুন আবেদন করা যাবে না।');
+                }
+                if (eligibility.hasUnpaidLoan) {
+                    reasons.push('আপনার আগে থেকে একটি running loan আছে। loanটি সম্পূর্ণ পরিশোধ ও Manager confirmation পাওয়া পর্যন্ত নতুন loan আবেদন করা যাবে না।');
+                }
                 if (eligibility.overdueLoans?.length) {
                     const loan = eligibility.overdueLoans[0];
                     reasons.push(`আগে overdue loan-এর ৳${Number(loan.amount).toLocaleString('bn-BD')} পরিশোধ করে Manager confirmation নিন।`);
