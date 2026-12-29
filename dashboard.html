@@ -168,14 +168,15 @@
         <main class="main">
             <header class="topbar">
                 <div><h1>Good morning, <span id="userName">Member</span> 👋</h1><p>Here is your company financial overview.</p></div>
-                <div class="top-actions"><button class="icon-btn" type="button" aria-label="Search">⌕</button><button class="icon-btn" type="button" aria-label="Notifications">♢</button><button class="icon-btn" id="categoryMenuButton" type="button" aria-label="Category totals" aria-expanded="false">⋮</button><div class="category-menu" id="categoryMenu"><h3>Category totals</h3><div class="category-breakdown"><div class="category-row"><span>Total Deposit</span><strong id="categoryContributions">৳0</strong></div><div class="category-row"><span>Project profit</span><strong id="categoryProjectProfit">৳0</strong></div><div class="category-row"><span>Donation</span><strong id="categoryDonation">৳0</strong></div><div class="category-row"><span>Fine</span><strong id="categoryFine">৳0</strong></div><div class="category-row"><span>Total Expense</span><strong id="categoryExpense">৳0</strong></div><div class="category-row"><span>Running Loan</span><strong id="categoryRunningLoan">৳0</strong></div><div class="category-row"><span>Loss</span><strong id="categoryLoss">৳0</strong></div></div></div><div class="user-chip"><span class="avatar" id="userInitial">S</span><span id="userEmail">Member</span></div></div>
+                <div class="top-actions"><button class="icon-btn" type="button" aria-label="Search">⌕</button><button class="icon-btn" type="button" aria-label="Notifications">♢</button><button class="icon-btn" id="categoryMenuButton" type="button" aria-label="Category totals" aria-expanded="false">⋮</button><div class="category-menu" id="categoryMenu"><h3>Category totals</h3><div class="category-breakdown"><div class="category-row"><span>Total Deposit</span><strong id="categoryContributions">৳0</strong></div><div class="category-row"><span>Project profit</span><strong id="categoryProjectProfit">৳0</strong></div><div class="category-row"><span>Donation</span><strong id="categoryDonation">৳0</strong></div><div class="category-row"><span>Loan Fine</span><strong id="categoryLoanFine">৳0</strong></div><div class="category-row"><span>Deposit Fine</span><strong id="categoryDepositFine">৳0</strong></div><div class="category-row"><span>Total Expense</span><strong id="categoryExpense">৳0</strong></div><div class="category-row"><span>Running Loan</span><strong id="categoryRunningLoan">৳0</strong></div><div class="category-row"><span>Loss</span><strong id="categoryLoss">৳0</strong></div></div></div><div class="user-chip"><span class="avatar" id="userInitial">S</span><span id="userEmail">Member</span></div></div>
             </header>
             <section class="metrics">
                 <article class="metric"><div class="metric-head"><span>Total Balance</span><span class="metric-icon">৳</span></div><strong id="dashboardBalance">৳0</strong><em>Live company total</em></article>
                 <article class="metric"><div class="metric-head"><span>Total Deposit</span><span class="metric-icon">↗</span></div><strong id="dashboardContributions">৳0</strong><em id="dashboardContributionsMonth">All years: ৳0</em></article>
                 <article class="metric"><div class="metric-head"><span>Project Profit</span><span class="metric-icon" style="color:var(--orange);background:rgba(255,189,101,.12)">▦</span></div><strong id="dashboardProject">৳0</strong><em id="dashboardProjectDetail">Project profit total</em></article>
                 <article class="metric"><div class="metric-head"><span>Total Donation</span><span class="metric-icon" style="color:#c59cff;background:rgba(197,156,255,.12)">♥</span></div><strong id="dashboardDonation">৳0</strong><em>All donation records</em></article>
-                <article class="metric"><div class="metric-head"><span>Total Fine</span><span class="metric-icon" style="color:#ff9ab1;background:rgba(255,154,177,.12)">!</span></div><strong id="dashboardFine">৳0</strong><em>Confirmed fine total</em></article>
+                <article class="metric"><div class="metric-head"><span>Loan Fine</span><span class="metric-icon" style="color:#ff9ab1;background:rgba(255,154,177,.12)">!</span></div><strong id="dashboardLoanFine">৳0</strong><em>Current loan fine total</em></article>
+                <article class="metric"><div class="metric-head"><span>Deposit Fine</span><span class="metric-icon" style="color:#ffb48a;background:rgba(255,180,138,.12)">!</span></div><strong id="dashboardDepositFine">৳0</strong><em>Paid deposit fine total</em></article>
                 <article class="metric"><div class="metric-head"><span>Total Expense</span><span class="metric-icon" style="color:#ff9ab1;background:rgba(255,154,177,.12)">↘</span></div><strong id="dashboardExpense">৳0</strong><em id="dashboardExpenseDetail">All expense records</em></article>
                 <article class="metric"><div class="metric-head"><span>Running Loan</span><span class="metric-icon" style="color:#65c7ff;background:rgba(101,199,255,.12)">↗</span></div><strong id="dashboardRunningLoan">৳0</strong><em>Outstanding principal</em></article>
                 <article class="metric"><div class="metric-head"><span>Loss</span><span class="metric-icon" style="color:#ff9ab1;background:rgba(255,154,177,.12)">−</span></div><strong id="dashboardLoss">৳0</strong><em id="dashboardLossDetail">Negative project earning</em></article>
@@ -215,7 +216,7 @@
             const now = new Date();
             const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
             let contributionTotal = 0;
-            let fineTotal = 0;
+            let depositFineTotal = 0;
             let monthlyContribution = 0;
 
             try {
@@ -225,7 +226,7 @@
                     const fee = Number(record.fee) || 0;
                     const fine = Number(record.fine) || 0;
                     contributionTotal += fee + fine;
-                    fineTotal += fine;
+                    depositFineTotal += fine;
                     const month = record.month != null
                         ? String(record.year || now.getFullYear()).padStart(4, '0') + '-' + String(record.month).padStart(2, '0')
                         : '';
@@ -254,16 +255,25 @@
             const expenses = readIdentityRows('sbryms_expenses_v1');
             const expenseTotal = expenses.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
             const loans = readIdentityRows('sbryms_loans');
+            let loanFineTotal = 0;
             const runningLoanTotal = loans.reduce((sum, loan) => {
                 if (loan.status === 'Paid' || loan.loanStatus === 'Paid') return sum;
+                const amount = Math.max(0, Number(loan.amount) || 0);
                 const remaining = Number(loan.remaining);
-                return sum + (Number.isFinite(remaining) ? Math.max(0, remaining) : Math.max(0, Number(loan.amount) || 0));
+                const outstanding = Number.isFinite(remaining) ? Math.max(0, remaining) : amount;
+                const explicitFine = [loan.lateFine, loan.lateInterest, loan.fine]
+                    .map(Number)
+                    .filter(Number.isFinite)
+                    .reduce((fineSum, value) => fineSum + Math.max(0, value), 0);
+                loanFineTotal += explicitFine > 0 ? explicitFine : Math.max(0, outstanding - amount);
+                return sum + outstanding;
             }, 0);
 
             document.getElementById('categoryContributions').textContent = dashboardMoney(contributionTotal);
             document.getElementById('categoryProjectProfit').textContent = dashboardMoney(projectProfit);
             document.getElementById('categoryDonation').textContent = dashboardMoney(donationTotal);
-            document.getElementById('categoryFine').textContent = dashboardMoney(fineTotal);
+            document.getElementById('categoryLoanFine').textContent = dashboardMoney(loanFineTotal);
+            document.getElementById('categoryDepositFine').textContent = dashboardMoney(depositFineTotal);
             document.getElementById('categoryExpense').textContent = dashboardMoney(expenseTotal);
             document.getElementById('categoryRunningLoan').textContent = dashboardMoney(runningLoanTotal);
             document.getElementById('categoryLoss').textContent = dashboardMoney(projectLoss);
@@ -272,13 +282,14 @@
             document.getElementById('dashboardProject').textContent = dashboardMoney(projectProfit);
             document.getElementById('dashboardProjectDetail').textContent = `Profit ${dashboardMoney(projectProfit)} · Budget ${dashboardMoney(projectBudgetTotal)}`;
             document.getElementById('dashboardDonation').textContent = dashboardMoney(donationTotal);
-            document.getElementById('dashboardFine').textContent = dashboardMoney(fineTotal);
+            document.getElementById('dashboardLoanFine').textContent = dashboardMoney(loanFineTotal);
+            document.getElementById('dashboardDepositFine').textContent = dashboardMoney(depositFineTotal);
             document.getElementById('dashboardExpense').textContent = dashboardMoney(expenseTotal);
             document.getElementById('dashboardExpenseDetail').textContent = `${expenseTotal > 0 ? 'All expense records' : 'No expense records'}`;
             document.getElementById('dashboardRunningLoan').textContent = dashboardMoney(runningLoanTotal);
             document.getElementById('dashboardLoss').textContent = dashboardMoney(projectLoss);
             document.getElementById('dashboardLossDetail').textContent = projectLoss > 0 ? 'Negative project earning' : 'No negative project earning';
-            document.getElementById('dashboardBalance').textContent = dashboardMoney(contributionTotal + projectProfit + donationTotal - fineTotal - expenseTotal - projectLoss);
+            document.getElementById('dashboardBalance').textContent = dashboardMoney(contributionTotal + projectProfit + donationTotal - depositFineTotal - loanFineTotal - expenseTotal - projectLoss);
         }
 
         const categoryMenuButton = document.getElementById('categoryMenuButton');
