@@ -1846,6 +1846,10 @@ ue {
                 snapshot.forEach(document => {
                     const status = document.data() || {};
                     if (!status.profileEmail || !status.year || !status.month || !status.dateRange) return;
+                    if (status.status === 'Failed Payment') {
+                        try { localStorage.removeItem('pending_payment'); } catch (error) {}
+                        try { localStorage.removeItem('last_completed_payment'); } catch (error) {}
+                    }
                     depositPeriodStatuses.set(
                         `${String(status.profileEmail).trim().toLowerCase()}|${Number(status.year)}|${Number(status.month)}|${status.dateRange}`,
                         status
@@ -1873,6 +1877,9 @@ ue {
             personalPeriodDetails = new Map();
             detailSnapshot.forEach(document => {
                 const detail = document.data() || {};
+                if (detail.status === 'Failed Payment') {
+                    detail.status = 'Unpaid';
+                }
                 personalPeriodDetails.set(
                     `${String(detail.profileEmail || '').trim().toLowerCase()}|${Number(detail.year)}|${Number(detail.month)}|${detail.dateRange}`,
                     detail
@@ -2806,7 +2813,9 @@ ue {
                 showToast('শুধু নিজের account-এর payment করা যাবে।');
                 return;
             }
-            if (isPeriodPaymentSubmitted(row)) {
+            const periodStatus = getPeriodStatus(row);
+            const retryRejectedPayment = periodStatus && periodStatus.status === 'Failed Payment';
+            if (!retryRejectedPayment && isPeriodPaymentSubmitted(row)) {
                 showToast('এই period-এর payment ইতিমধ্যে submit হয়েছে।');
                 return;
             }
@@ -2840,6 +2849,10 @@ ue {
                         profileEmail: item.profileEmail,
                         name: item.name
                     }));
+                if (retryRejectedPayment) {
+                    localStorage.removeItem('last_completed_payment');
+                    localStorage.removeItem('pending_payment');
+                }
                 // Save full row to localStorage so payment page can pre-fill every field
                 localStorage.setItem('pending_payment', JSON.stringify({
                     ...row,
