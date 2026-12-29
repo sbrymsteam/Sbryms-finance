@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sbryms-finance-v131';
+const CACHE_NAME = 'sbryms-finance-v132';
 const CALL_STATE_CACHE = 'sbryms-call-state-v1';
 const urlsToCache = [
   '/',
