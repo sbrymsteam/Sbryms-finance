@@ -637,8 +637,9 @@ module.exports = async function companyApprovals(req, res) {
         transaction.set(notificationRef, {
           to: String(repaymentData.email || '').trim().toLowerCase(),
           subject: decision === 'Paid' ? 'Loan repayment confirmed' : 'Loan repayment could not be confirmed',
+          title: decision === 'Paid' ? 'আপনার loan payment সফল হয়েছে' : 'Loan repayment rejected',
           message: decision === 'Paid'
-            ? `Manager আপনার ৳${Number(repaymentData.amount || 0).toLocaleString('en-BD')} loan repayment confirm করেছেন।`
+            ? `আপনার ৳${Number(repaymentData.amount || 0).toLocaleString('en-BD')} loan repayment সফলভাবে confirm হয়েছে। এখন আপনার loan payment সম্পূর্ণ হয়েছে।${note ? ` Note: ${note}` : ''}`
             : `Manager আপনার loan repayment confirm করতে পারেননি.${note ? ` কারণ: ${note}` : ''}`,
           type: decision === 'Paid' ? 'loan_repayment_paid' : 'loan_repayment_failed',
           repaymentId,
@@ -723,14 +724,20 @@ module.exports = async function companyApprovals(req, res) {
             updatedAt: FieldValue.serverTimestamp()
           }, { merge: true });
         });
+        const periodText = details.map(detail => {
+          const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+          return `${monthNames[Math.max(0, detail.month - 1)]} ${detail.year} (${detail.dateRange})`;
+        }).join(', ');
         transaction.set(notificationRef, {
           to: String(payment.profileEmail || '').trim().toLowerCase(),
           subject: decision === 'Paid' ? 'Deposit payment confirmed' : 'Deposit payment rejected',
+          title: decision === 'Paid' ? 'আপনার deposit payment সফল হয়েছে' : 'Deposit payment rejected',
           message: decision === 'Paid'
-            ? `Manager ৳${(fee + fine).toLocaleString('en-BD')} deposit payment confirmed.${note ? ` Note: ${note}` : ''}`
+            ? `আপনার ${periodText} period-এর ৳${(fee + fine).toLocaleString('en-BD')} payment সফলভাবে confirm হয়েছে।${note ? ` Note: ${note}` : ''}`
             : `Manager could not confirm your ৳${Number(payment.total || 0).toLocaleString('en-BD')} payment.${note ? ` Reason: ${note}` : ''}`,
           type: decision === 'Paid' ? 'payment_paid' : 'payment_failed',
           paymentId,
+          periodText: decision === 'Paid' ? periodText : '',
           read: false,
           createdAt: FieldValue.serverTimestamp()
         });
