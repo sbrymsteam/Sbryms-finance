@@ -180,6 +180,7 @@
         <article class="request" data-payment-card="${escapeHtml(item.id)}" data-recipient="${escapeHtml(item.profileEmail || '')}">
           <strong>৳${Number(item.total || 0).toLocaleString('bn-BD')} · ${escapeHtml(item.paymentMethod || 'Payment')}</strong>
           <p>${escapeHtml(item.profileName || item.profileEmail)} · ${escapeHtml(item.profileEmail)}</p>
+          <p class="muted">Pending deposit payment — নিচে Confirm বা Reject করুন।</p>
           <p>Transaction: ${escapeHtml(item.transactionId || 'N/A')} · Period: ${escapeHtml(item.month || '')}/${escapeHtml(item.year || '')} (${escapeHtml(item.dateRange || '')})</p>
           <p>${escapeHtml(item.notes || 'কোনো অতিরিক্ত note নেই')}</p>
           <textarea class="review-note" maxlength="500" placeholder="Reject reason বা review note (ঐচ্ছিক)"></textarea>

@@ -631,7 +631,7 @@ option { background: #0b1728; color: #f7fbff; }
             <!-- Buttons -->
             <div class="button-group">
                 <button type="reset" class="btn-reset">Cancel</button>
-                <button type="submit" class="btn-submit" id="submitPaymentButton" disabled>Submit</button>
+                <button type="submit" class="btn-submit" id="submitPaymentButton" disabled>পেমেন্ট সংরক্ষণ করুন</button>
             </div>
         </form>
 
@@ -1261,7 +1261,9 @@ option { background: #0b1728; color: #f7fbff; }
                     `payment-pending-${payment.id}`
                 );
                 localStorage.removeItem('pending_payment');
-                showSuccess('Payment জমা হয়েছে। Manager confirmation-এর পর Paid status দেখাবে।');
+                showSuccess(selectedPaymentMethod === 'cash'
+                    ? 'Cash payment Manager-এর কাছে পাঠানো হয়েছে। Approval page-এ Manager Confirm বা Reject করবেন।'
+                    : 'Payment জমা হয়েছে। Manager confirmation-এর পর Paid status দেখাবে।');
                 loadTransactionHistory();
                 setTimeout(() => { window.location.href = 'deposit.html'; }, 1800);
                 paymentSubmissionInProgress = false;
