@@ -2203,7 +2203,17 @@ ue {
                             summary && ['Pending', 'Pending Confirmation'].includes(summary.status)
                             || detail && ['Pending', 'Pending Confirmation'].includes(detail.status)
                         );
-                        const failed = !paid && Boolean(summary && summary.status === 'Failed Payment');
+                        const failedByHistory = personalPaymentHistory.some(payment =>
+                            payment.status === 'Failed Payment'
+                            && Number(payment.year) === Number(row.year)
+                            && Number(payment.month) === Number(months.indexOf(String(row.date).split(' ')[0]) + 1)
+                            && payment.dateRange === (String(row.date).includes('16-') ? '16-end' : '1-15')
+                        );
+                        const failed = !paid && Boolean(
+                            (summary && summary.status === 'Failed Payment')
+                            || (detail && detail.status === 'Failed Payment')
+                            || failedByHistory
+                        );
                         const hasRecord = hasDepositPeriodRecord(row);
                         const ownAccount = String(row.profileEmail || '').trim().toLowerCase()
                             === getCurrentAuthEmail();
@@ -2266,7 +2276,7 @@ ue {
                             const payButton = document.createElement('button');
                             payButton.className = 'all-deposit-pay';
                             payButton.type = 'button';
-                            payButton.textContent = 'Pay';
+                            payButton.textContent = failed ? 'Pay Again' : 'Pay';
                             payButton.addEventListener('click', event => {
                                 event.stopPropagation();
                                 handleDuePayment(index);
@@ -2330,7 +2340,17 @@ ue {
 
                 const isPaid = isPeriodPaid(row);
                 const isPending = !isPaid && periodStatus && periodStatus.status === 'Pending Confirmation';
-                const isFailed = !isPaid && periodStatus && periodStatus.status === 'Failed Payment';
+                const failedByHistory = personalPaymentHistory.some(payment =>
+                    payment.status === 'Failed Payment'
+                    && Number(payment.year) === Number(row.year)
+                    && Number(payment.month) === Number(months.indexOf(String(row.date).split(' ')[0]) + 1)
+                    && payment.dateRange === (String(row.date).includes('16-') ? '16-end' : '1-15')
+                );
+                const isFailed = !isPaid && Boolean(
+                    (periodStatus && periodStatus.status === 'Failed Payment')
+                    || (privateDetail && privateDetail.status === 'Failed Payment')
+                    || failedByHistory
+                );
                 const currentEmail = getCurrentAuthEmail();
                 const isOwnAccount = String(row.profileEmail || '').trim().toLowerCase() === currentEmail;
                 const displayFee = periodStatus || privateDetail
@@ -2382,7 +2402,7 @@ ue {
                             : (isPending || !isOwnAccount
                                 ? '<span class="pay-pill is-pending">pending</span>'
                                 : (isFailed
-                                    ? '<span class="pay-pill is-unpaid">failed · pay again</span>'
+                                    ? '<button class="pay-pill is-unpaid" type="button" data-index="'+index+'">Pay Again</button>'
                                     : (isOverdue
                                 ? '<span class="pay-pill is-unpaid">Unpaid</span>'
                                 : '<button class="pay-pill" type="button" data-index="'+index+'">Pay</button>')))}
