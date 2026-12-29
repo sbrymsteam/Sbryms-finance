@@ -144,9 +144,28 @@
         }
 
         .payment-method.active {
-            border-color: var(--pay-pink);
-            background: rgba(237,78,145,.12);
-            box-shadow: 0 0 0 2px rgba(237,78,145,.08);
+            border-color: #20c997;
+            background: rgba(32,201,151,.12);
+            box-shadow: 0 0 0 2px rgba(32,201,151,.10);
+        }
+
+        .payment-method-check {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            margin: 7px auto -2px;
+            border-radius: 50%;
+            background: #20c997;
+            color: #052a20;
+            font-size: 13px;
+            font-weight: 900;
+            line-height: 1;
+        }
+
+        .payment-method.active .payment-method-check {
+            display: flex;
         }
 
         .payment-method-icon {
@@ -474,10 +493,13 @@ label,
 }
 .profile-option.selected,
 .profile-option:hover,
-.payment-method.active,
 .payment-method:hover {
   background: rgba(223, 20, 110, .16) !important;
   border-color: rgba(255, 104, 174, .78) !important;
+}
+.payment-method.active {
+  background: rgba(32, 201, 151, .14) !important;
+  border-color: rgba(32, 201, 151, .85) !important;
 }
 input, select, textarea {
   background: rgba(4, 14, 27, .72) !important;
@@ -530,13 +552,6 @@ option { background: #0b1728; color: #f7fbff; }
         <div id="paymentContextError" class="error-message" role="alert" hidden></div>
 
         <form id="paymentForm" onsubmit="submitPayment(event)">
-            <!-- Locked account -->
-            <div class="form-section">
-                <div class="form-title">পেমেন্ট account</div>
-                <div class="profile-selector" id="profileSelector"></div>
-                <p class="locked-note">এই পেমেন্ট শুধু আপনার নিজের account-এর জন্য।</p>
-            </div>
-
             <!-- Payment Methods -->
             <div class="form-section">
                 <div class="form-title">পেমেন্ট পদ্ধতি</div>
@@ -916,25 +931,11 @@ option { background: #0b1728; color: #f7fbff; }
             paymentMethodsContainer.innerHTML = paymentMethods.map(method => `
                 <div class="payment-method ${selectedPaymentMethod === method.id ? 'active' : ''}" role="button" tabindex="0" aria-pressed="${selectedPaymentMethod === method.id}" onclick="selectPaymentMethod('${method.id}', event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectPaymentMethod('${method.id}', event)}">
                     <div class="payment-method-icon">${method.icon}</div>
+                    <div class="payment-method-check" aria-hidden="true">✓</div>
                     <div class="payment-method-name">${method.name}</div>
                 </div>
             `).join('');
 
-            // Initialize profile selector
-            const profileSelectorContainer = document.getElementById('profileSelector');
-            const profileOption = document.createElement('div');
-            profileOption.className = 'profile-option selected';
-            profileOption.dataset.email = userEmail;
-            profileOption.setAttribute('aria-label', `${profiles[0].name}, আপনার account`);
-            const profileAvatar = document.createElement('div');
-            profileAvatar.className = 'profile-avatar';
-            profileAvatar.style.background = '#df146e';
-            profileAvatar.textContent = profiles[0].name.charAt(0).toUpperCase();
-            const profileName = document.createElement('div');
-            profileName.className = 'profile-name';
-            profileName.textContent = `${profiles[0].name} · আপনার account`;
-            profileOption.append(profileAvatar, profileName);
-            profileSelectorContainer.replaceChildren(profileOption);
 
             updateSummary();
             loadTransactionHistory();
@@ -956,7 +957,13 @@ option { background: #0b1728; color: #f7fbff; }
                 },
                 body: JSON.stringify({ action: 'getFinancialEligibility' })
             });
-            const result = await response.json();
+            const resultText = await response.text();
+            let result;
+            try {
+                result = resultText ? JSON.parse(resultText) : {};
+            } catch (error) {
+                throw new Error('Payment server থেকে সঠিক response পাওয়া যায়নি। আবার চেষ্টা করুন।');
+            }
             if (!response.ok) throw new Error(result.error || 'Eligibility যাচাই করা যায়নি।');
             if (!result.canPayDeposit && result.overdueLoans && result.overdueLoans.length) {
                 const loan = result.overdueLoans[0];
@@ -1088,7 +1095,13 @@ option { background: #0b1728; color: #f7fbff; }
                 },
                 body: JSON.stringify({ action: 'getManagerContact' })
             });
-            const contactResult = await contactResponse.json();
+            const contactText = await contactResponse.text();
+            let contactResult;
+            try {
+                contactResult = contactText ? JSON.parse(contactText) : {};
+            } catch (error) {
+                throw new Error('Payment server থেকে সঠিক response পাওয়া যায়নি। আবার চেষ্টা করুন।');
+            }
             if (!contactResponse.ok) throw new Error(contactResult.error || 'Manager contact পাওয়া যায়নি।');
             const managerEmail = String(contactResult.email || 'sbrymsteam@gmail.com').trim().toLowerCase();
             batch.set(paymentRef, {
@@ -1154,7 +1167,9 @@ option { background: #0b1728; color: #f7fbff; }
                     daysLate: detail.daysLate,
                     star: detail.star,
                     paymentId: payment.id,
-                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                    dueDate: dueMonth >= 0
+                        ? `${Number(detail.year)}-${String(dueMonth + 1).padStart(2, '0')}-${String(dueDay).padStart(2, '0')}`
+                        : ''
                 }, { merge: true });
             });
             await batch.commit();
