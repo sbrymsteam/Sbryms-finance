@@ -168,7 +168,7 @@
         <main class="main">
             <header class="topbar">
                 <div><h1>Good morning, <span id="userName">Member</span> 👋</h1><p>Here is your company financial overview.</p></div>
-                <div class="top-actions"><button class="icon-btn" type="button" aria-label="Search">⌕</button><button class="icon-btn" type="button" aria-label="Notifications">♢</button><button class="icon-btn" id="categoryMenuButton" type="button" aria-label="Category totals" aria-expanded="false">⋮</button><div class="category-menu" id="categoryMenu"><h3>Category totals</h3><div class="category-breakdown"><div class="category-row"><span>Total Deposit</span><strong id="categoryContributions">৳0</strong></div><div class="category-row"><span>Project profit</span><strong id="categoryProjectProfit">৳0</strong></div><div class="category-row"><span>Donation</span><strong id="categoryDonation">৳0</strong></div><div class="category-row"><span>Loan Fine</span><strong id="categoryLoanFine">৳0</strong></div><div class="category-row"><span>Deposit Fine</span><strong id="categoryDepositFine">৳0</strong></div><div class="category-row"><span>Total Expense</span><strong id="categoryExpense">৳0</strong></div><div class="category-row"><span>Running Loan</span><strong id="categoryRunningLoan">৳0</strong></div><div class="category-row"><span>Loss</span><strong id="categoryLoss">৳0</strong></div></div></div><div class="user-chip"><span class="avatar" id="userInitial">S</span><span id="userEmail">Member</span></div></div>
+                <div class="top-actions"><button class="icon-btn" type="button" aria-label="Search">⌕</button><button class="icon-btn" type="button" aria-label="Notifications">♢</button><button class="icon-btn" id="categoryMenuButton" type="button" aria-label="Category totals" aria-expanded="false">⋮</button><div class="category-menu" id="categoryMenu"><h3>Category totals</h3><div class="category-breakdown"><div class="category-row"><span>Total Deposit</span><strong id="categoryContributions">৳0</strong></div><div class="category-row"><span>Project profit</span><strong id="categoryProjectProfit">৳0</strong></div><div class="category-row"><span>Donation</span><strong id="categoryDonation">৳0</strong></div><div class="category-row"><span>Loan Fine</span><strong id="categoryLoanFine">৳0</strong></div><div class="category-row"><span>Deposit Fine</span><strong id="categoryDepositFine">৳0</strong></div><div class="category-row"><span>Total Expense</span><strong id="categoryExpense">৳0</strong></div><div class="category-row"><span>Running Loan</span><strong id="categoryRunningLoan">৳0</strong></div><div class="category-row"><span>Loss</span><strong id="categoryLoss">৳0</strong></div><div class="category-row"><span>Current Usable Funds</span><strong id="categoryUsableFunds">৳0</strong></div><div class="category-row"><span>Available Cash</span><strong id="categoryAvailableCash">৳0</strong></div><div class="category-row"><span>Hand Cash</span><strong id="categoryHandCash">৳0</strong></div></div></div><div class="user-chip"><span class="avatar" id="userInitial">S</span><span id="userEmail">Member</span></div></div>
             </header>
             <section class="metrics">
                 <article class="metric"><div class="metric-head"><span>Total Balance</span><span class="metric-icon">৳</span></div><strong id="dashboardBalance">৳0</strong><em>Live company total</em></article>
@@ -180,6 +180,9 @@
                 <article class="metric"><div class="metric-head"><span>Total Expense</span><span class="metric-icon" style="color:#ff9ab1;background:rgba(255,154,177,.12)">↘</span></div><strong id="dashboardExpense">৳0</strong><em id="dashboardExpenseDetail">All expense records</em></article>
                 <article class="metric"><div class="metric-head"><span>Running Loan</span><span class="metric-icon" style="color:#65c7ff;background:rgba(101,199,255,.12)">↗</span></div><strong id="dashboardRunningLoan">৳0</strong><em>Outstanding principal</em></article>
                 <article class="metric"><div class="metric-head"><span>Loss</span><span class="metric-icon" style="color:#ff9ab1;background:rgba(255,154,177,.12)">−</span></div><strong id="dashboardLoss">৳0</strong><em id="dashboardLossDetail">Negative project earning</em></article>
+                <article class="metric"><div class="metric-head"><span>Current Usable Funds</span><span class="metric-icon" style="color:#65c7ff;background:rgba(101,199,255,.12)">◇</span></div><strong id="dashboardUsableFunds">৳0</strong><em>Balance minus running loan</em></article>
+                <article class="metric"><div class="metric-head"><span>Available Cash</span><span class="metric-icon" style="color:#55dfbd;background:rgba(85,223,189,.12)">৳</span></div><strong id="dashboardAvailableCash">৳0</strong><em>Total balance minus expense</em></article>
+                <article class="metric"><div class="metric-head"><span>Hand Cash</span><span class="metric-icon" style="color:#55dfbd;background:rgba(85,223,189,.12)">●</span></div><strong id="dashboardHandCash">৳0</strong><em id="dashboardHandCashDetail">Cash records minus cash expense</em></article>
             </section>
             <section class="dashboard-grid">
                 <article class="card"><div class="card-header"><h2>Financial performance</h2><span>Last 6 months ▾</span></div><div class="chart"><svg viewBox="0 0 700 200" preserveAspectRatio="none" aria-label="Financial performance chart"><defs><linearGradient id="area" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#55dfbd" stop-opacity=".35"/><stop offset="1" stop-color="#55dfbd" stop-opacity="0"/></linearGradient></defs><path d="M0 166 C70 150 75 118 140 133 S210 95 275 112 S340 48 405 78 S480 70 535 89 S620 28 700 48 L700 200 L0 200Z" fill="url(#area)"/><path d="M0 166 C70 150 75 118 140 133 S210 95 275 112 S340 48 405 78 S480 70 535 89 S620 28 700 48" fill="none" stroke="#55dfbd" stroke-width="4"/></svg></div><div class="chart-caption"><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span></div></article>
@@ -289,7 +292,29 @@
             document.getElementById('dashboardRunningLoan').textContent = dashboardMoney(runningLoanTotal);
             document.getElementById('dashboardLoss').textContent = dashboardMoney(projectLoss);
             document.getElementById('dashboardLossDetail').textContent = projectLoss > 0 ? 'Negative project earning' : 'No negative project earning';
-            document.getElementById('dashboardBalance').textContent = dashboardMoney(contributionTotal + projectProfit + donationTotal - depositFineTotal - loanFineTotal - expenseTotal - projectLoss);
+
+            const dashboardBalance = contributionTotal + projectProfit + donationTotal - depositFineTotal - loanFineTotal - expenseTotal - projectLoss;
+            const usableFunds = dashboardBalance - runningLoanTotal;
+            const availableCash = dashboardBalance - expenseTotal;
+
+            const cashExpenses = expenses
+                .filter(item => String(item.method || item.paymentMethod || 'Cash').trim().toLowerCase() === 'cash')
+                .reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+            const cashDonations = donations
+                .filter(item => String(item.method || item.paymentMethod || 'Cash').trim().toLowerCase() === 'cash')
+                .reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+            const handCash = Math.max(0, cashDonations - cashExpenses);
+
+            document.getElementById('dashboardBalance').textContent = dashboardMoney(dashboardBalance);
+            document.getElementById('dashboardUsableFunds').textContent = dashboardMoney(usableFunds);
+            document.getElementById('dashboardAvailableCash').textContent = dashboardMoney(availableCash);
+            document.getElementById('dashboardHandCash').textContent = dashboardMoney(handCash);
+            document.getElementById('dashboardHandCashDetail').textContent = cashExpenses > 0
+                ? `Cash donation ${dashboardMoney(cashDonations)} - cash expense ${dashboardMoney(cashExpenses)}`
+                : 'Cash donation records';
+            document.getElementById('categoryUsableFunds').textContent = dashboardMoney(usableFunds);
+            document.getElementById('categoryAvailableCash').textContent = dashboardMoney(availableCash);
+            document.getElementById('categoryHandCash').textContent = dashboardMoney(handCash);
         }
 
         const categoryMenuButton = document.getElementById('categoryMenuButton');
