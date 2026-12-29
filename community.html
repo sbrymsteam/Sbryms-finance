@@ -284,6 +284,8 @@
                         email: state.holder.email || '',
                         photo: state.holder.photo || ''
                     } : null);
+                const ceoUid = getRoleHolderUid(roleDefinitions.find(item => item.key === 'ceo'));
+                const isCurrentCeo = Boolean(currentUser && ceoUid === currentUser.uid);
                 const card = document.createElement('article');
                 card.className = 'role-card election-card';
                 const dropdown = document.createElement('details');
@@ -324,7 +326,52 @@
                     content.appendChild(startDate);
                 }
 
-                if (!assignedMember && !election) {
+                if (role.key !== 'ceo') {
+                    if (isCurrentCeo) {
+                        const picker = document.createElement('label');
+                        picker.className = 'role-picker';
+                        picker.innerHTML = '<span>' + (assignedMember ? 'সদস্য পরিবর্তন করুন' : 'সদস্য নির্বাচন করুন') + '</span>';
+                        const select = document.createElement('select');
+                        select.setAttribute('aria-label', `${role.name} পদের সদস্য নির্বাচন`);
+                        const placeholder = document.createElement('option');
+                        placeholder.value = '';
+                        placeholder.textContent = assignedMember ? 'নতুন সদস্য নির্বাচন করুন' : 'সদস্য নির্বাচন করুন';
+                        select.appendChild(placeholder);
+                        members
+                            .filter(member => {
+                                if (!member.uid) return false;
+                                const otherRole = roleDefinitions.find(item => item.key !== role.key
+                                    && getRoleHolderUid(item) === member.uid);
+                                return !otherRole;
+                            })
+                            .forEach(member => {
+                                const option = document.createElement('option');
+                                option.value = member.uid;
+                                option.textContent = member.name;
+                                select.appendChild(option);
+                            });
+                        picker.appendChild(select);
+                        content.appendChild(picker);
+                        const changeButton = createRoleButton(assignedMember ? 'Change' : 'নির্বাচন করুন', () => {
+                            if (!select.value) {
+                                roleStatus.textContent = 'প্রথমে একজন সদস্য নির্বাচন করুন।';
+                                select.focus();
+                                return Promise.resolve();
+                            }
+                            return performRoleAction({
+                                action: 'assignRole',
+                                roleKey: role.key,
+                                candidateUid: select.value
+                            }, role.name);
+                        });
+                        content.appendChild(changeButton);
+                    } else {
+                        const notice = document.createElement('p');
+                        notice.className = 'role-notice';
+                        notice.textContent = 'শুধু বর্তমান CEO Manager ও HR নির্বাচন বা পরিবর্তন করতে পারবেন।';
+                        content.appendChild(notice);
+                    }
+                } else if (!assignedMember && !election) {
                     const notice = document.createElement('p');
                     notice.className = 'role-notice';
                     notice.textContent = anotherRoleProcessActive
@@ -333,7 +380,8 @@
                     content.appendChild(notice);
                 }
 
-                if (!assignedMember
+                if (role.key === 'ceo'
+                    && !assignedMember
                     && !anotherRoleProcessActive
                     && (!election || !['open', 'runoff_required'].includes(election.status))) {
                     const startButton = createRoleButton('নির্বাচন শুরু', () => performRoleAction({
@@ -342,7 +390,7 @@
                     }, role.name));
                     startButton.setAttribute('aria-label', `${role.name} পদের নির্বাচন শুরু করুন`);
                     topLine.appendChild(startButton);
-                } else if (election && election.status === 'runoff_required') {
+                } else if (role.key === 'ceo' && election && election.status === 'runoff_required') {
                     const tied = (election.tiedCandidates || []).map(uid => election.candidates?.[uid]?.name || 'সদস্য');
                     const tieNote = document.createElement('p');
                     tieNote.className = 'role-notice';

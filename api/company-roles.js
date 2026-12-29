@@ -253,6 +253,45 @@ module.exports = async function companyRoles(req, res) {
         assignments[key] = stateSnapshots[index].exists ? String(state.holder?.uid || '') : legacyUid;
       });
 
+      if (action === 'assignRole') {
+        if (roleKey === 'ceo') {
+          throw httpError(403, 'CEO cannot be changed by direct assignment. CEO পদ ভোটের মাধ্যমে নির্ধারিত হবে।');
+        }
+        if (!assignments.ceo || assignments.ceo !== user.uid) {
+          throw httpError(403, 'Only the current CEO can assign or change Manager and HR.');
+        }
+        const candidateUid = String(req.body?.candidateUid || '');
+        if (!candidateUid) throw httpError(400, 'Select a member first.');
+        const candidate = candidateUid === user.uid ? null : voters[candidateUid];
+        if (!candidate) throw httpError(400, 'The selected member is not valid.');
+        const alreadyAssigned = Object.entries(assignments).some(([key, uid]) => key !== roleKey && uid === candidateUid);
+        if (alreadyAssigned) throw httpError(409, 'এই সদস্য ইতিমধ্যে অন্য পদে দায়িত্বপ্রাপ্ত।');
+        const candidateEmail = memberEmails[candidateUid];
+        const candidateName = candidate.name || 'সদস্য';
+        transaction.set(targetRef, {
+          holder: {
+            uid: candidateUid,
+            name: candidateName,
+            email: candidateEmail,
+            photo: candidate.photo || ''
+          },
+          startedAt: FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
+          updatedBy: normalizedEmail(user.email),
+          election: null
+        });
+        if (resignationSnapshot.exists) transaction.delete(resignationRef);
+        transaction.set(notificationRef, {
+          ...notificationData(roleName, `${roleName} দায়িত্ব পরিবর্তন`, `${candidateName} এখন ${roleName} পদে দায়িত্বপ্রাপ্ত।`, 'assigned', { roleKey, candidateUid }),
+          to: 'all'
+        });
+        return {
+          status: 200,
+          message: `${candidateName} এখন ${roleName} পদে নির্বাচিত হয়েছেন।`,
+          notification: true
+        };
+      }
+
       if (action === 'startElection') {
         if (activeElection || activeResignation) {
           throw httpError(409, 'Another role election or resignation vote is already in progress.');
