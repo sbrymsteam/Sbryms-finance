@@ -4,6 +4,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/assets/app-icon-192.png?v=22">
   <link rel="apple-touch-icon" href="/assets/app-icon-192.png?v=22">
   <link rel="manifest" href="/manifest.json">
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SBRYMS Finance - Payment Gateway</title>
@@ -803,6 +804,28 @@ option { background: #0b1728; color: #f7fbff; }
             }
         }
 
+        async function sendGmailNotification(recipient, subject, message, recipientName = '') {
+            const email = String(recipient || '').trim().toLowerCase();
+            if (!email || typeof emailjs === 'undefined') return false;
+            try {
+                emailjs.init('y4SYEc1gDyANLijnW');
+                await emailjs.send('service_gd9fm64', 'template_fyguadc', {
+                    to_email: email,
+                    email,
+                    to: email,
+                    recipient: email,
+                    recipient_name: recipientName || email,
+                    subject,
+                    message,
+                    type: 'deposit_notification'
+                });
+                return true;
+            } catch (error) {
+                console.warn('Gmail notification could not be sent:', error);
+                return false;
+            }
+        }
+
         function sendAppPush(recipient, title, message, notificationId) {
             if (!recipient || !message) return;
             const pushReady = window.sbrymsPushReady
@@ -1203,11 +1226,18 @@ option { background: #0b1728; color: #f7fbff; }
                     read: false,
                     createdAt: now.toISOString()
                 });
+                const managerPushBody = `${ownEmail} ৳${payment.total.toLocaleString('en-BD')} deposit (${payment.paymentMethod}) জমা দিয়েছেন। Fee ৳${payment.fee.toLocaleString('en-BD')}, Fine ৳${payment.fine.toLocaleString('en-BD')} — Manager approval দিন।`;
                 sendAppPush(
                     savedPayment.managerEmail,
                     `Deposit confirmation: ৳${payment.total}`,
-                    `${ownEmail} ৳${payment.total.toLocaleString('en-BD')} deposit (${payment.paymentMethod}) জমা দিয়েছেন। Fee ৳${payment.fee.toLocaleString('en-BD')}, Fine ৳${payment.fine.toLocaleString('en-BD')} — Manager approval দিন।`,
+                    managerPushBody,
                     `payment-pending-${payment.id}`
+                );
+                sendGmailNotification(
+                    savedPayment.managerEmail,
+                    `SBRYMS Finance · Deposit confirmation · ৳${payment.total}`,
+                    managerPushBody,
+                    'Current Manager'
                 );
                 localStorage.removeItem('pending_payment');
                 showSuccess(selectedPaymentMethod === 'cash'

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090711">
   <link rel="manifest" href="/manifest.json">
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
   <title>SBRYMS Approval Requests</title>
   <style>
     :root{color-scheme:dark;--bg:#090711;--panel:#171222;--line:#342641;--text:#f4edf9;--muted:#b6a8c0;--purple:#b476ed;--green:#62d4a3;--red:#ff879b}
@@ -265,6 +266,28 @@
         loadingDashboard = false;
       }
     }
+    async function sendGmailNotification(recipient, subject, message, recipientName = '') {
+      const email = String(recipient || '').trim().toLowerCase();
+      if (!email || typeof emailjs === 'undefined') return false;
+      try {
+        emailjs.init('y4SYEc1gDyANLijnW');
+        await emailjs.send('service_gd9fm64', 'template_fyguadc', {
+          to_email: email,
+          email,
+          to: email,
+          recipient: email,
+          recipient_name: recipientName || email,
+          subject,
+          message,
+          type: 'approval_notification'
+        });
+        return true;
+      } catch (error) {
+        console.warn('Gmail notification could not be sent:', error);
+        return false;
+      }
+    }
+
     function sendDecisionPush(recipient, title, body, notificationId, type = 'app') {
       if (!recipient || !window.sbrymsPushReady) return;
       window.sbrymsPushReady.then(push => {
@@ -375,42 +398,34 @@
             decision: requestButton.dataset.reviewRequest,
             note
           });
-          sendDecisionPush(
-            card.dataset.recipient,
-            `CEO ${requestButton.dataset.reviewRequest.toLowerCase()}`,
-            `আপনার "${card.querySelector('strong')?.textContent || 'request'}" request-এর সিদ্ধান্ত হয়েছে।`,
-            `company-request-result-${requestButton.dataset.id}`
-          );
+          const requestTitle = `CEO ${requestButton.dataset.reviewRequest.toLowerCase()}`;
+          const requestBody = `আপনার "${card.querySelector('strong')?.textContent || 'request'}" request-এর সিদ্ধান্ত হয়েছে।`;
+          sendDecisionPush(card.dataset.recipient, requestTitle, requestBody, `company-request-result-${requestButton.dataset.id}`);
+          sendGmailNotification(card.dataset.recipient, `SBRYMS Finance · ${requestTitle}`, requestBody, card.querySelector('p')?.textContent || '');
         } else if (paymentButton) {
           await callApprovalApi('reviewPayment', {
             paymentId: paymentButton.dataset.id,
             decision: paymentButton.dataset.reviewPayment,
             note
           });
-          sendDecisionPush(
-            card.dataset.recipient,
-            paymentButton.dataset.reviewPayment === 'Paid' ? 'Deposit confirmed' : 'Deposit rejected',
-            paymentButton.dataset.reviewPayment === 'Paid'
-              ? 'Manager আপনার deposit payment confirm করেছেন।'
-              : `Manager payment confirm করতে পারেননি.${note ? ` ${note}` : ''}`,
-            `payment-result-${paymentButton.dataset.id}`,
-            paymentButton.dataset.reviewPayment === 'Paid' ? 'payment_paid' : 'payment_failed'
-          );
+          const paymentTitle = paymentButton.dataset.reviewPayment === 'Paid' ? 'Deposit confirmed' : 'Deposit rejected';
+          const paymentBody = paymentButton.dataset.reviewPayment === 'Paid'
+            ? 'Manager আপনার deposit payment confirm করেছেন।'
+            : `Manager payment confirm করতে পারেননি.${note ? ` ${note}` : ''}`;
+          sendDecisionPush(card.dataset.recipient, paymentTitle, paymentBody, `payment-result-${paymentButton.dataset.id}`, paymentButton.dataset.reviewPayment === 'Paid' ? 'payment_paid' : 'payment_failed');
+          sendGmailNotification(card.dataset.recipient, `SBRYMS Finance · ${paymentTitle}`, paymentBody, card.querySelector('p')?.textContent || '');
         } else {
           await callApprovalApi('reviewLoanRepayment', {
             repaymentId: loanRepaymentButton.dataset.id,
             decision: loanRepaymentButton.dataset.reviewLoanRepayment,
             note
           });
-          sendDecisionPush(
-            card.dataset.recipient,
-            loanRepaymentButton.dataset.reviewLoanRepayment === 'Paid' ? 'Loan repayment confirmed' : 'Loan repayment rejected',
-            loanRepaymentButton.dataset.reviewLoanRepayment === 'Paid'
-              ? 'Manager আপনার loan repayment confirm করেছেন।'
-              : `Manager loan repayment confirm করতে পারেননি.${note ? ` ${note}` : ''}`,
-            `loan-repayment-result-${loanRepaymentButton.dataset.id}`,
-            loanRepaymentButton.dataset.reviewLoanRepayment === 'Paid' ? 'loan_repayment_paid' : 'loan_repayment_failed'
-          );
+          const loanTitle = loanRepaymentButton.dataset.reviewLoanRepayment === 'Paid' ? 'Loan repayment confirmed' : 'Loan repayment rejected';
+          const loanBody = loanRepaymentButton.dataset.reviewLoanRepayment === 'Paid'
+            ? 'Manager আপনার loan repayment confirm করেছেন। আপনার loan payment সম্পূর্ণ হয়েছে।'
+            : `Manager loan repayment confirm করতে পারেননি.${note ? ` ${note}` : ''}`;
+          sendDecisionPush(card.dataset.recipient, loanTitle, loanBody, `loan-repayment-result-${loanRepaymentButton.dataset.id}`, loanRepaymentButton.dataset.reviewLoanRepayment === 'Paid' ? 'loan_repayment_paid' : 'loan_repayment_failed');
+          sendGmailNotification(card.dataset.recipient, `SBRYMS Finance · ${loanTitle}`, loanBody, card.querySelector('p')?.textContent || '');
         }
         await refreshDashboard();
       } catch (error) {
