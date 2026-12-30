@@ -251,9 +251,9 @@
         if (/company_role/.test(type)) return 'company_role';
         if (/deposit_reminder|deposit_fine|fine|জরিমানা/.test(type) || /fine reminder|fine due|জরিমানা/.test(words)) return 'fine_reminder';
         if (/rank|level|star/.test(type) || /rank|level|র‍্যাংক|র‍্যাঙ্ক|স্তর/.test(words)) return 'rank_level';
-        if (/fail|declin|unsuccess|ব্যর্থ/.test(type) || /payment failed|payment unsuccessful|পেমেন্ট ব্যর্থ/.test(words)) return 'payment_failed';
-        if (/pending|confirm/.test(type) || /pending confirmation|awaiting confirmation/.test(words) || String(item.status || '').toLowerCase().includes('pending')) return 'payment_pending';
-        if (/payment|cash_payment/.test(type) || /payment received|payment confirmation|payment successful|পেমেন্ট সফল/.test(words)) return 'payment_success';
+        if (/loan_repayment_failed|payment_failed|fail|declin|unsuccess|ব্যর্থ/.test(type) || /payment failed|payment unsuccessful|পেমেন্ট ব্যর্থ|loan repayment confirm করতে পারেননি/.test(words)) return 'payment_failed';
+        if (/loan_repayment_pending|payment_pending|pending|confirm/.test(type) || /pending confirmation|awaiting confirmation|loan repayment.*pending/.test(words) || String(item.status || '').toLowerCase().includes('pending')) return 'payment_pending';
+        if (/loan_repayment_paid|payment_paid|payment_success|payment|cash_payment/.test(type) || /payment received|payment confirmation|payment successful|loan repayment confirm|পেমেন্ট সফল/.test(words)) return 'payment_success';
         if (/message|team_call|chat/.test(type)) return 'message';
         return 'general';
       }
@@ -389,9 +389,13 @@
         const title = item.title || item.subject || (
           type === 'fine_reminder' ? 'Fine reminder'
             : type === 'rank_level' ? 'Rank level update'
-              : type === 'payment_failed' ? 'Payment unsuccessful'
-                : type === 'payment_pending' ? 'Payment awaiting confirmation'
-                  : type === 'payment_success' ? 'Payment successful' : 'Account update'
+              : type === 'payment_failed'
+                ? (/loan/.test(String(item.type || '').toLowerCase()) ? 'Loan repayment unsuccessful' : 'Payment unsuccessful')
+                : type === 'payment_pending'
+                  ? (/loan/.test(String(item.type || '').toLowerCase()) ? 'Loan repayment awaiting confirmation' : 'Payment awaiting confirmation')
+                  : type === 'payment_success'
+                    ? (/loan/.test(String(item.type || '').toLowerCase()) ? 'Loan repayment successful' : 'Payment successful')
+                    : 'Account update'
         );
         const message = item.message || item.body || 'There is a new update on your account.';
         const read = item.read === true || state.locallyRead.has(String(item.id || ''));
@@ -401,7 +405,8 @@
           : type === 'company_role' && statusText === 'rejected' ? 'failed'
           : type === 'company_role' && statusText === 'pending' ? 'pending'
           : type === 'payment_pending' || statusText.includes('pending') ? 'pending' : '';
-        const statusLabel = type === 'payment_failed' ? 'Unsuccessful'
+        const statusLabel = type === 'payment_failed'
+          ? (/loan/.test(String(item.type || '').toLowerCase()) ? 'Loan unsuccessful' : 'Unsuccessful')
           : type === 'company_role' && statusText === 'pending' ? 'উত্তরের অপেক্ষায়'
           : type === 'company_role' && statusText === 'accepted' ? 'গৃহীত · ভোট গণনা হয়েছে'
           : type === 'company_role' && statusText === 'rejected' ? 'প্রত্যাখ্যাত · ভোট গণনা হয়নি'

@@ -265,13 +265,13 @@
         loadingDashboard = false;
       }
     }
-    function sendDecisionPush(recipient, title, body, notificationId) {
+    function sendDecisionPush(recipient, title, body, notificationId, type = 'app') {
       if (!recipient || !window.sbrymsPushReady) return;
       window.sbrymsPushReady.then(push => {
         if (!push) throw new Error('Push notification service is unavailable.');
         return push.send({
           recipient,
-          type: 'app',
+          type,
           title,
           body,
           notificationId,
@@ -393,7 +393,8 @@
             paymentButton.dataset.reviewPayment === 'Paid'
               ? 'Manager আপনার deposit payment confirm করেছেন।'
               : `Manager payment confirm করতে পারেননি.${note ? ` ${note}` : ''}`,
-            `payment-result-${paymentButton.dataset.id}`
+            `payment-result-${paymentButton.dataset.id}`,
+            paymentButton.dataset.reviewPayment === 'Paid' ? 'payment_paid' : 'payment_failed'
           );
         } else {
           await callApprovalApi('reviewLoanRepayment', {
@@ -407,7 +408,8 @@
             loanRepaymentButton.dataset.reviewLoanRepayment === 'Paid'
               ? 'Manager আপনার loan repayment confirm করেছেন।'
               : `Manager loan repayment confirm করতে পারেননি.${note ? ` ${note}` : ''}`,
-            `loan-repayment-result-${loanRepaymentButton.dataset.id}`
+            `loan-repayment-result-${loanRepaymentButton.dataset.id}`,
+            loanRepaymentButton.dataset.reviewLoanRepayment === 'Paid' ? 'loan_repayment_paid' : 'loan_repayment_failed'
           );
         }
         await refreshDashboard();

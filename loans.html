@@ -817,7 +817,7 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
                 if (window.sbrymsPushReady) {
                     window.sbrymsPushReady.then(push => push && push.send({
                         recipient: result.managerEmail,
-                        type: 'app',
+                        type: 'loan_repayment_pending',
                         title: 'Loan repayment confirmation',
                         body: `৳${Number(result.amount).toLocaleString('bn-BD')} repayment Manager approval-এর অপেক্ষায়।`,
                         notificationId: `loan-repayment-${result.repaymentId}`,

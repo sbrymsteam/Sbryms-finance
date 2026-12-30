@@ -815,7 +815,7 @@ option { background: #0b1728; color: #f7fbff; }
                 if (!push) throw new Error('Push notification service is unavailable.');
                 return push.send({
                     recipient: String(recipient).trim().toLowerCase(),
-                    type: 'app',
+                    type: 'payment_pending',
                     title: String(title || 'SBRYMS Finance').slice(0, 100),
                     body: String(message).slice(0, 240),
                     notificationId: String(notificationId || ''),
