@@ -11,22 +11,22 @@
     <style>
         :root { --pink: #e40078; --pink-2: #ff3b95; --ink: #1d1d28; --muted: #7d7d8a; --line: #eceaf0; --surface: #ffffff; }
         * { box-sizing: border-box; }
-        body { margin: 0; min-height: 100vh; font-family: 'Segoe UI', sans-serif; background: #f4f4f6; color: var(--ink); }
+        body { margin: 0; min-height: 100vh; font-family: 'Segoe UI', sans-serif; background: radial-gradient(circle at top right, rgba(93,73,190,.14), transparent 28%), #07111f; color: #eef5fb; }
         button, input, select { font: inherit; }
-        .app-shell { min-height: 100vh; background: #fff; }
-        .page-header { height: 72px; padding: 0 18px; display: flex; align-items: center; justify-content: space-between; background: linear-gradient(100deg, #d82f8c 0%, #ee0a83 70%, #c80b75 100%); color: white; }
+        .app-shell { min-height: 100vh; background: transparent; }
+        .page-header { height: 76px; padding: 0 clamp(18px,4vw,42px); display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(164,188,216,.12); background: linear-gradient(105deg, rgba(166,22,92,.92), rgba(215,44,121,.72) 52%, rgba(121,63,192,.88)); color: white; }
         .header-left { display: flex; align-items: center; gap: 12px; }
         .back-button { border: 0; background: transparent; color: white; width: 38px; height: 38px; padding: 0; font-size: 31px; line-height: 1; cursor: pointer; }
         .page-title { margin: 0; font-size: 18px; line-height: 1; font-weight: 700; }
         .header-add { width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.48); background: rgba(255,255,255,.12); color: white; font-size: 25px; line-height: 1; cursor: pointer; }
-        .loan-tabs { height: 58px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; align-items: center; padding: 8px 12px; background: #fff; border-bottom: 1px solid #efedf2; }
-        .loan-tab, .apply-loan-button { height: 40px; min-width: 0; border: 1px solid #dedde4; border-radius: 8px; background: #fff; color: #7c7b82; font-size: 13px; font-weight: 700; cursor: pointer; }
-        .loan-tab.active { color: var(--pink); border-color: var(--pink); background: #fff7fb; }
+        .loan-tabs { height: auto; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; align-items: center; padding: 16px clamp(18px,4vw,42px); background: rgba(7,17,31,.72); border-bottom: 1px solid rgba(164,188,216,.10); }
+        .loan-tab, .apply-loan-button { height: 44px; min-width: 0; border: 1px solid rgba(164,188,216,.16); border-radius: 12px; background: rgba(18,35,57,.88); color: #adc0d7; font-size: 13px; font-weight: 750; cursor: pointer; }
+        .loan-tab.active { color: #fff; border-color: rgba(88,215,179,.58); background: linear-gradient(145deg, rgba(88,215,179,.18), rgba(85,168,255,.12)); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
         .apply-loan-button { color: var(--pink); border-color: var(--pink); white-space: nowrap; pointer-events: auto; }
         .apply-loan-wrap { display: contents; }
         .loan-list { display: block !important; height: auto !important; padding: 0 !important; background: transparent !important; }
-        .loan-card { display: grid !important; grid-template-columns: 1fr auto !important; grid-template-rows: auto auto !important; align-content: start !important; width: 100% !important; min-height: 112px !important; height: auto !important; margin: 0 !important; padding: 14px 22px 12px !important; border: 0 !important; border-bottom: 1px solid #efedf2 !important; border-radius: 0 !important; background: #fff !important; background-image: none !important; text-align: left !important; color: #303038 !important; box-shadow: none !important; cursor: pointer; overflow: hidden !important; }
-        .loan-card:hover { background: #fffafd !important; }
+        .loan-card { display: grid !important; grid-template-columns: 1fr auto !important; grid-template-rows: auto auto !important; align-content: start !important; width: calc(100% - clamp(36px,8vw,84px)) !important; max-width: 980px; min-height: 112px !important; height: auto !important; margin: 10px auto !important; padding: 18px 20px 14px !important; border: 1px solid rgba(164,188,216,.12) !important; border-radius: 16px !important; background: linear-gradient(145deg, rgba(20,40,66,.96), rgba(12,28,49,.94)) !important; background-image: none !important; text-align: left !important; color: #eef5fb !important; box-shadow: 0 12px 28px rgba(0,0,0,.16) !important; cursor: pointer; overflow: hidden !important; }
+        .loan-card:hover { border-color: rgba(88,215,179,.38) !important; background: linear-gradient(145deg, rgba(24,47,76,.98), rgba(14,32,54,.96)) !important; transform: translateY(-1px); }
         .loan-card-head { display: contents !important; }
         .loan-account { grid-column: 1 !important; grid-row: 1 !important; min-width: 0 !important; color: #53525a !important; font-size: 14px !important; line-height: 1.35 !important; white-space: normal !important; }
         .loan-amount { grid-column: 2 !important; grid-row: 1 !important; flex: none !important; color: #303038 !important; font-size: 15px !important; line-height: 1.35 !important; font-weight: 800 !important; white-space: nowrap !important; }
@@ -37,15 +37,15 @@
         .empty-state { display: none; text-align: center; padding: 46px 20px; color: #8a8992; }
         .loan-card, .loan-card * { box-sizing: border-box; }
 
-        .detail-view { display: none; min-height: calc(100vh - 72px); background: #fff; }
+        .detail-view { display: none; min-height: calc(100vh - 76px); background: linear-gradient(180deg,rgba(7,17,31,.96),rgba(10,23,40,.98)); }
         .detail-view.open { display: block; }
         .loan-list-view.hidden { display: none; }
-        .loan-hero { padding: 12px 22px 18px; text-align: center; border-bottom: 1px solid #f0edf2; }
+        .loan-hero { padding: 18px 22px 20px; text-align: center; border-bottom: 1px solid rgba(164,188,216,.10); }
         .hero-label { color: #777681; font-size: 13px; }
         .hero-amount { margin-top: 7px; color: var(--pink); font-size: 34px; line-height: 1.1; font-weight: 800; }
         .loan-details { padding: 13px 22px 10px; }
-        .detail-row { min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid #efedf2; color: #777681; font-size: 14px; }
-        .detail-row strong { color: #4a4952; font-weight: 600; text-align: right; }
+        .detail-row { min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid rgba(164,188,216,.10); color: #9fb1c7; font-size: 14px; }
+        .detail-row strong { color: #eef5fb; font-weight: 700; text-align: right; }
         .detail-row .pink { color: var(--pink); }
         .lender-row { align-items: center; }
         .lender-brand { display: flex; align-items: center; gap: 10px; color: #303038; }
@@ -55,9 +55,9 @@
         .progress-bar { height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, #f00b83, #e61787); transition: width .25s ease; }
         .progress-caption { margin-top: 9px; display: flex; align-items: center; justify-content: space-between; color: #777681; font-size: 13px; }
         .progress-caption strong { color: var(--pink); }
-        .detail-tabs { height: 52px; display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid #efedf2; }
-        .detail-tab { border: 0; border-bottom: 3px solid transparent; background: #fff; color: #777681; font-size: 14px; font-weight: 700; cursor: pointer; }
-        .detail-tab.active { color: #303038; border-bottom-color: var(--pink); }
+        .detail-tabs { height: 52px; display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid rgba(164,188,216,.10); }
+        .detail-tab { border: 0; border-bottom: 3px solid transparent; background: transparent; color: #9fb1c7; font-size: 14px; font-weight: 700; cursor: pointer; }
+        .detail-tab.active { color: #eef5fb; border-bottom-color: #58d7b3; }
         .detail-tab-content { padding: 6px 22px 86px; }
         .payment-item { position: relative; min-height: 78px; display: grid; grid-template-columns: 72px 1fr; column-gap: 14px; padding: 14px 0 10px; }
         .payment-item::before { content: ''; position: absolute; left: 83px; top: 45px; bottom: -16px; width: 1px; background: #dcd9e3; }
@@ -69,16 +69,16 @@
         .payment-copy strong { color: #303038; }
         .payment-copy small { display: block; margin-top: 5px; color: #777681; }
         .detail-view { padding-bottom: 84px; }
-        .summary-sheet { position: fixed; left: 50%; transform: translateX(-50%); width: min(100%, 520px); bottom: 0; z-index: 20; min-height: 72px; display: flex; align-items: center; justify-content: space-between; padding: 12px 22px; background: rgba(255,255,255,.96); border-top: 1px solid #efedf2; }
+        .summary-sheet { position: fixed; left: 50%; transform: translateX(-50%); width: min(100%, 980px); bottom: 0; z-index: 20; min-height: 72px; display: flex; align-items: center; justify-content: space-between; padding: 12px 22px; background: rgba(12,28,49,.96); border-top: 1px solid rgba(164,188,216,.12); }
         .repay-button { width: 100%; min-height: 48px; border: 0; border-radius: 7px; background: linear-gradient(90deg, #d90072, #ed3a91); color: white; font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: space-between; padding: 0 16px 0 22px; cursor: pointer; }
         .repay-button span:last-child { font-size: 28px; line-height: 1; }
 
         .modal { position: fixed; inset: 0; z-index: 40; display: none; align-items: flex-end; background: rgba(20,18,30,.62); backdrop-filter: blur(8px); }
         .modal.open { display: flex; }
-        .modal-panel { position: relative; width: 100%; max-height: 92vh; overflow: auto; background: #fff; border-radius: 20px 20px 0 0; padding: 0 20px 96px; }
+        .modal-panel { position: relative; width: 100%; max-height: 92vh; overflow: auto; background: linear-gradient(145deg,rgba(20,40,66,.98),rgba(12,28,49,.98)); border: 1px solid rgba(164,188,216,.14); border-radius: 20px 20px 0 0; padding: 0 20px 96px; color: #eef5fb; }
         .modal-panel::before { content: ''; display: block; width: 42px; height: 4px; margin: 10px auto 8px; border-radius: 999px; background: #ddd9e4; }
-        .modal-header { display: flex; align-items: center; justify-content: space-between; min-height: 48px; border-bottom: 1px solid #efedf2; }
-        .modal-title { margin: 0; font-size: 18px; color: #302f38; }
+        .modal-header { display: flex; align-items: center; justify-content: space-between; min-height: 58px; border-bottom: 1px solid rgba(164,188,216,.10); }
+        .modal-title { margin: 0; font-size: 18px; color: #eef5fb; }
         .modal-close { width: 36px; height: 36px; border: 0; border-radius: 50%; background: #f4f2f6; color: #777681; font-size: 20px; cursor: pointer; }
         .apply-amount-card { margin: 14px 0 12px; padding: 16px; border: 1px solid #f1d8e7; border-radius: 12px; background: linear-gradient(135deg,#fff 0%,#fff7fb 100%); }
         .apply-amount-card span { display: block; color: #777681; font-size: 12px; }
@@ -88,15 +88,15 @@
         .form-grid label.full { grid-column: 1 / -1; }
         .form-grid input, .form-grid select { width: 100%; height: 46px; border: 1px solid #e7e4ea; border-radius: 9px; padding: 0 12px; color: #303038 !important; background: #fff !important; background-image: none !important; box-shadow: none !important; }
         .form-grid input:focus, .form-grid select:focus { outline: none; border-color: var(--pink); box-shadow: 0 0 0 3px rgba(228,0,120,.08) !important; }
-        .modal-actions { position: fixed; left: 50%; bottom: 0; z-index: 42; transform: translateX(-50%); width: min(100%,520px); display: grid; grid-template-columns: 82px 1fr; gap: 10px; padding: 12px 20px 18px; background: rgba(255,255,255,.97); border-top: 1px solid #efedf2; }
+        .modal-actions { position: fixed; left: 50%; bottom: 0; z-index: 42; transform: translateX(-50%); width: min(100%,520px); display: grid; grid-template-columns: 82px 1fr; gap: 10px; padding: 12px 20px 18px; background: rgba(12,28,49,.96); border-top: 1px solid rgba(164,188,216,.12); }
         .modal-actions button { height: 48px; border-radius: 9px; border: 1px solid #ddd9e2; background: #fff; color: #55545d; font-weight: 700; }
         .modal-actions .save { border: 0; background: linear-gradient(90deg,#dc0877,#ef4b99); color: #fff; }
         .loan-application-modal { align-items: center; justify-content: center; padding: 14px; }
-        .loan-application-panel { width: min(100%, 480px); max-height: 92vh; border-radius: 18px; padding: 16px 18px 20px; }
+        .loan-application-panel { width: min(100%, 480px); max-height: 92vh; border: 1px solid rgba(164,188,216,.14); border-radius: 18px; background: linear-gradient(145deg,rgba(20,40,66,.98),rgba(12,28,49,.98)); padding: 16px 18px 20px; }
         .loan-application-panel::before { display: none; }
         .loan-application-form { display: grid; gap: 12px; padding-top: 14px; }
-        .loan-application-form label { display: grid; gap: 6px; color: #777681; font-size: 13px; }
-        .loan-application-form select, .loan-application-form input { width: 100%; height: 46px; border: 1px solid #e7e4ea; border-radius: 9px; padding: 0 12px; color: #303038; background: #fff; }
+        .loan-application-form label { display: grid; gap: 6px; color: #aebed1; font-size: 13px; }
+        .loan-application-form select, .loan-application-form input { width: 100%; height: 46px; border: 1px solid rgba(164,188,216,.18); border-radius: 12px; padding: 0 12px; color: #eef5fb; background: rgba(7,17,31,.72); }
         .loan-application-form .save { min-height: 46px; border: 0; border-radius: 9px; background: linear-gradient(90deg,#dc0877,#ef4b99); color: #fff; font-weight: 700; }
         .loan-application-form .save:disabled { opacity: .6; }
         .loan-terms { margin: 0; border-radius: 10px; padding: 12px; background: #fff4f9; color: #8b315d; font-size: 13px; }
@@ -104,9 +104,9 @@
         .loan-submit-message.is-eligible { display:flex; align-items:center; gap:8px; color:#16875f; font-weight:750; }
         .loan-submit-message.is-eligible::before { content:'✓'; display:inline-grid; place-items:center; width:18px; height:18px; flex:0 0 18px; border-radius:50%; background:#22c55e; color:#052e1f; font-size:12px; line-height:1; }
         .loan-submit-message.is-blocked { color:#b91c1c; }
-        .loan-application-list { padding: 16px; border-bottom: 1px solid #efedf2; }
-        .loan-application-list h2 { margin: 0 0 10px; font-size: 15px; color: #303038; }
-        .loan-application-item { padding: 10px 0; border-top: 1px solid #efedf2; color: #55545d; font-size: 13px; }
+        .loan-application-list { width: calc(100% - clamp(36px,8vw,84px)); max-width: 980px; margin: 12px auto; padding: 16px 18px; border: 1px solid rgba(164,188,216,.12); border-radius: 16px; background: linear-gradient(145deg,rgba(20,40,66,.92),rgba(12,28,49,.90)); }
+        .loan-application-list h2 { margin: 0 0 10px; font-size: 15px; color: #eef5fb; }
+        .loan-application-item { padding: 12px 0; border-top: 1px solid rgba(164,188,216,.10); color: #aebed1; font-size: 13px; }
         .loan-application-item strong { color: #303038; }
         .loan-application-item p { margin: 4px 0 0; color: #777681; }
         .loan-request-status { font-weight: 700; }
@@ -119,9 +119,9 @@
         .loan-repayment-form button { min-height: 40px; border: 0; border-radius: 8px; background: linear-gradient(90deg,#dc0877,#ef4b99); color: #fff; font-weight: 700; }
         .loan-repayment-form button:disabled { opacity: .6; }
         .loan-repayment-note { margin: 0; color: #777681; }
-        .loan-year-filter { display: grid; gap: 6px; padding: 12px 16px 0; color: #777681; font-size: 12px; }
-        .loan-year-filter select { width: 100%; height: 42px; border: 1px solid #e7e4ea; border-radius: 9px; padding: 0 10px; color: #303038; background: #fff; }
-        .loan-balance-summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 12px 16px; padding: 13px 14px; border: 1px solid #f2c4dc; border-radius: 12px; background: #fff7fb; color: #777681; font-size: 13px; }
+        .loan-year-filter { width: calc(100% - clamp(36px,8vw,84px)); max-width: 980px; display: grid; gap: 7px; margin: 14px auto 0; color: #9fb1c7; font-size: 12px; }
+        .loan-year-filter select { width: 100%; height: 46px; border: 1px solid rgba(164,188,216,.16); border-radius: 12px; padding: 0 13px; color: #eef5fb; background: rgba(18,35,57,.92); }
+        .loan-balance-summary { width: calc(100% - clamp(36px,8vw,84px)); max-width: 980px; display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 12px auto; padding: 15px 18px; border: 1px solid rgba(164,188,216,.14); border-radius: 14px; background: linear-gradient(145deg,rgba(20,40,66,.92),rgba(12,28,49,.90)); color: #9fb1c7; font-size: 13px; box-shadow: 0 10px 24px rgba(0,0,0,.12); }
         .loan-balance-summary strong { color: var(--pink); font-size: 17px; white-space: nowrap; }
         .my-loan-panel { padding: 14px 16px; border-bottom: 1px solid #efedf2; }
         .my-loan-panel.hidden { display: none; }
@@ -135,8 +135,8 @@
         .loan-detail-panel p { margin: 8px 0; color: #666570; font-size: 13px; overflow-wrap: anywhere; }
         .loan-detail-close { float: right; border: 0; background: transparent; color: #55545d; font-size: 24px; cursor: pointer; }
         .my-loan-total { margin-bottom: 12px; }
-        @media (max-width: 380px) { .form-grid { grid-template-columns: 1fr; } }
-        @media (min-width: 700px) { .app-shell { max-width: 520px; margin: 0 auto; box-shadow: 0 20px 60px rgba(22,22,30,.12); } }
+        @media (max-width: 380px) { .form-grid { grid-template-columns: 1fr; } .loan-tabs { grid-template-columns: 1fr 1fr; } .loan-card { width: calc(100% - 24px); } .loan-year-filter,.loan-balance-summary,.loan-application-list { width: calc(100% - 24px); } }
+        @media (min-width: 700px) { .app-shell { max-width: none; margin: 0; } .loan-list-view { max-width: 1120px; margin: 0 auto; } }
     </style>
 <style>
 /* Global dark/translucent theme overrides applied by Copilot */
