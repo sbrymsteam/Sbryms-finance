@@ -426,11 +426,14 @@ module.exports = async function companyApprovals(req, res) {
       ]);
       const profile = profileSnapshot.exists ? profileSnapshot.data() : {};
       const name = String(profile.name || user.displayName || email.split('@')[0]).slice(0, 100);
-      let ceoEmail = ADMIN_EMAIL;
       const ceoUid = String(ceoRole.data()?.holder?.uid || '');
-      if (ceoUid) {
-        const ceo = await services.auth.getUser(ceoUid);
-        ceoEmail = String(ceo.email || '').trim().toLowerCase() || ADMIN_EMAIL;
+      if (!ceoUid) {
+        throw httpError(409, 'বর্তমানে কোনো CEO নেই। CEO নির্বাচিত হলে তবেই loan আবেদন পাঠানো যাবে।');
+      }
+      const ceo = await services.auth.getUser(ceoUid);
+      const ceoEmail = String(ceo.email || '').trim().toLowerCase();
+      if (!ceoEmail) {
+        throw httpError(409, 'বর্তমান CEO-এর verified email পাওয়া যায়নি।');
       }
       const requestRef = db.collection('company_requests').doc();
       const notificationRef = db.collection('notifications').doc();

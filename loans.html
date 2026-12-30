@@ -722,13 +722,13 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
                     window.sbrymsPushReady.then(push => push && push.send({
                         recipient: result.ceoEmail,
                         type: 'app',
-                        title: 'নতুন লোন আবেদন',
+                        title: 'নতুন লোন আবেদন · CEO-এর কাছে',
                         body: `৳${amount.toLocaleString('bn-BD')} · ${durationDays === 30 ? '১ মাস' : `${durationDays} দিন`} পরিশোধের আবেদন এসেছে।`,
                         notificationId: `loan-application-${result.requestId}`,
                         url: '/approval-requests.html'
                     })).catch(error => console.error('Could not send loan application push:', error));
                 }
-                message.textContent = 'আবেদন CEO-এর কাছে পাঠানো হয়েছে। সিদ্ধান্ত হলে status এখানে দেখবেন।';
+                message.textContent = 'আবেদন শুধু বর্তমান CEO-এর কাছে পাঠানো হয়েছে। সিদ্ধান্ত হলে status এখানে দেখবেন।';
                 document.getElementById('loanApplicationForm').reset();
                 document.getElementById('loanRequestAmount').value = '500';
                 document.getElementById('loanRequestDuration').value = '7';
