@@ -90,6 +90,13 @@ module.exports = async function sendPush(req, res) {
       && req.body.senderPhoto.startsWith('https://')
       ? req.body.senderPhoto.slice(0, 1500)
       : '';
+    const groupName = typeof req.body?.groupName === 'string'
+      ? req.body.groupName.trim().slice(0, 120)
+      : '';
+    const groupPhoto = typeof req.body?.groupPhoto === 'string'
+      && req.body.groupPhoto.startsWith('https://')
+      ? req.body.groupPhoto.slice(0, 1500)
+      : '';
     const appNotificationId = typeof req.body?.notificationId === 'string'
       ? req.body.notificationId.trim().slice(0, 120)
       : '';
@@ -175,6 +182,8 @@ module.exports = async function sendPush(req, res) {
         Object.assign(notificationData, {
           senderName: messageSenderName,
           senderPhoto,
+          groupName,
+          groupPhoto,
           messageId,
           chat: messageChat,
           url: `/team-meet-chat.html?chat=${encodeURIComponent(messageChat)}`

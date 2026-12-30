@@ -1404,8 +1404,9 @@
     const chatEmail = requestedChatEmail || 'team-group';
     const isGroupChat = chatEmail.toLowerCase() === 'team-group' || chatEmail.toLowerCase() === 'group';
     const groupAvatarPhoto = localStorage.getItem('teamGroupChatPhoto') || 'assets/app-icon-192.png';
+    const groupChatName = (localStorage.getItem('teamGroupChatName') || 'Team Group Chat').trim() || 'Team Group Chat';
     let selectedMember = isGroupChat
-      ? { name: 'Team Group Chat', email: 'team-group', photo: groupAvatarPhoto, role: 'Everyone' }
+      ? { name: groupChatName, email: 'team-group', photo: groupAvatarPhoto, role: 'Everyone' }
       : members.find(member => (member.email || '').toLowerCase() === (chatEmail || '').toLowerCase())
         || {
           name: chatEmail ? chatEmail.split('@')[0].replace(/[._-]/g, ' ') : 'Member',
@@ -1628,7 +1629,7 @@
       const chip = document.getElementById('profileChip');
       if (!chip) return;
       const fallbackName = isGroupChat
-        ? 'Team Group Chat'
+        ? groupChatName
         : (localStorage.getItem('selectedProfileName') || chatEmail.split('@')[0] || 'Member');
       const memberName = String((selectedMember && selectedMember.name) || fallbackName).trim() || fallbackName;
       const avatarSrc = (selectedMember && selectedMember.photo) || buildAvatarSvg(memberName);
@@ -2002,7 +2003,9 @@
         || document.visibilityState !== 'visible'
         || !('Notification' in window) || Notification.permission !== 'granted') return;
       const senderName = message.senderName || selectedMember.name || 'New message';
-      const senderPhoto = message.senderPhoto || selectedMember.photo || '';
+      const senderPhoto = isGroupChat
+        ? (selectedMember.photo || '/assets/app-icon-192.png')
+        : (message.senderPhoto || selectedMember.photo || '');
       const body = message.deleted ? 'Message deleted' : (message.text || 'New voice message');
       const notificationOptions = {
         body,
@@ -2013,7 +2016,10 @@
         data: { url: `/team-meet-chat.html?chat=${encodeURIComponent(conversationId)}` }
       };
       const showFallbackNotification = () => {
-        const notification = new Notification(senderName, notificationOptions);
+        const notificationTitle = isGroupChat
+          ? `${senderName} · ${groupChatName}`
+          : senderName;
+        const notification = new Notification(notificationTitle, notificationOptions);
         notification.onclick = () => {
           window.focus();
           notification.close();
@@ -2274,7 +2280,7 @@
       });
     }
 
-    function createInAppNotification({ to, type, title, message, from }) {
+    function createInAppNotification({ to, type, title, message, from, senderName, senderPhoto, groupName, groupPhoto }) {
       const recipient = String(to || '').trim().toLowerCase();
       if (!recipient || !db) return;
       const recipients = recipient === 'all'
@@ -2288,6 +2294,10 @@
           type,
           title,
           message,
+          senderName: senderName || getCurrentSenderProfile().name,
+          senderPhoto: senderPhoto || getCurrentSenderProfile().photo,
+          groupName: groupName || '',
+          groupPhoto: groupPhoto || '',
           read: false,
           createdAt: firebase.firestore.FieldValue.serverTimestamp()
         })))
@@ -2301,8 +2311,10 @@
               recipient,
               type,
               title,
-              senderName: getCurrentSenderProfile().name,
-              senderPhoto: getCurrentSenderProfile().photo,
+              senderName: senderName || getCurrentSenderProfile().name,
+              senderPhoto: senderPhoto || getCurrentSenderProfile().photo,
+              groupName: groupName || '',
+              groupPhoto: groupPhoto || '',
               body: message
             });
           })
@@ -3038,11 +3050,16 @@
       updateTypingIndicator(false);
       const nextMessages = [...messages, message];
       appendMessage(message);
+      const senderName = getCurrentSenderProfile().name || localStorage.getItem('currentUserName') || 'SBRYMS member';
       createInAppNotification({
         to: isGroupChat ? 'all' : selectedMember.email,
         type: 'message',
-        title: `New message from ${localStorage.getItem('currentUserName') || 'SBRYMS member'}`,
-        message: text
+        title: isGroupChat ? `${senderName} · ${groupChatName}` : `New message from ${senderName}`,
+        message: text,
+        senderName,
+        senderPhoto: getCurrentSenderProfile().photo,
+        groupName: isGroupChat ? groupChatName : '',
+        groupPhoto: isGroupChat ? groupAvatarPhoto : ''
       });
       input.value = '';
       activeReply = null;
@@ -3396,6 +3413,16 @@
       };
       const nextMessages = [...messages, voiceMessage];
       appendMessage(voiceMessage);
+      createInAppNotification({
+        to: isGroupChat ? 'all' : selectedMember.email,
+        type: 'message',
+        title: isGroupChat ? `${getCurrentSenderProfile().name} · ${groupChatName}` : `New message from ${getCurrentSenderProfile().name}`,
+        message: 'ভয়েস মেসেজ পাঠানো হয়েছে',
+        senderName: getCurrentSenderProfile().name,
+        senderPhoto: getCurrentSenderProfile().photo,
+        groupName: isGroupChat ? groupChatName : '',
+        groupPhoto: isGroupChat ? groupAvatarPhoto : ''
+      });
       renderMessages(nextMessages);
       stopVoiceTimer(rawSeconds);
       voiceRecordedChunks = [];
@@ -3573,6 +3600,16 @@
         };
         const nextMessages = [...getMessages(), message];
         appendMessage(message);
+        createInAppNotification({
+          to: isGroupChat ? 'all' : selectedMember.email,
+          type: 'message',
+          title: isGroupChat ? `${getCurrentSenderProfile().name} · ${groupChatName}` : `New message from ${getCurrentSenderProfile().name}`,
+          message: `ফাইল পাঠানো হয়েছে: ${safeFileName}`,
+          senderName: getCurrentSenderProfile().name,
+          senderPhoto: getCurrentSenderProfile().photo,
+          groupName: isGroupChat ? groupChatName : '',
+          groupPhoto: isGroupChat ? groupAvatarPhoto : ''
+        });
         renderMessages(nextMessages);
         showAttachmentNotice('ফাইল সফলভাবে পাঠানো হয়েছে');
       } catch (error) {
@@ -3773,15 +3810,16 @@
       listenForMessages();
       listenForTypingStatus();
       listenForIncomingCalls();
-      const initialMessages = await loadMessagesFromFirestore();
-      const currentMessages = getMessages();
-      const mergedMessages = new Map(initialMessages.map(message => [message.id, message]));
-      currentMessages.forEach(message => {
-        mergedMessages.set(message.id, { ...mergedMessages.get(message.id), ...message });
-      });
-      const messages = Array.from(mergedMessages.values());
-      renderMessages(messages);
-      lastRenderedMessageIds = new Set(messages.map(message => message.id));
+      loadMessagesFromFirestore().then(initialMessages => {
+        const currentMessages = getMessages();
+        const mergedMessages = new Map(initialMessages.map(message => [message.id, message]));
+        currentMessages.forEach(message => {
+          mergedMessages.set(message.id, { ...mergedMessages.get(message.id), ...message });
+        });
+        const messages = sortMessages(Array.from(mergedMessages.values()));
+        renderMessages(messages);
+        lastRenderedMessageIds = new Set(messages.map(message => message.id));
+      }).catch(error => console.error('Could not finish chat sync:', error));
       profileLoad.then(() => renderMessages(getMessages()));
     }
 
