@@ -240,40 +240,40 @@ html.deposit-page:root:root body:not(#sbryms-theme-specificity-anchor):not(#sbry
 html.deposit-page:root:root body:not(#sbryms-theme-specificity-anchor):not(#sbryms-theme-specificity-anchor-2) .profile-rank-badge {
   position: absolute;
   z-index: 2;
-  top: -3px;
-  right: -6px;
+  top: -4px;
+  right: -11px;
   display: grid;
-  min-width: 18px;
-  height: 14px;
+  min-width: 31px;
+  height: 20px;
   place-items: center;
-  padding: 0 3px;
-  border: 1px solid rgba(255, 255, 255, .34);
+  padding: 0 5px;
+  border: 1px solid rgba(235, 220, 255, .6);
   border-radius: 999px;
-  background: rgba(67, 55, 82, .88) !important;
-  color: #f5efff !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, .22) !important;
-  font-size: 7px;
+  background: linear-gradient(135deg, rgba(132, 93, 164, .98), rgba(81, 60, 110, .98)) !important;
+  color: #fff !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .28) !important;
+  font-size: 9px;
   font-weight: 900;
   line-height: 1;
   pointer-events: none;
 }
 
 html.deposit-page:root:root body:not(#sbryms-theme-specificity-anchor):not(#sbryms-theme-specificity-anchor-2) .profile-rank-badge.rank-1 {
-  border-color: rgba(255, 226, 122, .58);
-  background: rgba(112, 78, 20, .92) !important;
-  color: #ffe8a0 !important;
+  border-color: rgba(255, 233, 148, .86);
+  background: linear-gradient(135deg, #f8d45b, #b97816) !important;
+  color: #34220a !important;
 }
 
 html.deposit-page:root:root body:not(#sbryms-theme-specificity-anchor):not(#sbryms-theme-specificity-anchor-2) .profile-rank-badge.rank-2 {
-  border-color: rgba(220, 229, 241, .56);
-  background: rgba(64, 76, 94, .94) !important;
-  color: #e7edf5 !important;
+  border-color: rgba(240, 246, 255, .86);
+  background: linear-gradient(135deg, #e6edf5, #8393a8) !important;
+  color: #1d2735 !important;
 }
 
 html.deposit-page:root:root body:not(#sbryms-theme-specificity-anchor):not(#sbryms-theme-specificity-anchor-2) .profile-rank-badge.rank-3 {
-  border-color: rgba(237, 177, 127, .58);
-  background: rgba(103, 58, 31, .94) !important;
-  color: #ffe0c5 !important;
+  border-color: rgba(255, 207, 164, .86);
+  background: linear-gradient(135deg, #e9a46e, #a9522a) !important;
+  color: #35180c !important;
 }
 
 html.deposit-page:root:root body:not(#sbryms-theme-specificity-anchor):not(#sbryms-theme-specificity-anchor-2) .all-accounts-chip .profile-avatar {
