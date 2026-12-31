@@ -240,19 +240,19 @@ html.deposit-page:root:root body:not(#sbryms-theme-specificity-anchor):not(#sbry
 html.deposit-page:root:root body:not(#sbryms-theme-specificity-anchor):not(#sbryms-theme-specificity-anchor-2) .profile-rank-badge {
   position: absolute;
   z-index: 2;
-  top: -4px;
-  right: -11px;
+  top: -2px;
+  right: -4px;
   display: grid;
-  min-width: 31px;
-  height: 20px;
+  min-width: 23px;
+  height: 16px;
   place-items: center;
-  padding: 0 5px;
-  border: 1px solid rgba(235, 220, 255, .6);
+  padding: 0 3px;
+  border: 1px solid rgba(235, 220, 255, .5);
   border-radius: 999px;
-  background: linear-gradient(135deg, rgba(132, 93, 164, .98), rgba(81, 60, 110, .98)) !important;
+  background: linear-gradient(135deg, rgba(132, 93, 164, .94), rgba(81, 60, 110, .94)) !important;
   color: #fff !important;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, .28) !important;
-  font-size: 9px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .2) !important;
+  font-size: 8px;
   font-weight: 900;
   line-height: 1;
   pointer-events: none;
