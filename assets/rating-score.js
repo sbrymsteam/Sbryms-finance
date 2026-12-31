@@ -16,7 +16,7 @@
     return Math.round((value + Number.EPSILON) * 10) / 10;
   }
 
-  function calculate(records) {
+  function calculate(records, rewardPoints = 0) {
     const paidRecords = records.filter(record => String(record.status || '').toLowerCase() === 'paid');
     const contributionAmount = paidRecords.reduce((sum, record) => sum + amount(record.fee), 0);
     const fineAmount = paidRecords.reduce((sum, record) => sum + amount(record.fine), 0);
@@ -24,6 +24,7 @@
     const contributionPoints = roundPoint(contributionAmount * 0.05);
     const finePoints = roundPoint(fineAmount * 0.5);
     const starPoints = roundPoint(stars * 2);
+    const dailyRewardPoints = roundPoint(amount(rewardPoints));
 
     return {
       contributionAmount,
@@ -32,7 +33,8 @@
       finePoints,
       stars,
       starPoints,
-      totalPoints: roundPoint(contributionPoints - finePoints + starPoints),
+      dailyRewardPoints,
+      totalPoints: roundPoint(contributionPoints - finePoints + starPoints + dailyRewardPoints),
       countedPeriods: paidRecords.length
     };
   }

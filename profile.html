@@ -668,6 +668,7 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
                 { label: 'Monthly contribution', value: `৳${formatRatingNumber(score.contributionAmount)}`, points: `+${formatRatingNumber(score.contributionPoints)}`, note: 'প্রতি ৳১০০-এ ৫ পয়েন্ট' },
                 { label: 'Fine', value: `৳${formatRatingNumber(score.fineAmount)}`, points: score.finePoints ? `-${formatRatingNumber(score.finePoints)}` : '0', note: 'প্রতি ৳১০ fine-এ ৫ পয়েন্ট কমে', negative: Boolean(score.finePoints) },
                 { label: 'Stars earned', value: formatRatingNumber(score.stars), points: `+${formatRatingNumber(score.starPoints)}`, note: 'প্রতি star-এ ২ পয়েন্ট' },
+                { label: 'Daily Spin rewards', value: `${formatRatingNumber(score.dailyRewardPoints || 0)} points`, points: `+${formatRatingNumber(score.dailyRewardPoints || 0)}`, note: 'Daily reward claim থেকে' },
                 { label: 'Donation', value: 'Shared record নেই', points: 'গণনায় নেই', note: 'Donation record shared নয়', unavailable: true },
                 { label: 'Project earning / expense', value: 'Shared record নেই', points: 'গণনায় নেই', note: 'Project record shared নয়', unavailable: true },
                 { label: 'Loan', value: 'Shared record নেই', points: 'গণনায় নেই', note: 'Loan record shared নয়', unavailable: true },
@@ -695,7 +696,7 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
                 container.appendChild(row);
             });
             document.getElementById('profileRatingStatus').textContent =
-                `${score.countedPeriods.toLocaleString('en-US')}টি Paid deposit period গণনায় যুক্ত হয়েছে।`;
+                `${score.countedPeriods.toLocaleString('en-US')}টি Paid deposit period এবং Daily Spin reward points গণনায় যুক্ত হয়েছে।`;
         }
 
         async function loadProfileRatingScore(email) {
@@ -712,12 +713,18 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
                     renderProfileRatingScore(window.SbrymsRatingScore.calculate(cachedRecords));
                     status.textContent = 'Saved score shown while fresh data loads.';
                 }
-                const snapshot = await db.collection('deposit_periods')
-                    .where('profileEmail', '==', normalizedEmail)
-                    .get();
+                const [snapshot, userSnapshot] = await Promise.all([
+                    db.collection('deposit_periods').where('profileEmail', '==', normalizedEmail).get(),
+                    db.collection('users').where('email', '==', normalizedEmail).limit(1).get()
+                ]);
                 const records = snapshot.docs.map(document => document.data() || {});
+                const rewardPoints = userSnapshot.empty
+                    ? 0
+                    : await db.collection('daily_reward_points').doc(userSnapshot.docs[0].id)
+                        .get()
+                        .then(document => Number(document.data()?.points) || 0);
                 localStorage.setItem(cacheKey, JSON.stringify(records));
-                renderProfileRatingScore(window.SbrymsRatingScore.calculate(records));
+                renderProfileRatingScore(window.SbrymsRatingScore.calculate(records, rewardPoints));
             } catch (error) {
                 console.error('Could not load shared profile rating records:', error);
                 status.textContent = 'Score data লোড করা যায়নি। Firestore access যাচাই করে আবার চেষ্টা করুন।';

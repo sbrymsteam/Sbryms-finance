@@ -962,7 +962,7 @@ ue {
         }
     }
 </style>
-<link rel="stylesheet" href="assets/bg.css?v=35">
+<link rel="stylesheet" href="assets/bg.css?v=37">
 <style>
     html:root:root body .deposit-card:is(#sbryms-theme-specificity-anchor, .deposit-card) {
         border: 1px solid rgba(255, 255, 255, .16) !important;
@@ -1215,6 +1215,7 @@ ue {
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script src="assets/rating-score.js?v=1"></script>
     <script>
         const firebaseConfig = {
             apiKey: "AIzaSyDKxpKDeoor1IQpFziQsZC5IjenkYjEtK8",
@@ -1231,6 +1232,7 @@ ue {
         });
         const DEPOSIT_SELECTION_KEY = 'selected_deposit_profile';
         let registeredMemberAccounts = [];
+        let leaderboardRankByEmail = new Map();
         let membersAuthReady = false;
         let depositStatusUnsubscribe = null;
         let activeDepositUser = null;
@@ -1455,7 +1457,39 @@ ue {
         async function loadRegisteredMembers() {
             try {
                 await firestorePersistenceReady;
-                const snapshot = await membersDb.collection('users').get();
+                const [snapshot, periodsSnapshot, rewardPointsSnapshot] = await Promise.all([
+                    membersDb.collection('users').get(),
+                    membersDb.collection('deposit_periods').get(),
+                    membersDb.collection('daily_reward_points').get()
+                ]);
+                const rewardPointsByUid = new Map(rewardPointsSnapshot.docs.map(document => [
+                    document.id,
+                    Number(document.data().points) || 0
+                ]));
+                const periodsByEmail = new Map();
+                periodsSnapshot.forEach(document => {
+                    const record = document.data() || {};
+                    const email = String(record.profileEmail || '').trim().toLowerCase();
+                    if (!email) return;
+                    if (!periodsByEmail.has(email)) periodsByEmail.set(email, []);
+                    periodsByEmail.get(email).push(record);
+                });
+                leaderboardRankByEmail = new Map(snapshot.docs
+                    .filter(doc => String(doc.data().email || '').trim().toLowerCase() !== 'sbrymsteam@gmail.com')
+                    .map(doc => {
+                        const data = doc.data() || {};
+                        const email = String(data.email || '').trim().toLowerCase();
+                        return {
+                            email,
+                            points: window.SbrymsRatingScore.calculate(
+                                periodsByEmail.get(email) || [],
+                                rewardPointsByUid.get(doc.id) || 0
+                            ).totalPoints
+                        };
+                    })
+                    .filter(member => member.email)
+                    .sort((a, b) => b.points - a.points)
+                    .map((member, index) => [member.email, index + 1]));
                 registeredMemberAccounts = snapshot.docs
                     .filter(doc => {
                         const data = doc.data() || {};
@@ -1530,9 +1564,11 @@ ue {
             const accountChips = accounts.map(account => {
                 const activeClass = account.email === selectedProfileEmail ? 'active' : '';
                 const avatar = account.photo ? `<img src="${account.photo}" alt="">` : `<span>${account.name === 'Member' ? 'M' : account.name.charAt(0).toUpperCase()}</span>`;
+                const rank = leaderboardRankByEmail.get(String(account.email).trim().toLowerCase());
+                const rankBadge = rank ? `<span class="profile-rank-badge rank-${rank}" role="img" aria-label="Leaderboard rank ${rank}">#${rank}</span>` : '';
                 return `
                     <div class="profile-chip account-profile-chip ${activeClass}" onclick="selectProfile('${account.email.replace(/'/g, "\\'")}')">
-                        <div class="profile-avatar">${avatar}</div>
+                        <div class="profile-avatar-wrap"><div class="profile-avatar">${avatar}</div>${rankBadge}</div>
                         <div class="profile-chip-text">
                             <p class="profile-name">${account.name}</p>
                         </div>

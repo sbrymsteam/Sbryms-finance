@@ -23,7 +23,7 @@
   if (window.location.pathname.toLowerCase().endsWith('/leaderboard.html')) {
     const leaderboardStyle = document.createElement('link');
     leaderboardStyle.rel = 'stylesheet';
-    leaderboardStyle.href = 'assets/web-leaderboard.css?v=6';
+    leaderboardStyle.href = 'assets/web-leaderboard.css?v=9';
     document.head.appendChild(leaderboardStyle);
   }
   document.documentElement.classList.add('web-category-menu-enabled');

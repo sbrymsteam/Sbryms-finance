@@ -47,6 +47,11 @@ service cloud.firestore {
       }
     }
 
+    match /daily_reward_points/{userId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
     match /payments/{paymentId} {
       allow create: if signedIn()
         && request.resource.data.paymentRecordId == paymentId

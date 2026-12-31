@@ -11,6 +11,7 @@
     <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="assets/rating-score.js?v=1"></script>
     <script src="assets/native-presence.js"></script>
     <script src="assets/call-ringtone-correction.js"></script>
     <script type="importmap">
@@ -192,6 +193,12 @@
         .header-top { display: flex; justify-content: space-between; align-items: center; }
         .header-left { display: flex; align-items: center; gap: 12px; }
         .profile-photo { width: 45px; height: 45px; border-radius: 50%; border: 2px solid #1a1a1a; object-fit: cover; }
+        .face-profile-rank-wrap { position: relative; display: inline-flex; flex: 0 0 45px; }
+        .face-profile-rank-badge { position: absolute; z-index: 2; top: -4px; right: -5px; display: grid; min-width: 20px; height: 16px; place-items: center; padding: 0 3px; border: 1px solid rgba(255,255,255,.4); border-radius: 999px; background: rgba(67,55,82,.9); color: #f5efff; box-shadow: 0 1px 3px rgba(0,0,0,.2); font-size: 7px; font-weight: 900; line-height: 1; pointer-events: none; }
+        .face-profile-rank-badge[hidden] { display: none; }
+        .face-profile-rank-badge.rank-1 { border-color: rgba(255,226,122,.65); background: rgba(112,78,20,.94); color: #ffe8a0; }
+        .face-profile-rank-badge.rank-2 { border-color: rgba(220,229,241,.62); background: rgba(64,76,94,.95); color: #e7edf5; }
+        .face-profile-rank-badge.rank-3 { border-color: rgba(237,177,127,.64); background: rgba(103,58,31,.95); color: #ffe0c5; }
 
         /* ব্যালেন্স অ্যানিমেশন */
         .balance-container { 
@@ -684,6 +691,151 @@ body.custom-image-background::before {
 </style>
 <link rel="stylesheet" href="assets/bg.css?v=37">
 <link rel="stylesheet" href="assets/web-dashboard.css?v=1">
+<style>
+    .daily-reward-overlay[hidden] { display: none !important; }
+    .daily-reward-overlay {
+        position: fixed !important;
+        inset: 0 !important;
+        z-index: 21000 !important;
+        display: grid;
+        place-items: center;
+        overflow-y: auto;
+        padding: 18px;
+        background: rgba(3, 8, 18, .78) !important;
+        -webkit-backdrop-filter: blur(9px);
+        backdrop-filter: blur(9px);
+    }
+    .daily-reward-card {
+        position: relative;
+        width: min(100%, 390px);
+        max-height: calc(100dvh - 36px);
+        overflow-y: auto;
+        padding: 25px 22px 22px;
+        border: 1px solid rgba(255,255,255,.07);
+        border-radius: 28px;
+        background: #1e293b !important;
+        color: #f8fafc !important;
+        box-shadow: 0 24px 80px rgba(0,0,0,.4) !important;
+        text-align: center;
+    }
+    .daily-reward-close {
+        position: absolute;
+        top: 11px;
+        right: 12px;
+        width: 34px;
+        height: 34px;
+        border: 0;
+        border-radius: 50%;
+        background: rgba(255,255,255,.08) !important;
+        color: #cbd5e1 !important;
+        font-size: 19px;
+        cursor: pointer;
+    }
+    .daily-reward-title { margin: 0; color: #f8fafc !important; font-size: 27px; font-weight: 850; }
+    .daily-reward-subtitle { margin: 5px 0 13px; color: #9aa9bd !important; font-size: 14px; }
+    .daily-reward-balance {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        margin-bottom: 20px;
+        padding: 8px 15px;
+        border-radius: 999px;
+        background: #f8c943 !important;
+        color: #171717 !important;
+        font-size: 15px;
+        font-weight: 850;
+    }
+    .daily-reward-pointer {
+        position: relative;
+        z-index: 2;
+        width: 0;
+        height: 0;
+        margin: 0 auto -4px;
+        border-top: 0;
+        border-right: 14px solid transparent;
+        border-bottom: 22px solid #fff;
+        border-left: 14px solid transparent;
+        filter: drop-shadow(0 2px 3px rgba(0,0,0,.2));
+    }
+    .daily-reward-wheel {
+        position: relative;
+        width: min(74vw, 276px);
+        aspect-ratio: 1;
+        margin: 0 auto 21px;
+        border: 3px solid #fff;
+        border-radius: 50%;
+        background: conic-gradient(from -22.5deg,
+            #64748b 0deg 45deg, #3b82f6 45deg 90deg,
+            #22c55e 90deg 135deg, #14b8a6 135deg 180deg,
+            #a855f7 180deg 225deg, #ec4899 225deg 270deg,
+            #f97316 270deg 315deg, #f8c943 315deg 360deg) !important;
+        box-shadow: 0 8px 24px rgba(0,0,0,.25) !important;
+        transition: transform 4.2s cubic-bezier(.12,.72,.12,1);
+        transform: rotate(0deg);
+    }
+    .daily-reward-wheel.is-spinning { will-change: transform; }
+    .daily-reward-sector {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        display: grid;
+        width: 35px;
+        height: 30px;
+        place-items: center;
+        color: #fff !important;
+        font-size: 21px;
+        font-weight: 850;
+        text-shadow: 0 1px 2px rgba(0,0,0,.16);
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+    }
+    .daily-reward-spin-button {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        z-index: 3;
+        display: grid;
+        width: 76px;
+        height: 76px;
+        place-items: center;
+        padding: 0;
+        border: 4px solid #fff !important;
+        border-radius: 50% !important;
+        background: #fff !important;
+        color: #111827 !important;
+        box-shadow: 0 3px 12px rgba(0,0,0,.18) !important;
+        font-size: 18px;
+        font-weight: 900;
+        transform: translate(-50%, -50%);
+        cursor: pointer;
+    }
+    .daily-reward-spin-button:disabled { cursor: default; opacity: .8; }
+    .daily-reward-claim {
+        width: min(100%, 280px);
+        min-height: 52px;
+        margin: 2px auto 15px;
+        padding: 12px 18px;
+        border: 0 !important;
+        border-radius: 999px !important;
+        background: #20c56a !important;
+        color: #fff !important;
+        font-size: 16px;
+        font-weight: 850;
+        cursor: pointer;
+    }
+    .daily-reward-claim[hidden] { display: none !important; }
+    .daily-reward-status { min-height: 20px; margin: -4px 0 11px; color: #d3dbea !important; font-size: 12px; }
+    .daily-reward-next { margin: 4px 0 2px; color: #9aa9bd !important; font-size: 14px; }
+    .daily-reward-streak { margin: 4px 0 0; color: #fb923c !important; font-size: 17px; font-weight: 800; }
+    @media (max-width: 420px) {
+        .daily-reward-card { padding: 24px 16px 19px; border-radius: 24px; }
+        .daily-reward-title { font-size: 24px; }
+        .daily-reward-wheel { width: min(72vw, 258px); margin-bottom: 17px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .daily-reward-wheel { transition-duration: .01ms; }
+    }
+</style>
 </head>
 <body class="motion-background">
     <div id="faceAppAuthLoading" role="status" aria-live="polite">
@@ -710,7 +862,10 @@ body.custom-image-background::before {
     <div class="app-header">
         <div class="header-top">
             <div class="header-left">
-                <img id="headerProfileImg" class="profile-photo" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='60' fill='%23df146e'/%3E%3Ctext x='60' y='68' text-anchor='middle' fill='white' font-family='Arial' font-size='42' font-weight='700'%3EMH%3C/text%3E%3C/svg%3E" alt="Profile Photo">
+                <span class="face-profile-rank-wrap">
+                    <img id="headerProfileImg" class="profile-photo" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='60' fill='%23df146e'/%3E%3Ctext x='60' y='68' text-anchor='middle' fill='white' font-family='Arial' font-size='42' font-weight='700'%3EMH%3C/text%3E%3C/svg%3E" alt="Profile Photo">
+                    <span id="faceProfileRankBadge" class="face-profile-rank-badge" role="img" aria-label="Leaderboard rank" hidden></span>
+                </span>
                 <div class="header-info">
                     <p id="headerName">Mahdi Hasan</p>
                     <div class="balance-container" id="balance-btn" onclick="toggleBalance()">
@@ -729,6 +884,23 @@ body.custom-image-background::before {
                </a>
             </div>
         </div>
+    </div>
+
+    <div id="dailyRewardModal" class="daily-reward-overlay" role="dialog" aria-modal="true" aria-labelledby="dailyRewardTitle" aria-hidden="true" hidden>
+        <section class="daily-reward-card">
+            <button id="dailyRewardClose" class="daily-reward-close" type="button" aria-label="Close daily reward">×</button>
+            <h2 id="dailyRewardTitle" class="daily-reward-title">Daily Reward</h2>
+            <p class="daily-reward-subtitle">Spin kore points nin!</p>
+            <div class="daily-reward-balance"><span aria-hidden="true">★</span><span id="dailyRewardBalance">0 Points</span></div>
+            <div class="daily-reward-pointer" aria-hidden="true"></div>
+            <div id="dailyRewardWheel" class="daily-reward-wheel" role="img" aria-label="Daily reward wheel">
+                <button id="dailyRewardSpin" class="daily-reward-spin-button" type="button">SPIN</button>
+            </div>
+            <p id="dailyRewardStatus" class="daily-reward-status" role="status" aria-live="polite"></p>
+            <button id="dailyRewardClaim" class="daily-reward-claim" type="button" hidden>CLAIM REWARD</button>
+            <p id="dailyRewardNext" class="daily-reward-next">Next spin: Today</p>
+            <p id="dailyRewardStreak" class="daily-reward-streak">Day 0 Streak</p>
+        </section>
     </div>
 
     
@@ -1027,6 +1199,8 @@ body.custom-image-background::before {
                 localStorage.setItem('currentUserUid', user.uid);
                 clearTimeout(faceAppAuthLoadingTimer);
                 document.documentElement.classList.remove('auth-pending');
+                loadFaceAppProfileRank(user);
+                loadDailyRewardState(user);
                 subscribeNotificationsRealtime();
             }, (error) => {
                 console.error('Could not verify the saved login session:', error);
@@ -1075,6 +1249,245 @@ body.custom-image-background::before {
             });
             return nativeFirestoreLoad;
         }
+
+        async function loadFaceAppProfileRank(user) {
+            const badge = document.getElementById('faceProfileRankBadge');
+            if (!badge || !user.email) return;
+            badge.hidden = true;
+            try {
+                if (!window.SbrymsRatingScore) {
+                    throw new Error('Shared leaderboard scoring is unavailable.');
+                }
+                const firestore = db || await loadNativeFirestore();
+                const [usersSnapshot, periodsSnapshot, rewardPointsSnapshot] = await Promise.all([
+                    firestore.collection('users').get(),
+                    firestore.collection('deposit_periods').get(),
+                    firestore.collection('daily_reward_points').get()
+                ]);
+                const rewardPointsByUid = new Map(rewardPointsSnapshot.docs.map(document => [
+                    document.id,
+                    Number(document.data().points) || 0
+                ]));
+                const periodsByEmail = new Map();
+                periodsSnapshot.forEach(document => {
+                    const record = document.data() || {};
+                    const email = String(record.profileEmail || '').trim().toLowerCase();
+                    if (!email) return;
+                    if (!periodsByEmail.has(email)) periodsByEmail.set(email, []);
+                    periodsByEmail.get(email).push(record);
+                });
+                const rankedMembers = usersSnapshot.docs
+                    .filter(document => String(document.data().email || '').trim().toLowerCase() !== 'sbrymsteam@gmail.com')
+                    .map(document => {
+                        const email = String(document.data().email || '').trim().toLowerCase();
+                        return {
+                            email,
+                            points: window.SbrymsRatingScore.calculate(
+                                periodsByEmail.get(email) || [],
+                                rewardPointsByUid.get(document.id) || 0
+                            ).totalPoints
+                        };
+                    })
+                    .filter(member => member.email)
+                    .sort((a, b) => b.points - a.points);
+                const rank = rankedMembers.findIndex(member => member.email === user.email.trim().toLowerCase()) + 1;
+                if (rank < 1) return;
+                badge.textContent = `#${rank}`;
+                badge.setAttribute('aria-label', `Leaderboard rank ${rank}`);
+                badge.classList.remove('rank-1', 'rank-2', 'rank-3');
+                if (rank <= 3) badge.classList.add(`rank-${rank}`);
+                badge.hidden = false;
+            } catch (error) {
+                console.error('Could not load the current user leaderboard rank:', error);
+            }
+        }
+
+        const dailyRewardValues = [0, 1, 5, 10, 15, 20, 25, 30];
+        let dailyRewardState = null;
+        let dailyRewardBusy = false;
+
+        function setupDailyRewardWheel() {
+            const wheel = document.getElementById('dailyRewardWheel');
+            if (!wheel || wheel.querySelector('.daily-reward-sector')) return;
+            dailyRewardValues.forEach((value, index) => {
+                const sector = document.createElement('span');
+                sector.className = 'daily-reward-sector';
+                sector.textContent = String(value);
+                sector.setAttribute('aria-hidden', 'true');
+                const angle = index * 45;
+                const wheelSize = Math.min(window.innerWidth * 0.72, 276);
+                sector.style.transform = `translate(-50%, -50%) rotate(${angle}deg) translateY(-${wheelSize * 0.34}px) rotate(${-angle}deg)`;
+                wheel.appendChild(sector);
+            });
+        }
+
+        function openDailyRewardModal() {
+            const modal = document.getElementById('dailyRewardModal');
+            if (!modal) return;
+            modal.hidden = false;
+            modal.setAttribute('aria-hidden', 'false');
+            document.getElementById('dailyRewardClose')?.focus();
+        }
+
+        function closeDailyRewardModal() {
+            const modal = document.getElementById('dailyRewardModal');
+            if (!modal) return;
+            modal.hidden = true;
+            modal.setAttribute('aria-hidden', 'true');
+        }
+
+        function setDailyRewardWheelPosition(prizeIndex, animate = false) {
+            const wheel = document.getElementById('dailyRewardWheel');
+            if (!wheel) return;
+            const rotation = 1800 - (Number(prizeIndex) || 0) * 45;
+            wheel.style.transition = animate
+                ? (window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                    ? 'transform .01ms linear'
+                    : 'transform 4.2s cubic-bezier(.12,.72,.12,1)')
+                : 'none';
+            wheel.style.transform = `rotate(${rotation}deg)`;
+            if (!animate) {
+                wheel.getBoundingClientRect();
+                wheel.style.transition = '';
+            }
+        }
+
+        function renderDailyRewardState(state, options = {}) {
+            dailyRewardState = state;
+            setupDailyRewardWheel();
+            document.getElementById('dailyRewardBalance').textContent =
+                `${Number(state.pointsTotal || 0).toLocaleString('en-US')} Points`;
+            document.getElementById('dailyRewardStreak').textContent = `Day ${Number(state.streak || 0)} Streak`;
+            const spinButton = document.getElementById('dailyRewardSpin');
+            const claimButton = document.getElementById('dailyRewardClaim');
+            const status = document.getElementById('dailyRewardStatus');
+            const nextSpin = document.getElementById('dailyRewardNext');
+            const pending = state.pendingSpin;
+
+            if (pending) {
+                setDailyRewardWheelPosition(pending.prizeIndex, options.animatePrize === true);
+                spinButton.textContent = '✓';
+                spinButton.disabled = true;
+                claimButton.hidden = false;
+                claimButton.disabled = options.animatePrize === true;
+                claimButton.textContent = `CLAIM ${Number(pending.points || 0)} POINTS`;
+                status.textContent = `${Number(pending.points || 0)} points পেয়েছেন — claim করে নিন।`;
+                nextSpin.textContent = pending.date === state.date ? 'আজকের spin claim করুন' : 'আগের reward claim করুন';
+            } else {
+                spinButton.textContent = state.canSpin ? 'SPIN' : 'DONE';
+                spinButton.disabled = !state.canSpin || dailyRewardBusy;
+                claimButton.hidden = true;
+                claimButton.disabled = false;
+                if (!options.keepStatus) {
+                    status.textContent = state.canSpin ? 'আজকের free spin এখনো বাকি।' : 'আজকের spin হয়ে গেছে।';
+                }
+                nextSpin.textContent = state.canSpin ? 'Next spin: Today' : 'Next spin: Tomorrow';
+            }
+
+            if (options.open === true) openDailyRewardModal();
+            if (options.open === false) closeDailyRewardModal();
+        }
+
+        async function dailyRewardRequest(action) {
+            const user = firebase.auth().currentUser;
+            if (!user) throw new Error('Sign-in is required to use Daily Reward.');
+            const response = await fetch('/api/daily-reward', {
+                method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${await user.getIdToken()}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ action })
+            });
+            const result = await response.json();
+            if (!response.ok || !result.ok) {
+                throw new Error(result.error || 'Daily reward could not be processed.');
+            }
+            return result.state;
+        }
+
+        async function loadDailyRewardState(user) {
+            if (!user) return;
+            const modal = document.getElementById('dailyRewardModal');
+            if (!modal) return;
+            try {
+                const state = await dailyRewardRequest('getState');
+                renderDailyRewardState(state, { open: Boolean(state.pendingSpin || state.canSpin) });
+            } catch (error) {
+                console.error('Could not load daily reward state:', error);
+                document.getElementById('dailyRewardSpin').disabled = true;
+                document.getElementById('dailyRewardClaim').disabled = true;
+                document.getElementById('dailyRewardStatus').textContent =
+                    'Daily reward লোড হয়নি। Internet connection দেখে page আবার খুলুন।';
+                openDailyRewardModal();
+            }
+        }
+
+        async function spinDailyReward() {
+            if (dailyRewardBusy || !dailyRewardState?.canSpin) return;
+            dailyRewardBusy = true;
+            const spinButton = document.getElementById('dailyRewardSpin');
+            const status = document.getElementById('dailyRewardStatus');
+            spinButton.disabled = true;
+            status.textContent = 'Wheel ঘুরছে…';
+            try {
+                const state = await dailyRewardRequest('spin');
+                const pending = state.pendingSpin;
+                if (!pending) {
+                    renderDailyRewardState(state, { keepStatus: true, open: true });
+                    status.textContent = 'আজকের spin আগেই ব্যবহার হয়েছে।';
+                    return;
+                }
+                renderDailyRewardState(state, { keepStatus: true, open: true, animatePrize: true });
+                status.textContent = 'Wheel ঘুরছে…';
+                const spinDuration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 50 : 4300;
+                await new Promise(resolve => setTimeout(resolve, spinDuration));
+                document.getElementById('dailyRewardClaim').disabled = false;
+                status.textContent = `${pending.points} points পেয়েছেন — claim করে নিন।`;
+            } catch (error) {
+                console.error('Daily reward spin failed:', error);
+                status.textContent = error.message || 'Spin সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।';
+                spinButton.disabled = false;
+            } finally {
+                dailyRewardBusy = false;
+            }
+        }
+
+        async function claimDailyReward() {
+            if (dailyRewardBusy || !dailyRewardState?.pendingSpin) return;
+            dailyRewardBusy = true;
+            const claimButton = document.getElementById('dailyRewardClaim');
+            const status = document.getElementById('dailyRewardStatus');
+            claimButton.disabled = true;
+            status.textContent = 'Points যোগ হচ্ছে…';
+            try {
+                const claimedPoints = Number(dailyRewardState.pendingSpin.points) || 0;
+                const state = await dailyRewardRequest('claim');
+                renderDailyRewardState(state, { keepStatus: true, open: true });
+                status.textContent = `${claimedPoints} reward points balance-এ যোগ হয়েছে।`;
+                if (state.canSpin) {
+                    status.textContent += ' আজকের spin-টিও করতে পারেন।';
+                }
+            } catch (error) {
+                console.error('Daily reward claim failed:', error);
+                status.textContent = error.message || 'Reward claim করা যায়নি। আবার চেষ্টা করুন।';
+                claimButton.disabled = false;
+            } finally {
+                dailyRewardBusy = false;
+            }
+        }
+
+        document.getElementById('dailyRewardSpin').addEventListener('click', spinDailyReward);
+        document.getElementById('dailyRewardClaim').addEventListener('click', claimDailyReward);
+        document.getElementById('dailyRewardClose').addEventListener('click', closeDailyRewardModal);
+        document.getElementById('dailyRewardModal').addEventListener('click', event => {
+            if (event.target === event.currentTarget) closeDailyRewardModal();
+        });
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && !document.getElementById('dailyRewardModal').hidden) {
+                closeDailyRewardModal();
+            }
+        });
 
         async function fetchNotifications() {
             const email = getCurrentUserEmail();
