@@ -261,6 +261,26 @@
                 try {
                     const db = firebase.firestore();
                     const knownPeriods = new Set();
+                    const periodDetails = await db.collection('deposit_period_details').get();
+                    periodDetails.forEach(document => {
+                        const record = document.data() || {};
+                        if (String(record.status || '').trim().toLowerCase() !== 'paid') return;
+                        const year = Number(record.year);
+                        const monthNumber = Number(record.month);
+                        if (!Number.isInteger(year) || year < 2000 || year > 2100 || monthNumber < 1 || monthNumber > 12) return;
+                        const fee = Number(record.fee) || 0;
+                        const fine = Number(record.fine) || 0;
+                        const amount = fee + fine || Number(record.total) || 0;
+                        if (!yearlyContributions.has(year)) yearlyContributions.set(year, 0);
+                        contributionTotal += amount;
+                        depositFineTotal += fine;
+                        yearlyContributions.set(year, yearlyContributions.get(year) + amount);
+                        if (year === now.getFullYear() && monthNumber === now.getMonth() + 1) monthlyContribution += amount;
+                        const identity = String(record.profileEmail || '').trim().toLowerCase();
+                        const dateRange = String(record.dateRange || '').includes('16') ? '16-end' : '1-15';
+                        if (identity) knownPeriods.add(`${identity}|${year}|${monthNumber}|${dateRange}`);
+                    });
+
                     const periods = await db.collection('deposit_periods').get();
                     periods.forEach(document => {
                         const record = document.data() || {};

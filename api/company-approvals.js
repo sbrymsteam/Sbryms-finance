@@ -185,8 +185,9 @@ async function getDepositYearSummary(db) {
   const now = new Date();
   const currentYear = now.getUTCFullYear();
   const currentMonth = now.getUTCMonth() + 1;
-  const [periods, payments] = await Promise.all([
+  const [periods, periodDetails, payments] = await Promise.all([
     db.collection('deposit_periods').get(),
+    db.collection('deposit_period_details').get(),
     db.collection('payments').where('status', '==', 'Paid').get()
   ]);
   const totalsByYear = new Map();
@@ -201,6 +202,26 @@ async function getDepositYearSummary(db) {
     return true;
   };
   const periodKey = (identity, year, month, range) => `${identity}|${year}|${month}|${range}`;
+
+  periodDetails.forEach(document => {
+    const record = document.data() || {};
+    if (String(record.status || '').trim().toLowerCase() !== 'paid') return;
+    const year = Number(record.year);
+    const month = Number(record.month);
+    if (!addYear(year) || !Number.isInteger(month) || month < 1 || month > 12) return;
+
+    const fee = Number(record.fee) || 0;
+    const fine = Number(record.fine) || 0;
+    const amount = fee + fine || Number(record.total) || 0;
+    const identity = String(record.profileEmail || '').trim().toLowerCase();
+    const range = String(record.dateRange || '').includes('16') ? '16-end' : '1-15';
+    if (identity) knownPeriods.add(periodKey(identity, year, month, range));
+    totalsByYear.set(year, totalsByYear.get(year) + amount);
+    finesByYear.set(year, finesByYear.get(year) + fine);
+    if (year === currentYear && month === currentMonth) {
+      currentMonthByYear.set(year, currentMonthByYear.get(year) + amount);
+    }
+  });
 
   periods.forEach(document => {
     const record = document.data() || {};
