@@ -238,7 +238,7 @@
                         body: JSON.stringify({ action: 'getDepositYearSummary' })
                     });
                     const result = await response.json();
-                    if (response.ok && result.ok && Array.isArray(result.yearlyTotals)) {
+                    if (response.ok && result.ok && Array.isArray(result.yearlyTotals) && result.yearlyTotals.length > 0) {
                         serverYearSummaryLoaded = true;
                         result.yearlyTotals.forEach(item => {
                             const year = Number(item.year);
@@ -259,7 +259,9 @@
 
             if (!serverYearSummaryLoaded) {
                 try {
-                    const periods = await firebase.firestore().collection('deposit_periods').get();
+                    const db = firebase.firestore();
+                    const knownPeriods = new Set();
+                    const periods = await db.collection('deposit_periods').get();
                     periods.forEach(document => {
                         const record = document.data() || {};
                         const yearFromId = document.id.match(/_(\d{4})_\d{1,2}_/)?.[1];
@@ -279,6 +281,43 @@
                             ? String(year).padStart(4, '0') + '-' + String(record.month).padStart(2, '0')
                             : '';
                         if (month === thisMonth) monthlyContribution += amount;
+
+                        const monthNumber = Number(record.month);
+                        const dateRange = String(record.dateRange || '').includes('16') ? '16-end' : '1-15';
+                        const identity = String(record.profileEmail || '').trim().toLowerCase();
+                        if (identity && monthNumber >= 1 && monthNumber <= 12) {
+                            knownPeriods.add(`${identity}|${year}|${monthNumber}|${dateRange}`);
+                        }
+                    });
+
+                    const payments = await db.collection('payments').where('status', '==', 'Paid').get();
+                    payments.forEach(document => {
+                        const payment = document.data() || {};
+                        const identity = String(payment.profileEmail || payment.profile || '').trim().toLowerCase();
+                        const details = Array.isArray(payment.coveredDueDetails) && payment.coveredDueDetails.length
+                            ? payment.coveredDueDetails
+                            : [payment];
+                        details.forEach(detail => {
+                            const year = Number(detail.year) || Number(payment.year);
+                            const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+                            const month = Number(detail.month)
+                                || (monthNames.indexOf(String(detail.date || '').split(' ')[0]) + 1)
+                                || Number(payment.month);
+                            if (!Number.isInteger(year) || year < 2000 || year > 2100 || month < 1 || month > 12) return;
+                            const dateRange = String(detail.dateRange || detail.date || payment.dateRange || '').includes('16') ? '16-end' : '1-15';
+                            const key = `${identity}|${year}|${month}|${dateRange}`;
+                            if (identity && knownPeriods.has(key)) return;
+                            if (identity) knownPeriods.add(key);
+
+                            const fee = Number(detail.fee) || Number(payment.fee) || 0;
+                            const fine = Number(detail.fine) || Number(payment.fine) || 0;
+                            const amount = fee + fine || Number(detail.total) || Number(payment.total) || 0;
+                            contributionTotal += amount;
+                            depositFineTotal += fine;
+                            if (!yearlyContributions.has(year)) yearlyContributions.set(year, 0);
+                            yearlyContributions.set(year, yearlyContributions.get(year) + amount);
+                            if (year === now.getFullYear() && month === now.getMonth() + 1) monthlyContribution += amount;
+                        });
                     });
                 } catch (error) {
                     console.warn('Could not load dashboard deposit totals:', error);
