@@ -233,7 +233,11 @@ async function getDepositYearSummary(db) {
     const month = Number(record.month || (idParts && idParts[3]));
     const range = String(record.dateRange || (idParts && idParts[4]) || '1-15');
     const identity = String(record.profileEmail || (idParts && idParts[1]) || '').trim().toLowerCase();
-    if (month >= 1 && month <= 12 && identity) knownPeriods.add(periodKey(identity, year, month, range));
+    const key = month >= 1 && month <= 12 && identity
+      ? periodKey(identity, year, month, range)
+      : '';
+    if (key && knownPeriods.has(key)) return;
+    if (key) knownPeriods.add(key);
     const hasFeeBreakdown = record.fee != null || record.fine != null;
     const fee = Number(record.fee) || 0;
     const fine = Number(record.fine) || 0;

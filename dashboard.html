@@ -440,7 +440,9 @@
                 categoryMenuButton.setAttribute('aria-expanded', 'false');
             }
         });
-        loadCategoryTotals();
+        firebase.auth().onAuthStateChanged(user => {
+            if (user) loadCategoryTotals();
+        });
     </script>
     <script src="assets/push-notifications.js"></script>
     <script src="assets/device-sessions.js"></script>
