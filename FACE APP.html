@@ -870,7 +870,7 @@ body.custom-image-background::before {
                     <p id="headerName">Mahdi Hasan</p>
                     <div class="balance-container" id="balance-btn" onclick="toggleBalance()">
                         <span class="balance-text">৳ ব্যালেন্স দেখুন</span>
-                        <span class="amount-text">৳ ২৫০,৫০০.০০</span>
+                        <span class="amount-text" id="headerBalanceAmount">৳ হিসাব লোড হচ্ছে…</span>
                     </div>
                 </div>
             </div>
@@ -1199,6 +1199,7 @@ body.custom-image-background::before {
                 localStorage.setItem('currentUserUid', user.uid);
                 clearTimeout(faceAppAuthLoadingTimer);
                 document.documentElement.classList.remove('auth-pending');
+                loadFaceAppBalance(user);
                 loadFaceAppProfileRank(user);
                 loadDailyRewardState(user);
                 subscribeNotificationsRealtime();
@@ -1218,6 +1219,28 @@ body.custom-image-background::before {
         // Notification helpers: load from Firestore where possible, fallback to localStorage
         function getCurrentUserEmail() {
             return localStorage.getItem('currentUserEmail') || '';
+        }
+
+        async function loadFaceAppBalance(user) {
+            const balance = document.getElementById('headerBalanceAmount');
+            if (!balance) return;
+            try {
+                const firestore = db || await loadNativeFirestore();
+                const snapshot = await firestore.collection('deposit_period_details')
+                    .where('userId', '==', user.uid)
+                    .limit(500)
+                    .get();
+                const total = snapshot.docs.reduce((sum, document) => {
+                    const record = document.data() || {};
+                    return String(record.status || '').toLowerCase() === 'paid'
+                        ? sum + Math.max(0, Number(record.fee) || 0)
+                        : sum;
+                }, 0);
+                balance.textContent = `৳ ${new Intl.NumberFormat('bn-BD').format(Math.round(total))}`;
+            } catch (error) {
+                console.error('Could not load personal deposit balance:', error);
+                balance.textContent = '৳ হিসাব লোড হয়নি';
+            }
         }
 
         function isNativeApp() {
