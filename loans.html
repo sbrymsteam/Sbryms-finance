@@ -19,21 +19,21 @@
         .back-button { border: 0; background: transparent; color: white; width: 38px; height: 38px; padding: 0; font-size: 31px; line-height: 1; cursor: pointer; }
         .page-title { margin: 0; font-size: 18px; line-height: 1; font-weight: 700; }
         .header-add { width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.48); background: rgba(255,255,255,.12); color: white; font-size: 25px; line-height: 1; cursor: pointer; }
-        .loan-tabs { height: auto; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; align-items: center; padding: 16px clamp(18px,4vw,42px); background: rgba(7,17,31,.72); border-bottom: 1px solid rgba(164,188,216,.10); }
+        .loan-tabs { height: auto; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; align-items: center; padding: 16px clamp(18px,4vw,42px); background: transparent; border-bottom: 1px solid rgba(164,188,216,.10); }
         .loan-tab, .apply-loan-button { height: 44px; min-width: 0; border: 1px solid rgba(164,188,216,.16); border-radius: 12px; background: rgba(18,35,57,.88); color: #adc0d7; font-size: 13px; font-weight: 750; cursor: pointer; }
         .loan-tab.active { color: #fff; border-color: rgba(88,215,179,.58); background: linear-gradient(145deg, rgba(88,215,179,.18), rgba(85,168,255,.12)); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
-        .apply-loan-button { color: var(--pink); border-color: var(--pink); white-space: nowrap; pointer-events: auto; }
+        .apply-loan-button { color: white; border-color: transparent; background: linear-gradient(110deg,#e40078,#923ce0); white-space: nowrap; pointer-events: auto; }
         .apply-loan-wrap { display: contents; }
         .loan-list { display: block !important; height: auto !important; padding: 0 !important; background: transparent !important; }
         .loan-card { display: grid !important; grid-template-columns: 1fr auto !important; grid-template-rows: auto auto !important; align-content: start !important; width: calc(100% - clamp(36px,8vw,84px)) !important; max-width: 980px; min-height: 112px !important; height: auto !important; margin: 10px auto !important; padding: 18px 20px 14px !important; border: 1px solid rgba(164,188,216,.12) !important; border-radius: 16px !important; background: linear-gradient(145deg, rgba(20,40,66,.96), rgba(12,28,49,.94)) !important; background-image: none !important; text-align: left !important; color: #eef5fb !important; box-shadow: 0 12px 28px rgba(0,0,0,.16) !important; cursor: pointer; overflow: hidden !important; }
         .loan-card:hover { border-color: rgba(88,215,179,.38) !important; background: linear-gradient(145deg, rgba(24,47,76,.98), rgba(14,32,54,.96)) !important; transform: translateY(-1px); }
         .loan-card-head { display: contents !important; }
-        .loan-account { grid-column: 1 !important; grid-row: 1 !important; min-width: 0 !important; color: #53525a !important; font-size: 14px !important; line-height: 1.35 !important; white-space: normal !important; }
-        .loan-amount { grid-column: 2 !important; grid-row: 1 !important; flex: none !important; color: #303038 !important; font-size: 15px !important; line-height: 1.35 !important; font-weight: 800 !important; white-space: nowrap !important; }
+        .loan-account { grid-column: 1 !important; grid-row: 1 !important; min-width: 0 !important; color: #bdd0e6 !important; font-size: 14px !important; line-height: 1.35 !important; white-space: normal !important; }
+        .loan-amount { grid-column: 2 !important; grid-row: 1 !important; flex: none !important; color: #f5f8fc !important; font-size: 18px !important; line-height: 1.35 !important; font-weight: 800 !important; white-space: nowrap !important; }
         .loan-meta { grid-column: 1 / -1 !important; grid-row: 2 !important; min-height: 54px !important; margin-top: 7px !important; display: flex !important; align-items: flex-end !important; justify-content: space-between !important; gap: 12px !important; }
-        .loan-submeta { display: grid !important; gap: 5px !important; color: #777681 !important; font-size: 12px !important; line-height: 1.2 !important; }
+        .loan-submeta { display: grid !important; gap: 5px !important; color: #a9bdd3 !important; font-size: 12px !important; line-height: 1.35 !important; }
         .loan-submeta span { display: block !important; white-space: normal !important; }
-        .detail-link { color: var(--pink) !important; font-size: 13px !important; font-weight: 700 !important; white-space: nowrap !important; }
+        .detail-link { color: #67dfbb !important; font-size: 13px !important; font-weight: 700 !important; white-space: nowrap !important; }
         .empty-state { display: none; text-align: center; padding: 46px 20px; color: #8a8992; }
         .loan-card, .loan-card * { box-sizing: border-box; }
 
@@ -175,6 +175,54 @@ body { background-color: #071124 !important; background-image: radial-gradient(1
 body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
 </style>
 <link rel="stylesheet" href="assets/bg.css?v=29">
+<style>
+  .page-header { position: relative; z-index: 1; }
+  .loan-list-view { padding: 0 0 40px; }
+  .loan-overview { width: min(1120px, calc(100% - 40px)); margin: 34px auto 4px; padding: clamp(24px, 4vw, 42px); overflow: hidden; position: relative; border: 1px solid rgba(200,218,240,.12); border-radius: 24px; background: radial-gradient(circle at 88% 18%,rgba(116,79,235,.28),transparent 30%), linear-gradient(120deg,#142c48 0%,#102139 58%,#17294a 100%); box-shadow: 0 24px 60px rgba(0,0,0,.24); }
+  .loan-overview::after { content: ''; position: absolute; width: 250px; height: 250px; right: 3%; bottom: -180px; border: 1px solid rgba(255,255,255,.09); border-radius: 50%; box-shadow: 0 0 0 28px rgba(255,255,255,.025),0 0 0 58px rgba(255,255,255,.02); pointer-events: none; }
+  .overview-content { position: relative; z-index: 1; max-width: 680px; }
+  .overview-eyebrow { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 14px; color: #7ee4c3; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+  .overview-eyebrow::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #64e0b7; box-shadow: 0 0 0 5px rgba(100,224,183,.12); }
+  .overview-title { max-width: 590px; margin: 0; color: #f5f8fc; font-size: clamp(26px,4vw,40px); line-height: 1.18; letter-spacing: -.025em; }
+  .overview-description { max-width: 540px; margin: 12px 0 22px; color: #b6c8dd; font-size: 15px; line-height: 1.7; }
+  .overview-action { display: inline-flex; align-items: center; gap: 12px; width: auto; min-width: 190px; padding: 0 18px; box-shadow: 0 10px 24px rgba(211,28,133,.25); }
+  .overview-action::after { content: '→'; font-size: 18px; }
+  .loan-overview-stats { width: min(1120px, calc(100% - 40px)); margin: 18px auto 0; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; }
+  .overview-stat { min-width: 0; padding: 18px 20px; border: 1px solid rgba(176,199,225,.12); border-radius: 17px; background: linear-gradient(145deg,rgba(18,37,60,.94),rgba(12,27,46,.94)); box-shadow: 0 12px 28px rgba(0,0,0,.14); }
+  .overview-stat-label { display: flex; align-items: center; gap: 8px; color: #a9bdd3; font-size: 12px; }
+  .overview-stat-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; color: #76e3c1; background: rgba(91,215,179,.11); font-size: 15px; }
+  .overview-stat strong { display: block; margin-top: 12px; overflow-wrap: anywhere; color: #f5f8fc; font-size: clamp(18px,2.4vw,24px); line-height: 1.2; }
+  .loan-tabs { max-width: 1120px; margin: 22px auto 0; padding: 0 0 16px; }
+  .loan-tab { transition: .18s ease; }
+  .loan-tab:hover { border-color: rgba(164,188,216,.38); color: #f4f8fc; }
+  .loan-year-filter { margin-top: 20px; }
+  #runningLoanSummary { display: none !important; }
+  .loan-list { padding-top: 4px !important; }
+  .loan-card { transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease; }
+  .loan-card .loan-state { color: #77dfb9 !important; font-weight: 700; }
+  .loan-card .loan-state.status-overdue, .loan-request-overdue { color: #ff8296 !important; }
+  .loan-card .loan-state.status-paid { color: #77dfb9 !important; }
+  .loan-application-list { margin-top: 20px; }
+  @media (max-width: 699px) {
+    .page-header { height: 64px; }
+    .loan-list-view { padding-bottom: 26px; }
+    .loan-overview, .loan-overview-stats { width: calc(100% - 28px); }
+    .loan-overview { margin-top: 18px; padding: 24px 20px; border-radius: 20px; }
+    .overview-title { font-size: 28px; }
+    .overview-description { margin: 10px 0 18px; font-size: 13px; }
+    .overview-action { min-height: 44px; }
+    .loan-overview-stats { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .overview-stat { padding: 14px; border-radius: 14px; }
+    .overview-stat:last-child { grid-column: 1 / -1; }
+    .loan-tabs { width: calc(100% - 28px); margin-top: 20px; padding-bottom: 13px; gap: 7px; }
+    .loan-tab { font-size: 12px; }
+  }
+  @media (max-width: 380px) {
+    .overview-title { font-size: 25px; }
+    .overview-stat { padding: 12px; }
+    .loan-tabs { grid-template-columns: 1fr; }
+  }
+</style>
 </head>
 <body>
   <main class="app-shell">
@@ -187,8 +235,20 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
     </header>
 
     <section class="loan-list-view" id="loanListView">
-      <nav class="loan-tabs" aria-label="Loan sections" style="grid-template-columns:repeat(4,minmax(0,1fr))">
-        <button class="apply-loan-button" id="applyLoanButton" type="button">লোন নিতে আবেদন</button>
+      <section class="loan-overview" aria-labelledby="loanOverviewTitle">
+        <div class="overview-content">
+          <div class="overview-eyebrow">SBRYMS FINANCE · LOAN CENTER</div>
+          <h2 class="overview-title" id="loanOverviewTitle">আপনার লোন, আরও সহজে পরিচালনা করুন</h2>
+          <p class="overview-description">চলমান লোন, পরিশোধের অগ্রগতি এবং আবেদনের অবস্থা—সবকিছু এক জায়গায় দেখুন। পরিকল্পনা করে পরিশোধ করুন, আর নিজের হিসাব সবসময় আপডেট রাখুন।</p>
+          <button class="apply-loan-button overview-action" id="applyLoanButton" type="button">লোন নিতে আবেদন</button>
+        </div>
+      </section>
+      <section class="loan-overview-stats" aria-label="Loan overview">
+        <article class="overview-stat"><div class="overview-stat-label"><span class="overview-stat-icon">৳</span>মোট বকেয়া</div><strong id="overviewOutstanding">৳0.00</strong></article>
+        <article class="overview-stat"><div class="overview-stat-label"><span class="overview-stat-icon">↗</span>চলমান লোন</div><strong id="overviewActiveCount">০টি</strong></article>
+        <article class="overview-stat"><div class="overview-stat-label"><span class="overview-stat-icon">✓</span>পরিশোধিত লোন</div><strong id="overviewPaidCount">০টি</strong></article>
+      </section>
+      <nav class="loan-tabs" aria-label="Loan sections">
         <button class="loan-tab active" type="button" data-loan-filter="current">চলমান লোন</button>
         <button class="loan-tab" type="button" data-loan-filter="completed">পরিশোধিত লোন</button>
         <button class="loan-tab" type="button" data-loan-filter="my-loan">My Loan</button>
@@ -396,14 +456,27 @@ body:not(.dark-mode) .icon-box { border-color: rgba(0,0,0,0.08) !important; }
         }
 
         function renderRunningLoanSummary() {
-            const total = loansData
+            const activeLocalLoans = loansData.filter(loan => loan.status !== 'Paid');
+            const paidLocalLoans = loansData.filter(loan => loan.status === 'Paid');
+            const approvedRequests = loanRequests.filter(request => request.type === 'loan_borrow' && request.status === 'Approved');
+            const total = activeLocalLoans
                 .filter(loan => loan.status !== 'Paid')
                 .reduce((sum, loan) => sum + Math.max(0, Number(loan.remaining) || Number(loan.amount) || 0), 0)
-                + loanRequests.reduce((sum, request) => sum + loanRequestOutstanding(request), 0);
+                + approvedRequests.reduce((sum, request) => sum + loanRequestOutstanding(request), 0);
             const amount = document.querySelector('#runningLoanSummary strong');
             const myAmount = document.querySelector('#myLoanTotal strong');
             if (amount) amount.textContent = money(total);
             if (myAmount) myAmount.textContent = money(total);
+            const overviewOutstanding = document.getElementById('overviewOutstanding');
+            const overviewActiveCount = document.getElementById('overviewActiveCount');
+            const overviewPaidCount = document.getElementById('overviewPaidCount');
+            if (overviewOutstanding) overviewOutstanding.textContent = money(total);
+            if (overviewActiveCount) {
+                overviewActiveCount.textContent = `${(activeLocalLoans.length + approvedRequests.filter(request => request.loanStatus !== 'Paid').length).toLocaleString('bn-BD')}টি`;
+            }
+            if (overviewPaidCount) {
+                overviewPaidCount.textContent = `${(paidLocalLoans.length + approvedRequests.filter(request => request.loanStatus === 'Paid').length).toLocaleString('bn-BD')}টি`;
+            }
         }
 
         function updateLoanYearOptions() {

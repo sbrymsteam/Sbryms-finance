@@ -6,10 +6,10 @@ html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anch
 
 html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .app-shell {
   width: 100%;
-  max-width: 520px;
+  max-width: none;
   min-height: 100vh;
-  margin: 0 auto;
-  padding: 18px 22px 40px;
+  margin: 0;
+  padding: 22px clamp(22px, 3.5vw, 52px) 40px;
   background: transparent !important;
   box-shadow: none !important;
 }
@@ -55,11 +55,14 @@ html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anch
 
 html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .loan-list-view,
 html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .detail-view {
+  width: 100%;
+  max-width: none;
+  margin: 0;
   overflow: hidden;
-  border: 1px solid rgba(151, 169, 205, .1);
-  border-radius: 18px;
-  background: rgba(12, 16, 27, .84) !important;
-  box-shadow: 0 16px 44px rgba(0, 0, 0, .2);
+  border: 0;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none;
 }
 
 html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .loan-tabs {

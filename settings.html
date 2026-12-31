@@ -108,6 +108,53 @@
     body.dark .ringtone { color: #edf3ff; background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.16); }
   </style>
   <link rel="stylesheet" href="assets/bg.css?v=29">
+  <style>
+    @media (min-width: 760px) {
+      .page {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-content: start;
+        gap: 18px;
+        width: min(100%, 1080px);
+        max-width: none;
+        margin: 0 auto;
+      }
+      .topbar { grid-column: 1 / -1; margin: 0 0 4px; padding: 8px 0 18px; border-bottom: 1px solid rgba(255,255,255,.1); }
+      .section { align-self: start; width: 100%; margin: 0; padding: 14px 20px; }
+      .section-title { margin-top: 8px; font-size: 12px; }
+      .danger { grid-column: 1 / -1; justify-self: end; width: min(240px, 100%); margin-top: 0; }
+    }
+    @media (min-width: 1120px) {
+      .page { width: 100%; max-width: 1280px; }
+    }
+    @media (max-width: 759px) {
+      .page { width: min(100%, 620px); }
+    }
+    html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .section {
+      border-color: rgba(151,169,205,.14) !important;
+      border-radius: 17px !important;
+      background: linear-gradient(145deg,rgba(18,28,44,.96),rgba(12,18,30,.96)) !important;
+      box-shadow: 0 14px 34px rgba(0,0,0,.2) !important;
+    }
+    html:root:root.web-category-menu-enabled body.light:not(#sbryms-theme-specificity-anchor) .section {
+      border-color: rgba(52,73,110,.15) !important;
+      background: linear-gradient(145deg,rgba(255,255,255,.98),rgba(244,247,252,.98)) !important;
+      box-shadow: 0 12px 30px rgba(43,58,82,.08) !important;
+    }
+    html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .row {
+      border-top-color: rgba(151,169,205,.11);
+    }
+    html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .choice,
+    html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .open-link {
+      min-height: 36px;
+      border-radius: 10px !important;
+      font-weight: 650;
+    }
+    html:root:root.web-category-menu-enabled body:not(#sbryms-theme-specificity-anchor) .danger {
+      min-height: 44px;
+      border-radius: 11px !important;
+    }
+  </style>
 </head>
 <body>
   <main class="page">

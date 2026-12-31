@@ -17,7 +17,7 @@
   if (window.location.pathname.toLowerCase().endsWith('/loans.html')) {
     const loansStyle = document.createElement('link');
     loansStyle.rel = 'stylesheet';
-    loansStyle.href = 'assets/web-loans.css?v=3';
+    loansStyle.href = 'assets/web-loans.css?v=4';
     document.head.appendChild(loansStyle);
   }
   if (window.location.pathname.toLowerCase().endsWith('/leaderboard.html')) {
