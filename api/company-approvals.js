@@ -181,6 +181,92 @@ function monthNumber(detail, fallback) {
   return index >= 0 ? index + 1 : Number(fallback);
 }
 
+async function getDepositYearSummary(db) {
+  const now = new Date();
+  const currentYear = now.getUTCFullYear();
+  const currentMonth = now.getUTCMonth() + 1;
+  const [periods, payments] = await Promise.all([
+    db.collection('deposit_periods').get(),
+    db.collection('payments').where('status', '==', 'Paid').get()
+  ]);
+  const totalsByYear = new Map();
+  const finesByYear = new Map();
+  const currentMonthByYear = new Map();
+  const knownPeriods = new Set();
+  const addYear = year => {
+    if (!Number.isInteger(year) || year < 2000 || year > 2100) return false;
+    if (!totalsByYear.has(year)) totalsByYear.set(year, 0);
+    if (!finesByYear.has(year)) finesByYear.set(year, 0);
+    if (!currentMonthByYear.has(year)) currentMonthByYear.set(year, 0);
+    return true;
+  };
+  const periodKey = (identity, year, month, range) => `${identity}|${year}|${month}|${range}`;
+
+  periods.forEach(document => {
+    const record = document.data() || {};
+    const idParts = document.id.match(/^(.*)_(\d{4})_(\d{1,2})_(1-15|16-end)$/);
+    const year = Number(record.year || (idParts && idParts[2]));
+    if (!addYear(year)) return;
+    if (String(record.status || '').trim().toLowerCase() !== 'paid') return;
+
+    const month = Number(record.month || (idParts && idParts[3]));
+    const range = String(record.dateRange || (idParts && idParts[4]) || '1-15');
+    const identity = String(record.profileEmail || (idParts && idParts[1]) || '').trim().toLowerCase();
+    if (month >= 1 && month <= 12 && identity) knownPeriods.add(periodKey(identity, year, month, range));
+    const hasFeeBreakdown = record.fee != null || record.fine != null;
+    const fee = Number(record.fee) || 0;
+    const fine = Number(record.fine) || 0;
+    const amount = hasFeeBreakdown ? fee + fine : Number(record.total) || 0;
+    totalsByYear.set(year, totalsByYear.get(year) + amount);
+    finesByYear.set(year, finesByYear.get(year) + fine);
+    if (year === currentYear && month === currentMonth) {
+      currentMonthByYear.set(year, currentMonthByYear.get(year) + amount);
+    }
+  });
+
+  payments.forEach(document => {
+    const payment = document.data() || {};
+    const sourceDetails = Array.isArray(payment.coveredDueDetails) && payment.coveredDueDetails.length
+      ? payment.coveredDueDetails
+      : [payment];
+    const identity = String(payment.profileEmail || payment.profile || '').trim().toLowerCase();
+    sourceDetails.forEach((detail, index) => {
+      const year = Number(detail.year) || Number(payment.year);
+      const month = monthNumber(detail, payment.month);
+      if (!addYear(year) || !Number.isInteger(month) || month < 1 || month > 12) return;
+      const range = String(detail.dateRange || detail.date || payment.dateRange || '').includes('16')
+        ? '16-end'
+        : '1-15';
+      const key = identity ? periodKey(identity, year, month, range) : '';
+      if (key && knownPeriods.has(key)) return;
+      if (key) knownPeriods.add(key);
+
+      const hasFeeBreakdown = detail.fee != null || detail.fine != null;
+      const fee = Number(detail.fee) || Number(payment.fee) || 0;
+      const fine = Number(detail.fine) || Number(payment.fine) || 0;
+      const amount = hasFeeBreakdown
+        ? fee + fine
+        : sourceDetails.length === 1
+          ? (Number(payment.fee) || 0) + (Number(payment.fine) || 0) || Number(payment.total) || 0
+          : 0;
+      totalsByYear.set(year, totalsByYear.get(year) + amount);
+      finesByYear.set(year, finesByYear.get(year) + fine);
+      if (year === currentYear && month === currentMonth) {
+        currentMonthByYear.set(year, currentMonthByYear.get(year) + amount);
+      }
+    });
+  });
+
+  return Array.from(totalsByYear.entries())
+    .sort((left, right) => right[0] - left[0])
+    .map(([year, total]) => ({
+      year,
+      total,
+      fine: finesByYear.get(year) || 0,
+      currentMonthTotal: currentMonthByYear.get(year) || 0
+    }));
+}
+
 function finalizedDetails(payment, approvedAt, status, feeSchedules = new Map()) {
   const sourceDetails = Array.isArray(payment.coveredDueDetails) ? payment.coveredDueDetails : [];
   const rawDetails = sourceDetails.length ? sourceDetails : [{
@@ -264,6 +350,11 @@ module.exports = async function companyApprovals(req, res) {
         ok: true,
         ...readDepositFeeSchedule(snapshot, year)
       });
+    }
+
+    if (action === 'getDepositYearSummary') {
+      const yearlyTotals = await getDepositYearSummary(db);
+      return res.status(200).json({ ok: true, yearlyTotals });
     }
 
     if (action === 'saveDepositFeeSchedule') {

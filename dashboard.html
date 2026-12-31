@@ -113,6 +113,7 @@
         .metric-icon { display:grid; place-items:center; width:31px; height:31px; border-radius:10px; background:rgba(85,223,189,.12); color:var(--mint); }
         .metric strong { display:block; margin:15px 0 8px; font-size:24px; }
         .metric em { color:var(--mint); font-size:11px; font-style:normal; }
+        .metric .deposit-year-breakdown { display:block; margin-top:5px; line-height:1.5; overflow-wrap:anywhere; }
         .dashboard-grid { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(280px,.8fr); gap:20px; }
         .card { padding:22px; }
         .card-header { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:20px; }
@@ -172,7 +173,7 @@
             </header>
             <section class="metrics">
                 <article class="metric"><div class="metric-head"><span>Total Balance</span><span class="metric-icon">৳</span></div><strong id="dashboardBalance">৳0</strong><em>Live company total</em></article>
-                <article class="metric"><div class="metric-head"><span>Total Deposit</span><span class="metric-icon">↗</span></div><strong id="dashboardContributions">৳0</strong><em id="dashboardContributionsMonth">All years: ৳0</em></article>
+                <article class="metric"><div class="metric-head"><span>Total Deposit</span><span class="metric-icon">↗</span></div><strong id="dashboardContributions">৳0</strong><em id="dashboardContributionsMonth">All years: ৳0</em><em class="deposit-year-breakdown" id="dashboardContributionYears">Deposit years: loading…</em></article>
                 <article class="metric"><div class="metric-head"><span>Project Profit</span><span class="metric-icon" style="color:var(--orange);background:rgba(255,189,101,.12)">▦</span></div><strong id="dashboardProject">৳0</strong><em id="dashboardProjectDetail">Project profit total</em></article>
                 <article class="metric"><div class="metric-head"><span>Total Donation</span><span class="metric-icon" style="color:#c59cff;background:rgba(197,156,255,.12)">♥</span></div><strong id="dashboardDonation">৳0</strong><em>All donation records</em></article>
                 <article class="metric"><div class="metric-head"><span>Loan Fine</span><span class="metric-icon" style="color:#ff9ab1;background:rgba(255,154,177,.12)">!</span></div><strong id="dashboardLoanFine">৳0</strong><em>Current loan fine total</em></article>
@@ -221,22 +222,67 @@
             let contributionTotal = 0;
             let depositFineTotal = 0;
             let monthlyContribution = 0;
+            const yearlyContributions = new Map();
 
+            let serverYearSummaryLoaded = false;
             try {
-                const paidPeriods = await firebase.firestore().collection('deposit_periods').where('status', '==', 'Paid').get();
-                paidPeriods.forEach(document => {
-                    const record = document.data() || {};
-                    const fee = Number(record.fee) || 0;
-                    const fine = Number(record.fine) || 0;
-                    contributionTotal += fee + fine;
-                    depositFineTotal += fine;
-                    const month = record.month != null
-                        ? String(record.year || now.getFullYear()).padStart(4, '0') + '-' + String(record.month).padStart(2, '0')
-                        : '';
-                    if (month === thisMonth) monthlyContribution += fee + fine;
-                });
+                const user = firebase.auth().currentUser;
+                if (user) {
+                    const token = await user.getIdToken();
+                    const response = await fetch('/api/company-approvals', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            Authorization: `Bearer ${token}`
+                        },
+                        body: JSON.stringify({ action: 'getDepositYearSummary' })
+                    });
+                    const result = await response.json();
+                    if (response.ok && result.ok && Array.isArray(result.yearlyTotals)) {
+                        serverYearSummaryLoaded = true;
+                        result.yearlyTotals.forEach(item => {
+                            const year = Number(item.year);
+                            const amount = Number(item.total) || 0;
+                            const fine = Number(item.fine) || 0;
+                            const monthAmount = Number(item.currentMonthTotal) || 0;
+                            if (!Number.isInteger(year) || year < 2000 || year > 2100) return;
+                            yearlyContributions.set(year, amount);
+                            contributionTotal += amount;
+                            depositFineTotal += fine;
+                            if (year === now.getFullYear()) monthlyContribution += monthAmount;
+                        });
+                    }
+                }
             } catch (error) {
-                console.warn('Could not load dashboard deposit totals:', error);
+                console.warn('Could not load server deposit year summary:', error);
+            }
+
+            if (!serverYearSummaryLoaded) {
+                try {
+                    const periods = await firebase.firestore().collection('deposit_periods').get();
+                    periods.forEach(document => {
+                        const record = document.data() || {};
+                        const yearFromId = document.id.match(/_(\d{4})_\d{1,2}_/)?.[1];
+                        const year = Number(record.year || yearFromId);
+                        if (!Number.isInteger(year) || year < 2000 || year > 2100) return;
+                        if (!yearlyContributions.has(year)) yearlyContributions.set(year, 0);
+                        if (String(record.status || '').trim().toLowerCase() !== 'paid') return;
+
+                        const hasFeeBreakdown = record.fee != null || record.fine != null;
+                        const fee = Number(record.fee) || 0;
+                        const fine = Number(record.fine) || 0;
+                        const amount = hasFeeBreakdown ? fee + fine : Number(record.total) || 0;
+                        contributionTotal += amount;
+                        depositFineTotal += fine;
+                        yearlyContributions.set(year, yearlyContributions.get(year) + amount);
+                        const month = record.month != null
+                            ? String(year).padStart(4, '0') + '-' + String(record.month).padStart(2, '0')
+                            : '';
+                        if (month === thisMonth) monthlyContribution += amount;
+                    });
+                } catch (error) {
+                    console.warn('Could not load dashboard deposit totals:', error);
+                }
             }
 
             const projects = readIdentityRows('sbryms_projects_v1');
@@ -282,11 +328,16 @@
             document.getElementById('categoryLoss').textContent = dashboardMoney(projectLoss);
             document.getElementById('dashboardContributions').textContent = dashboardMoney(contributionTotal);
             document.getElementById('dashboardContributionsMonth').textContent = `All years: ${dashboardMoney(contributionTotal)} · This month: ${dashboardMoney(monthlyContribution)}`;
+            const contributionYears = Array.from(yearlyContributions.entries()).sort((left, right) => right[0] - left[0]);
+            document.getElementById('dashboardContributionYears').textContent = contributionYears.length
+                ? `Deposit years (${contributionYears.length.toLocaleString('en-US')}): ${contributionYears.map(([year, amount]) => `${year}: ${dashboardMoney(amount)}`).join(' · ')}`
+                : 'Deposit years (0): no deposit records';
             document.getElementById('dashboardProject').textContent = dashboardMoney(projectProfit);
             document.getElementById('dashboardProjectDetail').textContent = `Profit ${dashboardMoney(projectProfit)} · Budget ${dashboardMoney(projectBudgetTotal)}`;
             document.getElementById('dashboardDonation').textContent = dashboardMoney(donationTotal);
             document.getElementById('dashboardLoanFine').textContent = dashboardMoney(loanFineTotal);
             document.getElementById('dashboardDepositFine').textContent = dashboardMoney(depositFineTotal);
+            document.getElementById('dashboardDepositFine').setAttribute('title', `Total paid deposit fine: ${dashboardMoney(depositFineTotal)}`);
             document.getElementById('dashboardExpense').textContent = dashboardMoney(expenseTotal);
             document.getElementById('dashboardExpenseDetail').textContent = `${expenseTotal > 0 ? 'All expense records' : 'No expense records'}`;
             document.getElementById('dashboardRunningLoan').textContent = dashboardMoney(runningLoanTotal);
