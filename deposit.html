@@ -962,7 +962,7 @@ ue {
         }
     }
 </style>
-<link rel="stylesheet" href="assets/bg.css?v=41">
+<link rel="stylesheet" href="assets/bg.css?v=42">
 <style>
     html:root:root body .deposit-card:is(#sbryms-theme-specificity-anchor, .deposit-card) {
         border: 1px solid rgba(255, 255, 255, .16) !important;
@@ -2069,6 +2069,7 @@ ue {
         }
 
         function getCurrentFine(row) {
+            if (Number(row && row.year) === 2026) return 0;
             const paymentStatus = getPeriodStatus(row);
             const privateDetail = getPrivatePeriodDetail(row);
             const state = String(paymentStatus && paymentStatus.status
@@ -2103,6 +2104,8 @@ ue {
                     || isBeforeDepositTrackingStart(previous)
                     || isPeriodPaymentSubmitted(previous)) return carry;
                 const previousDueDate = getRowDueDate(previous);
+                if (Number(previous.year) === 2026)
+                    return carry;
                 if (!previousDueDate
                     || previousDueDate >= currentDueDate
                     || !isDepositPeriodOverdue(previous)) return carry;
@@ -2403,12 +2406,16 @@ ue {
                 const rowPeriodStart = rowMonthIndex >= 0
                     ? new Date(Number(row.year), rowMonthIndex, rowStartDay)
                     : null;
-                let displayStar = isPaid
-                    ? (periodStatus && periodStatus.star !== undefined
-                        ? periodStatus.star
-                        : privateDetail && privateDetail.star !== undefined ? privateDetail.star : depositData[index].star || '')
-                    : depositData[index].star || '';
-                if (!isPaid && rowPeriodStart && todayDate < rowPeriodStart) {
+                let displayStar = Number(row.year) === 2026
+                    ? 0
+                    : (isPaid
+                        ? (periodStatus && periodStatus.star !== undefined
+                            ? periodStatus.star
+                            : privateDetail && privateDetail.star !== undefined ? privateDetail.star : depositData[index].star || '')
+                        : depositData[index].star || '');
+                if (Number(row.year) === 2026) {
+                    displayStar = '';
+                } else if (!isPaid && rowPeriodStart && todayDate < rowPeriodStart) {
                     displayStar = '';
                 } else if (!isPaid && rowDueDate && todayDate > rowDueDate) {
                     displayStar = 'cross';
@@ -2816,7 +2823,9 @@ ue {
                         const tzPaid = new Date(paidDate.getFullYear(), paidDate.getMonth(), paidDate.getDate());
                         const tzDue = new Date(dueDate.getFullYear(), dueDate.getMonth(), dueDate.getDate());
                         let fineCalculated = 0;
-                        if (tzPaid > tzDue) {
+                        if (Number(depositData[index].year) === 2026) {
+                            fineCalculated = 0;
+                        } else if (tzPaid > tzDue) {
                             const days = Math.floor((tzPaid - tzDue) / 86400000);
                             fineCalculated = days * 5;
                         }
@@ -3102,7 +3111,10 @@ ue {
                         item.status = 'Paid';
                         item.paidAt = paidAt;
                         item.transactionId = completed.transactionId || completed.paymentRecordId || item.transactionId;
-                        item.star = dueDate && paidDay > dueDate ? 'cross' : (periodStart && paidDay < periodStart ? 2 : 1);
+                        item.fine = Number(item.year) === 2026 ? 0 : (item.fine || 0);
+                        item.star = Number(item.year) === 2026
+                            ? 0
+                            : (dueDate && paidDay > dueDate ? 'cross' : (periodStart && paidDay < periodStart ? 2 : 1));
                         if (itemIndex === idx) {
                             item.fee = Number(completed.fee) || item.fee;
                             item.fine = Number(completed.fine) || item.fine;

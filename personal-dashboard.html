@@ -282,8 +282,8 @@
 
         const paidPeriods = periodDetails.filter(item => String(item.status || '').toLowerCase() === 'paid');
         const paidDepositTotal = paidPeriods.reduce((sum, item) => sum + amount(item.fee), 0);
-        const paidFineTotal = paidPeriods.reduce((sum, item) => sum + amount(item.fine), 0);
-        const earnedStars = paidPeriods.reduce((sum, item) => sum + starCount(item.star), 0);
+        const paidFineTotal = paidPeriods.reduce((sum, item) => Number(item.year) === 2026 ? sum : sum + amount(item.fine), 0);
+        const earnedStars = paidPeriods.reduce((sum, item) => Number(item.year) === 2026 ? sum : sum + starCount(item.star), 0);
         setText('paidDeposits', money(paidDepositTotal));
         setText('paidFines', money(paidFineTotal));
         setText('earnedStars', new Intl.NumberFormat('bn-BD').format(earnedStars));

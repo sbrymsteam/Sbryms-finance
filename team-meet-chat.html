@@ -1380,7 +1380,8 @@
 
     const db = firebase.firestore();
     db.settings({
-      experimentalAutoDetectLongPolling: true,
+      experimentalForceLongPolling: true,
+      useFetchStreams: false,
       merge: true
     });
     db.enablePersistence({ synchronizeTabs: true }).catch(error => {

@@ -243,7 +243,7 @@
                         result.yearlyTotals.forEach(item => {
                             const year = Number(item.year);
                             const amount = Number(item.total) || 0;
-                            const fine = Number(item.fine) || 0;
+                            const fine = year === 2026 ? 0 : (Number(item.fine) || 0);
                             const monthAmount = Number(item.currentMonthTotal) || 0;
                             if (!Number.isInteger(year) || year < 2000 || year > 2100) return;
                             yearlyContributions.set(year, amount);
@@ -269,8 +269,8 @@
                         const monthNumber = Number(record.month);
                         if (!Number.isInteger(year) || year < 2000 || year > 2100 || monthNumber < 1 || monthNumber > 12) return;
                         const fee = Number(record.fee) || 0;
-                        const fine = Number(record.fine) || 0;
-                        const amount = fee + fine || Number(record.total) || 0;
+                        const fine = year === 2026 ? 0 : (Number(record.fine) || 0);
+                        const amount = year === 2026 ? fee : (fee + fine || Number(record.total) || 0);
                         if (!yearlyContributions.has(year)) yearlyContributions.set(year, 0);
                         contributionTotal += amount;
                         depositFineTotal += fine;
@@ -292,7 +292,7 @@
 
                         const hasFeeBreakdown = record.fee != null || record.fine != null;
                         const fee = Number(record.fee) || 0;
-                        const fine = Number(record.fine) || 0;
+                        const fine = year === 2026 ? 0 : (Number(record.fine) || 0);
                         const amount = hasFeeBreakdown ? fee + fine : Number(record.total) || 0;
                         contributionTotal += amount;
                         depositFineTotal += fine;
@@ -330,7 +330,7 @@
                             if (identity) knownPeriods.add(key);
 
                             const fee = Number(detail.fee) || Number(payment.fee) || 0;
-                            const fine = Number(detail.fine) || Number(payment.fine) || 0;
+                            const fine = year === 2026 ? 0 : (Number(detail.fine) || Number(payment.fine) || 0);
                             const amount = fee + fine || Number(detail.total) || Number(payment.total) || 0;
                             contributionTotal += amount;
                             depositFineTotal += fine;

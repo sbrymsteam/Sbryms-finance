@@ -885,8 +885,8 @@ option { background: #0b1728; color: #f7fbff; }
             }
 
             const fee = Number(pending.fee);
-            const fine = Number(pending.fine || 0);
             const selectedYear = Number(pending.year);
+            const fine = selectedYear === 2026 ? 0 : Number(pending.fine || 0);
             const dateLabel = String(pending.date || '').trim();
             const monthName = dateLabel.split(/\s+/)[0];
             const monthIndex = months.findIndex(month => month.toLowerCase() === monthName.toLowerCase());
@@ -992,7 +992,8 @@ option { background: #0b1728; color: #f7fbff; }
 
         function updateSummary() {
             const fee = Number(document.getElementById('fee').value) || 0;
-            const fine = Number(document.getElementById('fine').value) || 0;
+            const selectedYear = Number(document.getElementById('year').value) || 0;
+            const fine = selectedYear === 2026 ? 0 : (Number(document.getElementById('fine').value) || 0);
             const total = fee + fine;
 
             document.getElementById('summaryFee').textContent = `৳${fee.toLocaleString('bn-BD')}`;
@@ -1061,11 +1062,11 @@ option { background: #0b1728; color: #f7fbff; }
                     month: periodMonth >= 0 ? periodMonth + 1 : Number(payment.month),
                     dateRange: isSecondPeriod ? '16-end' : '1-15',
                     fee: Number(detail.fee) || 0,
-                    fine: status === 'Paid' && lateDays ? lateDays * 5 : Number(detail.fine) || 0,
-                    daysLate: lateDays,
+                    fine: periodYear === 2026 ? 0 : (status === 'Paid' && lateDays ? lateDays * 5 : Number(detail.fine) || 0),
+                    daysLate: periodYear === 2026 ? 0 : lateDays,
                     status,
                     paidAt: status === 'Paid' ? paidAt.toISOString() : '',
-                    star: status !== 'Paid' ? '' : lateDays ? 'cross' : (periodStart && paidDay < periodStart ? 2 : 1)
+                    star: periodYear === 2026 ? 0 : (status !== 'Paid' ? '' : lateDays ? 'cross' : (periodStart && paidDay < periodStart ? 2 : 1))
                 };
             });
         }
@@ -1133,8 +1134,8 @@ option { background: #0b1728; color: #f7fbff; }
                     status,
                     paymentId: payment.id,
                     fee: detail.fee,
-                    fine: detail.fine,
-                    total: detail.fee + detail.fine,
+                    fine: Number(detail.year) === 2026 ? 0 : detail.fine,
+                    total: detail.fee + (Number(detail.year) === 2026 ? 0 : detail.fine),
                     paidAt: status === 'Paid' ? firebase.firestore.Timestamp.fromDate(paidAt) : null,
                     daysLate: detail.daysLate,
                     star: detail.star,
@@ -1186,8 +1187,8 @@ option { background: #0b1728; color: #f7fbff; }
                 year: pending.year,
                 month: pending.month,
                 fee,
-                fine: pending.fine,
-                total: fee + pending.fine,
+                fine: Number(pending.year) === 2026 ? 0 : fine,
+                total: fee + (Number(pending.year) === 2026 ? 0 : fine),
                 transactionId: document.getElementById('transactionId').value || 'N/A',
                 notes: '',
                 star: true

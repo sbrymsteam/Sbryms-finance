@@ -18,9 +18,12 @@
 
   function calculate(records, rewardPoints = 0) {
     const paidRecords = records.filter(record => String(record.status || '').toLowerCase() === 'paid');
+    const scoreRecords = paidRecords.map(record => Number(record.year) === 2026
+      ? { ...record, fine: 0, star: 0 }
+      : record);
     const contributionAmount = paidRecords.reduce((sum, record) => sum + amount(record.fee), 0);
-    const fineAmount = paidRecords.reduce((sum, record) => sum + amount(record.fine), 0);
-    const stars = paidRecords.reduce((sum, record) => sum + starCount(record.star), 0);
+    const fineAmount = scoreRecords.reduce((sum, record) => sum + amount(record.fine), 0);
+    const stars = scoreRecords.reduce((sum, record) => sum + starCount(record.star), 0);
     const contributionPoints = roundPoint(contributionAmount * 0.05);
     const finePoints = roundPoint(fineAmount * 0.5);
     const starPoints = roundPoint(stars * 2);
